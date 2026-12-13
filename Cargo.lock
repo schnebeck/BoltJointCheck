@@ -4197,8 +4197,8 @@ dependencies = [
 
 [[package]]
 name = "tet-mesher"
-version = "0.2.0"
-source = "git+https://github.com/schnebeck/tet-mesher?tag=v0.2.0#df7a0f01096a60feb85bc28fa205cc8af9f931c9"
+version = "0.3.0"
+source = "git+https://github.com/schnebeck/tet-mesher?tag=v0.3.0#319f1da126c6df11e345cd5a34e4cfb24de32e24"
 dependencies = [
  "robust",
 ]

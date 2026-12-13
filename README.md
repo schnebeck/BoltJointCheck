@@ -899,7 +899,7 @@ Fenster. `sh install.sh --remove` nimmt alles wieder heraus.
 | Pfad | Inhalt |
 | --- | --- |
 | `crates/mcalc-core` | Modell der Verbindung, Geometrieprüfung, Berechnungen, Ergebnistabellen; ohne Oberfläche |
-| `crates/mcalc-fem` | FE-Kern: Vernetzer für den Körperstapel mit Netzprüfung, Verbindungsmodell mit Kontakt und Schrauben, Abbruch der Runden bei ruhenden Ergebnissen, Lager und Ergebnisse; von der Oberfläche unabhängig. Den Raum füllt die Bibliothek [tet-mesher](https://github.com/schnebeck/tet-mesher) mit Tetraedern, Zehn-Knoten-Tetraeder, Kontaktrunden und dünnbesetzten Cholesky-Löser liefert die Bibliothek [fem-contact](https://github.com/schnebeck/fem-contact); MCalc nutzt tet-mesher 0.2.0 und fem-contact 0.5.0 |
+| `crates/mcalc-fem` | FE-Kern: Vernetzer für den Körperstapel mit Netzprüfung, Verbindungsmodell mit Kontakt und Schrauben, Abbruch der Runden bei ruhenden Ergebnissen, Lager und Ergebnisse; von der Oberfläche unabhängig. Den Raum füllt die Bibliothek [tet-mesher](https://github.com/schnebeck/tet-mesher) mit Tetraedern, Zehn-Knoten-Tetraeder, Kontaktrunden und dünnbesetzten Cholesky-Löser liefert die Bibliothek [fem-contact](https://github.com/schnebeck/fem-contact); MCalc nutzt tet-mesher 0.3.0 und fem-contact 0.5.0 |
 | `crates/mcalc-app` | Oberfläche mit egui: Eingabetabellen, 3D-Ansicht, Ergebnistabellen, Dateibefehle, PDF-Protokoll |
 | `crates/mcalc-app/locales` | Texte der Oberfläche |
 | `crates/mcalc-setup` | Einrichtungsprogramm für Windows |
