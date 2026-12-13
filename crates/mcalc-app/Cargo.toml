@@ -1,0 +1,36 @@
+# MCalc - crates/mcalc-app/Cargo.toml
+# Desktop application: input tables, joint view, result tables.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "mcalc-app"
+description = "Desktop application for multi-bolt joint calculations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "mcalc"
+path = "src/main.rs"
+
+[dependencies]
+mcalc-core = { path = "../mcalc-core" }
+mcalc-fem = { path = "../mcalc-fem" }
+eframe = { version = "0.38", features = ["persistence"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+dirs = "6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+epaint_default_fonts = "0.38"
+printpdf = { version = "0.7", default-features = false }
+rfd = "0.15"
+ttf-parser = "0.25"
+
+[dev-dependencies]
+ron = "0.12"

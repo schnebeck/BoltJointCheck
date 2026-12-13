@@ -1,0 +1,16 @@
+# MCalc - REUSE.toml
+# Licensing of files that cannot carry a comment header (lock files, Markdown, images).
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+version = 1
+
+[[annotations]]
+path = ["Cargo.lock", "**/*.md", "**/*.png", "**/*.rgba", "**/*.desktop"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "(C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>"
+SPDX-License-Identifier = "GPL-3.0-or-later"

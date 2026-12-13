@@ -1,0 +1,104 @@
+// MCalc - crates/mcalc-app/src/samples.rs
+// Sample projects that are part of the program.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The samples are the project files of the folder `samples`. They are
+//! built into the program, so that it stays one file.
+
+use mcalc_core::project::{Project, ProjectError};
+
+/// One sample: the key of its name in the localization file, its file name
+/// in the folder of the samples and its project document.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Sample {
+    pub key: &'static str,
+    pub file: &'static str,
+    pub text: &'static str,
+}
+
+impl Sample {
+    pub fn project(&self) -> Result<Project, ProjectError> {
+        Project::from_text(self.text)
+    }
+}
+
+pub const PATTERN: Sample = Sample {
+    key: "sample.pattern",
+    text: include_str!("../../../samples/bolt-pattern.mcalc"),
+    file: "bolt-pattern.mcalc",
+};
+
+pub const ROW: Sample = Sample {
+    key: "sample.row",
+    text: include_str!("../../../samples/bolt-row.mcalc"),
+    file: "bolt-row.mcalc",
+};
+
+/// VDI 2230 Blatt 1:2015-11, Annex B, example B1.
+pub const PISTON: Sample = Sample {
+    key: "sample.piston",
+    text: include_str!("../../../samples/vdi-2230-1-b1.mcalc"),
+    file: "vdi-2230-1-b1.mcalc",
+};
+
+/// VDI 2230 Blatt 1:2015-11, Annex B, example B2.
+pub const COUPLING: Sample = Sample {
+    key: "sample.coupling",
+    text: include_str!("../../../samples/vdi-2230-1-b2.mcalc"),
+    file: "vdi-2230-1-b2.mcalc",
+};
+
+/// VDI 2230 Blatt 1:2015-11, Annex B, example B4, with a plain shank bolt
+/// in place of the waisted bolt of the example.
+pub const CONNECTING_ROD: Sample = Sample {
+    key: "sample.connecting_rod",
+    text: include_str!("../../../samples/vdi-2230-1-b4.mcalc"),
+    file: "vdi-2230-1-b4.mcalc",
+};
+
+/// VDI 2230 Blatt 1:2015-11, Annex B, example B5.
+pub const CYLINDER_COVER: Sample = Sample {
+    key: "sample.cylinder_cover",
+    text: include_str!("../../../samples/vdi-2230-1-b5.mcalc"),
+    file: "vdi-2230-1-b5.mcalc",
+};
+
+/// Cover on a ring flange with eight bolts on a bolt circle under a
+/// bending moment.
+pub const FLANGE: Sample = Sample {
+    key: "sample.flange",
+    text: include_str!("../../../samples/flange-circle.mcalc"),
+    file: "flange-circle.mcalc",
+};
+
+/// Cover plate with four countersunk screws in a tapped thread joint.
+pub const COUNTERSUNK: Sample = Sample {
+    key: "sample.countersunk",
+    text: include_str!("../../../samples/countersunk-cover.mcalc"),
+    file: "countersunk-cover.mcalc",
+};
+
+/// The ring flange of `FLANGE` with an O-ring groove in the interface.
+pub const GROOVE: Sample = Sample {
+    key: "sample.groove",
+    text: include_str!("../../../samples/flange-groove.mcalc"),
+    file: "flange-groove.mcalc",
+};
+
+/// The samples in the order of the menu.
+pub const ALL: [&Sample; 9] = [
+    &PATTERN,
+    &ROW,
+    &PISTON,
+    &COUPLING,
+    &CONNECTING_ROD,
+    &CYLINDER_COVER,
+    &FLANGE,
+    &COUNTERSUNK,
+    &GROOVE,
+];

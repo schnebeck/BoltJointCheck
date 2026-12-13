@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# MCalc - dev
+# Runs every build, test and check step inside the toolchain container.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+set -euo pipefail
+
+IMAGE="mcalc-toolchain:1"
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+# Upper bound in seconds for one container run; a hanging step ends here.
+LIMIT="${MCALC_TIMEOUT:-1800}"
+WIN_TARGET="x86_64-pc-windows-gnu"
+
+# Thread count, trace, settle, grade and keep switches of the FE kernel reach the container when they are set.
+in_container() {
+    timeout "$LIMIT" docker run --rm --init \
+        --user "$(id -u):$(id -g)" \
+        --env HOME=/tmp \
+        --env CARGO_HOME=/work/.cache/cargo \
+        --env MCALC_FEM_THREADS \
+        --env MCALC_FEM_TRACE \
+        --env MCALC_FEM_SETTLE \
+        --env MCALC_FEM_TET_GRADE \
+        --env MCALC_TET_KEEP \
+        --env MCALC_TET_CASES \
+        --volume "$ROOT":/work \
+        --workdir /work \
+        "$IMAGE" "$@"
+}
+
+usage() {
+    cat <<'EOF'
+Usage: ./dev <command>
+
+  image    build the toolchain image
+  build    debug build for Linux
+  test     run all tests
+  lint     clippy, rustfmt check and text check
+  fmt      format the sources
+  linux    release build for Linux      -> dist/linux/mcalc
+  win      release build for Windows    -> dist/windows/mcalc.exe, mcalc-setup.exe
+  shot     start the GUI headless and save dist/shot.png
+  run ...  run any command in the container
+EOF
+}
+
+collect() {
+    local source_file="$1"
+    local target_dir="$2"
+    local name
+    name="$(basename "$source_file")"
+    mkdir -p "$ROOT/dist/$target_dir"
+    # Copy beside the target and rename: a program that is running keeps its
+    # file, and the folder never holds a half-written one.
+    cp "$ROOT/target/$source_file" "$ROOT/dist/$target_dir/.$name.part"
+    mv -f "$ROOT/dist/$target_dir/.$name.part" "$ROOT/dist/$target_dir/$name"
+    ls -l "$ROOT/dist/$target_dir"
+}
+
+command="${1:-help}"
+shift || true
+
+case "$command" in
+    image)
+        timeout 3600 docker build --tag "$IMAGE" "$ROOT/docker"
+        ;;
+    build)
+        in_container cargo build --workspace
+        ;;
+    test)
+        in_container cargo test --workspace "$@"
+        ;;
+    lint)
+        in_container cargo fmt --all -- --check
+        in_container cargo clippy --workspace --all-targets -- --deny warnings
+        in_container python3 tools/check_text.py
+        ;;
+    fmt)
+        in_container cargo fmt --all
+        ;;
+    linux)
+        in_container cargo build --release --package mcalc-app
+        collect "release/mcalc" linux
+        cp "$ROOT/packaging/linux/install.sh" "$ROOT/packaging/linux/mcalc.desktop" \
+            "$ROOT/crates/mcalc-app/assets/mcalc.png" "$ROOT/dist/linux/"
+        ;;
+    win)
+        in_container cargo build --release --package mcalc-app --target "$WIN_TARGET"
+        collect "$WIN_TARGET/release/mcalc.exe" windows
+        in_container tools/check_exe.sh "dist/windows/mcalc.exe"
+        # The installer carries the program just built in itself.
+        in_container env MCALC_SETUP_PAYLOAD="/work/target/$WIN_TARGET/release/mcalc.exe" \
+            cargo build --release --package mcalc-setup --target "$WIN_TARGET"
+        collect "$WIN_TARGET/release/mcalc-setup.exe" windows
+        in_container tools/check_exe.sh "dist/windows/mcalc-setup.exe"
+        ;;
+    shot)
+        in_container cargo build --package mcalc-app
+        in_container tools/screenshot.sh "$@"
+        ;;
+    run)
+        in_container "$@"
+        ;;
+    *)
+        usage
+        ;;
+esac

@@ -1,0 +1,97 @@
+# MCalc - samples/vdi-2230-1-b2.mcalc
+# Rigid coupling with twelve bolts M16: example B2 of VDI 2230 Blatt 1:2015-11, Annex B.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+format = 1
+calculations = ["rigid_body", "single_bolt"]
+
+[[joint.bodies]]
+name = "P1"
+shape = "ring"
+size_a = 338.0
+size_b = 178.0
+x = 0.0
+z = 0.0
+thickness = 30.0
+
+[joint.bodies.material]
+name = "GJL-250"
+modulus = 110000.0
+limit_pressure = 850.0
+tensile_strength = 250.0
+shear_strength = 290.0
+proof_stress = 165.0
+expansion = 11.7
+
+[[joint.bodies]]
+name = "P2"
+shape = "ring"
+size_a = 338.0
+size_b = 178.0
+x = 0.0
+z = 0.0
+thickness = 30.0
+
+[joint.bodies.material]
+name = "GJL-250"
+modulus = 110000.0
+limit_pressure = 850.0
+tensile_strength = 250.0
+shear_strength = 290.0
+proof_stress = 165.0
+expansion = 11.7
+
+[[joint.fasteners]]
+name = "M16"
+diameter = 16.0
+pitch = 2.0
+head_kind = "hexagon"
+strength = "10.9"
+head_diameter = 22.5
+hole_diameter = 17.0
+shank_length = 42.0
+bolt_length = 80.0
+outer_diameter = 99.0
+base_diameter = 99.0
+modulus_bolt = 205000.0
+friction_thread = 0.12
+friction_head = 0.12
+tightening_factor = 1.6
+utilization = 0.9
+embedding = 0.011
+turned = "head"
+
+[joint.fasteners.nut]
+class = "10"
+bearing_diameter = 22.5
+
+[[joint.patterns]]
+name = "S"
+x = 0.0
+z = 0.0
+fastener = 0
+
+[joint.patterns.layout.circle]
+count = 12
+radius = 129.0
+angle = 0.0
+
+[[joint.loads]]
+name = "L1"
+point = [0.0, 0.0, 0.0]
+force = [0.0, 0.0, 0.0]
+moment = [0.0, 13000000.0, 0.0]
+
+[joint.assembly]
+joint_kind = "through"
+friction_interface = 0.15
+interfaces = 1.0
+load_ratio = 0.0
+bedding_height = 17.5
+clamp_load = 0.0
+introduction = "rigid_model"

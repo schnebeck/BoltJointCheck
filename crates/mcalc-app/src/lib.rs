@@ -1,0 +1,76 @@
+// MCalc - crates/mcalc-app/src/lib.rs
+// Desktop application: window setup and the modules of the user interface.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+pub mod app;
+pub mod bolt_loads;
+pub mod examples;
+pub mod expression;
+pub mod fem_basis;
+pub mod fem_findings;
+pub mod fem_messages;
+pub mod fem_progress;
+pub mod fem_run;
+pub mod fem_seal_table;
+pub mod fem_tables;
+pub mod fem_verify;
+pub mod glossary;
+mod glossary_keys;
+pub mod history;
+pub mod i18n;
+pub mod markup;
+pub mod messages;
+pub mod opening;
+pub mod preferences;
+pub mod report;
+pub mod samples;
+pub mod session;
+pub mod texts;
+pub mod ui;
+
+use eframe::egui;
+
+const WINDOW_SIZE: [f32; 2] = [1500.0, 950.0];
+const WINDOW_MIN_SIZE: [f32; 2] = [900.0, 600.0];
+/// Name under which the desktop finds the program's entry and icon.
+pub const APP_ID: &str = "mcalc";
+const ICON_SIDE: u32 = 128;
+/// Window icon as raw RGBA pixels, drawn from assets/mcalc.png.
+const ICON_PIXELS: &[u8] = include_bytes!("../assets/mcalc-128.rgba");
+
+fn icon() -> egui::IconData {
+    egui::IconData {
+        rgba: ICON_PIXELS.to_vec(),
+        width: ICON_SIDE,
+        height: ICON_SIDE,
+    }
+}
+
+pub fn run() -> eframe::Result {
+    let title = i18n::tr("app.title");
+    let viewport = egui::ViewportBuilder::default()
+        .with_title(title)
+        .with_inner_size(WINDOW_SIZE)
+        .with_min_inner_size(WINDOW_MIN_SIZE)
+        .with_drag_and_drop(true)
+        .with_app_id(APP_ID)
+        .with_icon(icon());
+    let start = opening::start_path(std::env::args_os());
+    let options = eframe::NativeOptions {
+        viewport,
+        ..Default::default()
+    };
+    eframe::run_native(
+        title,
+        options,
+        Box::new(move |creation| {
+            let kept = preferences::Preferences::load(creation.storage);
+            Ok(Box::new(app::McalcApp::new(start.as_deref(), kept)))
+        }),
+    )
+}

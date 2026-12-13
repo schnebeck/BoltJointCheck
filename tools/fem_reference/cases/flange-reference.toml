@@ -1,0 +1,17 @@
+# MCalc - tools/fem_reference/cases/flange-reference.toml
+# Values of other calculations of the flange with eight M6 bolts, per bolt.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Bolt names in the order of the bolt circle, the first one at +x.
+bolts = ["S-1", "S-2", "S-3", "S-4", "S-5", "S-6", "S-7", "S-8"]
+
+# Program, rigid body mechanics: axial working load F_A per bolt in N, and the
+# load factor Phi_K of the single-bolt calculation.
+[rigid_body]
+axial = [6666.7, 4714.0, 0.0, -4714.0, -6666.7, -4714.0, 0.0, 4714.0]
+load_factor = 0.2214

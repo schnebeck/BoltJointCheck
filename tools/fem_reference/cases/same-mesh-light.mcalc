@@ -1,0 +1,95 @@
+# MCalc - tools/fem_reference/cases/same-mesh-light.mcalc
+# Two round plates with one through bolt, small enough for a very light mesh.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+format = 1
+calculations = ["rigid_body", "single_bolt"]
+
+[[joint.bodies]]
+name = "P1"
+shape = "ring"
+size_a = 30.0
+size_b = 11.0
+x = 0.0
+z = 0.0
+thickness = 10.0
+
+[joint.bodies.material]
+name = "S355"
+modulus = 210000.0
+limit_pressure = 760.0
+tensile_strength = 490.0
+shear_strength = 340.0
+proof_stress = 325.0
+expansion = 12.6
+
+[[joint.bodies]]
+name = "P2"
+shape = "ring"
+size_a = 30.0
+size_b = 11.0
+x = 0.0
+z = 0.0
+thickness = 10.0
+
+[joint.bodies.material]
+name = "S355"
+modulus = 210000.0
+limit_pressure = 760.0
+tensile_strength = 490.0
+shear_strength = 340.0
+proof_stress = 325.0
+expansion = 12.6
+
+[[joint.fasteners]]
+name = "M10"
+diameter = 10.0
+pitch = 1.5
+head_kind = "socket"
+strength = "10.9"
+head_diameter = 16.0
+hole_diameter = 11.0
+shank_length = 14.0
+bolt_length = 40.0
+outer_diameter = 30.0
+base_diameter = 30.0
+modulus_bolt = 205000.0
+friction_thread = 0.12
+friction_head = 0.12
+tightening_factor = 1.6
+utilization = 0.9
+embedding = 0.008
+turned = "head"
+
+[joint.fasteners.nut]
+class = "10"
+bearing_diameter = 16.0
+
+[[joint.patterns]]
+name = "S1"
+x = 0.0
+z = 0.0
+fastener = 0
+layout = "single"
+
+[[joint.loads]]
+name = "L1"
+point = [0.0, 0.0, 0.0]
+force = [0.0, 5000.0, 0.0]
+moment = [0.0, 0.0, 0.0]
+
+[joint.assembly]
+joint_kind = "through"
+friction_interface = 0.12
+interfaces = 1.0
+load_ratio = 0.0
+bedding_height = 10.0
+clamp_load = 0.0
+
+[joint.assembly.introduction.given]
+factor = 1.0

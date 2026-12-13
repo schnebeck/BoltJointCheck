@@ -1,0 +1,76 @@
+// MCalc - crates/mcalc-core/tests/thread_span.rs
+// Tests of the verification values with the stress diameter in the free thread.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Opus 5.5
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The verification keeps d_3; the values with d_S stand next to it for
+//! information. Example B5 of VDI 2230 Blatt 1 is eccentric; a stiffer free
+//! thread draws more bending into the bolt.
+
+use mcalc_core::calc::single::supplied::Supplied;
+use mcalc_core::calc::single::{supplied_tables, tables, verify, verify_supplied};
+use mcalc_core::model::Joint;
+use mcalc_core::project::Project;
+use mcalc_core::table::{Cell, ResultTable};
+
+const SAMPLE: &str = include_str!("../../../samples/vdi-2230-1-b5.mcalc");
+
+fn cover() -> Joint {
+    Project::from_text(SAMPLE).expect("sample").joint
+}
+
+fn has_row(tables: &[ResultTable], key: &'static str) -> bool {
+    let rows = tables.iter().flat_map(|table| &table.rows);
+    rows.flatten().any(|cell| *cell == Cell::Label(key))
+}
+
+#[test]
+fn eccentric_bolt_with_stress_diameter_bends_more() {
+    let joint = cover();
+    let found = verify(&joint).expect("verification");
+    let variant = found.span.as_ref().expect("values with d_S");
+    let [stress, other] = [&found, variant].map(|result| result.eccentric.unwrap().stress);
+    println!("sigma_SAb per F_A: d_3 {stress:.4e}, d_S {other:.4e}");
+    assert!(other > stress);
+    assert!(variant.resilience.bolt < found.resilience.bolt);
+    let shown = tables(&joint).expect("tables");
+    assert!(has_row(&shown, "sym.added_thread"));
+    assert!(has_row(&shown, "sym.fatigue_thread"));
+    assert!(has_row(&shown, "verdict.information"));
+}
+
+#[test]
+fn model_loads_with_stress_diameter_stand_beside_the_verification() {
+    let joint = cover();
+    let count = joint
+        .bolts()
+        .iter()
+        .filter(|bolt| bolt.fastener == 0)
+        .count();
+    let plain = Supplied {
+        preload: 30_000.0,
+        forces: vec![800.0; count],
+        moments: vec![20_000.0; count],
+        clamp: 50_000.0,
+        stress_thread: None,
+    };
+    let without = verify_supplied(&joint, 0, &plain).expect("verification");
+    assert!(without.span.is_none());
+    let mut loads = plain.clone();
+    loads.stress_thread = Some([vec![850.0; count], vec![30_000.0; count]]);
+    let found = verify_supplied(&joint, 0, &loads).expect("verification");
+    assert_eq!(found.checks, without.checks);
+    let variant = found.span.as_ref().expect("values with d_S");
+    let [taken, other] = [&found, variant].map(|result| result.taken.unwrap());
+    assert!(other.bending_stress > taken.bending_stress);
+    assert!(other.stress > taken.stress);
+    let shown = supplied_tables(&joint, &[(0, loads)]).expect("tables");
+    assert!(has_row(&shown, "sym.bending_thread"));
+    assert!(has_row(&shown, "sym.added_thread"));
+    let none = supplied_tables(&joint, &[(0, plain)]).expect("tables");
+    assert!(!has_row(&none, "verdict.information"));
+}

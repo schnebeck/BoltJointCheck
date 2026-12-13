@@ -1,0 +1,105 @@
+// MCalc - crates/mcalc-app/src/ui/input_assembly.rs
+// Form lines of the input side and the form of the values of the whole joint.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use eframe::egui::{self, Ui};
+use mcalc_core::assembly::{Assembly, JointKind};
+
+use super::{cells, list_choice};
+use crate::i18n::tr;
+use crate::texts::joint_kind_text;
+
+const CHOICE_WIDTH: f32 = 230.0;
+
+/// One line of a form: name of the value, its field, its unit.
+pub(super) fn row(ui: &mut Ui, key: &'static str, unit: &str, add_field: impl FnOnce(&mut Ui)) {
+    cells::formula(ui, tr(key));
+    add_field(ui);
+    cells::formula(ui, unit);
+    ui.end_row();
+}
+
+/// A form line whose name explains the value in a tooltip.
+pub(super) fn hinted_row(
+    ui: &mut Ui,
+    key: &'static str,
+    hint: &'static str,
+    unit: &str,
+    add_field: impl FnOnce(&mut Ui),
+) {
+    cells::formula(ui, tr(key)).on_hover_text(tr(hint));
+    add_field(ui);
+    cells::formula(ui, unit);
+    ui.end_row();
+}
+
+/// A choice whose name explains it in a tooltip.
+pub(super) fn hinted_choice<T: Copy + PartialEq>(
+    ui: &mut Ui,
+    keys: [&'static str; 2],
+    current: &mut T,
+    options: &[T],
+    text: fn(T) -> &'static str,
+) {
+    hinted_row(ui, keys[0], keys[1], "", |ui| {
+        let all = options.iter().copied();
+        if let Some(picked) = list_choice::pick(ui, keys[0], CHOICE_WIDTH, *current, all, text) {
+            *current = picked;
+        }
+    });
+}
+
+pub(super) fn choice<T: Copy + PartialEq>(
+    ui: &mut Ui,
+    key: &'static str,
+    current: &mut T,
+    options: &[T],
+    text: fn(T) -> &'static str,
+) {
+    row(ui, key, "", |ui| {
+        let all = options.iter().copied();
+        if let Some(picked) = list_choice::pick(ui, key, CHOICE_WIDTH, *current, all, text) {
+            *current = picked;
+        }
+    });
+}
+
+pub(super) fn coarse(ui: &mut Ui, key: &'static str, unit: &str, value: &mut f64) {
+    row(ui, key, unit, |ui| cells::number(ui, value));
+}
+
+pub(super) fn fine(ui: &mut Ui, key: &'static str, value: &mut f64) {
+    row(ui, key, "", |ui| cells::number(ui, value));
+}
+
+/// The values that hold for every bolting point of the joint.
+pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
+    cells::formula_weak(ui, tr("input.assembly_hint"));
+    egui::Grid::new("assembly").striped(true).show(ui, |ui| {
+        choice(
+            ui,
+            "assembly.joint_kind",
+            &mut assembly.joint_kind,
+            &JointKind::ALL,
+            joint_kind_text,
+        );
+        fine(
+            ui,
+            "assembly.friction_interface",
+            &mut assembly.friction_interface,
+        );
+        coarse(ui, "assembly.interfaces", "", &mut assembly.interfaces);
+        fine(ui, "assembly.load_ratio", &mut assembly.load_ratio);
+        coarse(
+            ui,
+            "assembly.bedding_height",
+            "mm",
+            &mut assembly.bedding_height,
+        );
+    });
+}

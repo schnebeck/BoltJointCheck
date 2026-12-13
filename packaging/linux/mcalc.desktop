@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=MCalc
+GenericName=Schraubenverbindungen nach VDI 2230
+Comment=Berechnung von Schraubenverbindungen nach VDI 2230 Blatt 1 und 2 mit FE-Rechnung
+Exec=mcalc %f
+Icon=mcalc
+Terminal=false
+Categories=Science;Engineering;
+StartupWMClass=mcalc

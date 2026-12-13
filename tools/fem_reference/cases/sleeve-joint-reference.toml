@@ -1,0 +1,16 @@
+# MCalc - tools/fem_reference/cases/sleeve-joint-reference.toml
+# Values of the single-bolt calculation of the program for sleeve-joint.mcalc.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Clamp length l_K in mm.
+clamp_length = 40.0
+# Resilience of the bolt delta_S and of the clamped parts delta_P in mm/N.
+bolt = 3.821646862433606e-6
+parts = 2.3319405581230087e-6
+# Load factor Phi_K for load introduction under the head.
+load_factor = 0.37895627359301837

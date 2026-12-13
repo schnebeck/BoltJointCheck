@@ -1,0 +1,108 @@
+# MCalc
+
+*Deutsche Fassung: [README.md](README.md)*
+
+MCalc is a desktop program for multi-bolt joints. You describe the clamped
+parts, the bolts and the loads in tables. The program draws the joint in 3D
+and works out how the loads spread over the bolts. It then checks every bolt
+against VDI 2230. A finite element model with contact in the interface
+answers the cases that the closed formulas of the guideline cannot handle.
+
+It runs on Linux and Windows as a single program file. Its user interface,
+results and PDF report are in German, the language of the guideline it
+follows.
+
+## What it calculates
+
+- **Load distribution with rigid-body mechanics:** VDI 2230 Part 2,
+  section 6.3.1, for bolt patterns of one nominal diameter. Axial loads,
+  bending moments, shear forces and torsion are handled.
+- **Single-bolt verification:** VDI 2230 Part 1, calculation steps R2 to
+  R13. Concentric and eccentric clamping and loading are covered, for
+  tapped and through-bolt joints.
+- **Bolt row on an elastic foundation:** VDI 2230 Part 2, section 6.4.5.
+  The flange over a row of bolts is a beam carried by the bolts as springs.
+- **Finite elements:** an elastic model of the clamped bodies with contact
+  and Coulomb friction in the interfaces and preloaded bolts.
+  - Bolts are beams after Part 1 or solid bodies after Part 2, 7.2.2.
+  - The kernel reports the additional bolt force, the bending moment along
+    the bolt and the moment that preload alone causes.
+  - It also gives the pressure in the interface and where it lifts off.
+  - It handles joints the rigid-body method rejects, such as bolt patterns
+    of mixed sizes, adjoining tubes and O-ring seals.
+
+Results come as tables in the program and as a PDF report.
+
+## How far you can trust it
+
+- **Guideline examples:** the tests recompute examples B1, B2, B4 and B5 of
+  VDI 2230 Part 1, Annex B, and compare them with the printed numbers. They
+  match within 1 to 2 %, and the README explains every larger deviation.
+- **Same mesh as CalculiX:** the FE kernel was checked against CalculiX on
+  the same mesh, with the same contact state. Displacements and section
+  forces agree to about 10⁻⁷.
+- **Independent model:** CalculiX solved its own model of a flange joint
+  with eight solid bolts, built separately and refined until converged. It
+  agrees with MCalc within 1.5 % on the additional bolt forces and within
+  6 % on the bending moments of the bolts.
+- **Tests:** about five hundred automated tests cover the formulas, the
+  mesher, the solver and the user interface.
+
+## Limits
+
+- **Not a certified verification:** the FE result is an engineering
+  calculation of its own, not a verification according to VDI 2230. The
+  single-bolt verification uses the load distribution you choose.
+- **Elastic and linear:** the bodies stay elastic and deformations stay
+  small. Plasticity, yielding of the bolts and dynamic loads are outside the
+  model.
+- **Simplified bolts:** the FE kernel does not model thread flanks, washers
+  or chamfers, and the solid bolt is a smooth body of revolution.
+- **Simple shapes:** clamped parts are rectangles, discs or rings stacked
+  along one axis, with optional adjoining tubes or blocks.
+- **German only:** the user interface, the results and the report.
+- **Standards not included:** the VDI guidelines and DIN/ISO standards are
+  licensed documents and are not part of this repository.
+
+## Getting started
+
+Everything builds in a Docker image that holds the Rust toolchain for Linux
+and Windows; the host needs Docker only.
+
+```sh
+./dev image    # build the toolchain image once
+./dev test     # run all tests
+./dev linux    # dist/linux/mcalc with install.sh and a desktop entry
+./dev win      # dist/windows/mcalc.exe and the installer mcalc-setup.exe
+```
+
+On Linux, run `sh install.sh` in `dist/linux` to install the program for your
+user. On Windows, `mcalc-setup.exe` installs it without administrator rights.
+
+The folder `samples/` holds example projects, among them the guideline
+examples and a flange with eight bolts under a bending moment. Open one with
+`mcalc samples/flange-circle.mcalc` or through the file menu. Every input
+field explains itself in the program.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `crates/mcalc-core` | joint model, input checks, guideline calculations, result tables |
+| `crates/mcalc-fem` | FE model of the joint: stack mesher, bolts, contact, supports, results |
+| `crates/mcalc-app` | user interface (egui), 3D view, PDF report |
+| `crates/mcalc-setup` | Windows installer |
+| `samples` | example projects, also the input of the tests |
+| `tools/fem_reference` | reference calculations with gmsh, CalculiX and Code_Aster |
+
+The FE kernel builds on two libraries that grew out of MCalc and stand on
+their own:
+
+- [tet-mesher](https://github.com/schnebeck/tet-mesher): constrained
+  Delaunay tetrahedral meshing of closed surfaces.
+- [fem-contact](https://github.com/schnebeck/fem-contact): linear elastic
+  ten-node tetrahedra with frictional contact and a sparse Cholesky solver.
+
+## License
+
+GPL-3.0-or-later, see `LICENSES/GPL-3.0-or-later.txt`.

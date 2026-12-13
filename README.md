@@ -1,0 +1,907 @@
+# MCalc
+
+*English version: [README.en.md](README.en.md)*
+
+Berechnung von Mehrschraubenverbindungen in Anlehnung an VDI 2230 Blatt 2.
+Die Verbindung wird in Tabellen beschrieben und gezeichnet. Nach der
+Bestätigung der Geometrie laufen die gewählten Berechnungen, die Ergebnisse
+erscheinen als Tabellen.
+
+## Arbeitsweise
+
+1. **Körper**: verspannte Teile als Rechteck, Scheibe oder Ring mit Lage und
+   Dicke. Der erste Körper liegt unter der Trennfuge (y = 0), die weiteren in
+   der Reihenfolge der Tabelle darüber. Die Pfeile am Zeilenende ordnen die
+   Körper um: Eine Zeile nach vorn heißt im Stapel eine Lage tiefer. Form,
+   Maße und Werkstoff wandern mit dem Körper, Rückgängig nimmt den Schritt
+   zurück. Was an der Lage im Stapel hängt, gilt danach für den Körper, der
+   dort liegt: Bei der Einschraubverbindung trägt der Körper das
+   Innengewinde, der nun der erste ist, mit seiner Dicke als größter
+   Einschraubtiefe und seiner Zug- und Scherfestigkeit im Nachweis der
+   Einschraubtiefe; der Kopf liegt auf dem letzten Körper auf und wird mit
+   dessen Grenzflächenpressung geprüft, eine Senkung sitzt in ihm. Die
+   Trennfuge y = 0 liegt über dem ersten Körper; Lasten behalten ihre Höhe
+   über ihr. In der FE-Rechnung folgt eine ausdrücklich gewählte gehaltene
+   oder belastete Fläche ihrem Körper; ohne Wahl bleiben es die Unterseite
+   des ersten und die Oberseite des letzten Körpers.
+
+   Der erste und der letzte Körper können eine **Anschlusskonstruktion**
+   tragen, etwa ein Rohr unter einem Flansch: der Haken in der Spalte
+   „Anschluss“ schaltet sie ein, ihre Maße stehen in einer eigenen Tabelle
+   unter den Körpern. Sie hat die Form ihres Körpers (Rechteck a × b, bei
+   Scheibe und Ring ein Kreis mit dem Außendurchmesser a), eine Mitte x, z,
+   eine Höhe und wahlweise eine Wanddicke; ohne Wand ist sie voll. Sie steht
+   unter dem ersten Körper nach unten, über dem letzten nach oben, aus dem
+   Werkstoff ihres Körpers, ganz auf dessen Fläche und lässt Bohrungen und
+   Auflageringe frei. Die Prüfung meldet eine Konstruktion an einem mittleren
+   Körper, über den Umriss oder in die Bohrung ragend, über einer Schraube,
+   mit zu dicker Wand oder ohne Höhe; jede dieser Meldungen hält nur die
+   FE-Rechnung an. Die FE-Rechnung und die 3D-Ansicht berücksichtigen
+   die Konstruktion; die Starrkörpermechanik rechnet ohne sie, der
+   Einschraubennachweis nimmt bei exzentrischer Verspannung auf einem
+   Lochkreis die Mitte der Wand einer runden hohlen Konstruktion als Linie
+   der Last.
+
+   Jeder Körper außer dem letzten kann in seiner Oberseite, also in der
+   Trennfuge zum Körper darüber, eine **Ringnut** für einen O-Ring tragen:
+   der Haken in der Spalte „Ringnut“ schaltet sie ein, Durchmesser der
+   Nutmitte, Breite, Tiefe und die O-Ring-Kraft je Millimeter Nutmitte
+   stehen in einer eigenen Tabelle. Die Nut ist ein Kreisring mit flachem
+   Grund und senkrechten Wänden, mittig zum Umriss ihres Körpers;
+   voreingestellt sind der halbe kleinere Körperdurchmesser (beim Ring die
+   Mitte zwischen Bohrung und Rand), 4,8 mm Breite und 2,7 mm Tiefe,
+   höchstens die halbe Körperdicke, und keine O-Ring-Kraft. Die Prüfung
+   meldet eine negative O-Ring-Kraft, eine Nut im letzten Körper, eine
+   Breite nicht unter dem Durchmesser, eine Tiefe nicht unter der
+   Körperdicke, eine Nut über den Rand eines der beiden Körper der
+   Trennfuge oder in die Bohrung eines Rings und eine Nut, die eine
+   Schraubenbohrung schneidet. Eine Verbindung mit Nut rechnet die
+   FE-Rechnung (siehe „FE-Rechnung im Programm“); die 3D-Ansicht zeigt die
+   Nut im Körper.
+
+   Der Haken in der Spalte „O-Ring“ legt einen **O-Ring nach DIN ISO 3601**
+   in die Nut. Ein Block unter der Nuttabelle fragt die Größe ab
+   (Größencode mit Innendurchmesser d_1 und Schnurstärke d_2, die 346
+   Größen der Flanschnuten aus DIN ISO 3601-2:2010-08, Tabelle 7), die
+   Seite des Drucks (von innen: der Ring liegt an der äußeren Nutwand d_7
+   an; von außen: an der inneren Wand d_8), das Medium (Flüssigkeit oder
+   Gas/Vakuum), die Nutmaße (nach Norm oder eigene) und die Kraft des
+   Rings (aus der Härte in Shore A, voreingestellt 70, oder eine eigene
+   feste Kraft je Länge). Nach Norm folgen Breite b_4 und Tiefe h aus
+   Tabelle 6 der DIN ISO 3601-2 und die Nutmitte aus d_7 − b_4 bzw.
+   d_8 + b_4; die Zellen der Nuttabelle zeigen sie gesperrt. Der Block nennt
+   die Nut nach Norm, die Verpressung beim Einbau C = (d_2 − h)/d_2 mit
+   ihrem Band aus Bild 8 d), die Füllung des Nutquerschnitts
+   (π/4 · d_2²)/(b · h) mit der Grenze 85 % aus Abschnitt 6.3 und die Kraft
+   des eingebauten Rings. Die DIN ISO 3601-2:2010-08 ist zurückgezogen; die
+   gültige ISO 3601-2:2025 lag nicht vor. Die Prüfung meldet einen
+   unbekannten Größencode, eine Härte außerhalb 30 bis 95 Shore A, eine
+   Verpressung unter oder über dem Band, eine Füllung über 85 % und eine
+   Anlagewand, die mehr als 1 % von d_7 bzw. d_8 abweicht, jeweils mit dem,
+   was zu ändern ist; mit den Nutmaßen der Norm treten nur die ersten
+   beiden auf. Prüfung und FE-Rechnung rechnen mit der Nennschnurstärke;
+   der Block nennt dazu die Verpressung über die Toleranz von d_2 nach
+   DIN ISO 3601-1:2026-07, Tabellen 2 bis 6 (± 0,08 bis ± 0,15 mm).
+
+   Die **Kraft des O-Rings** aus der Härte ist eine Annahme außerhalb von
+   VDI 2230 und der O-Ring-Normen: Kraft je Länge der Nutmitte nach Lindley,
+   F/L = E · d_2 · (1,25 C^1,5 + 50 C^6) (P. B. Lindley, Compression
+   characteristics of laterally-unrestrained rubber O-rings, J. Inst.
+   Rubber Ind. 1 (1967) 209–213), mit dem Elastizitätsmodul aus der Härte
+   nach Gent, E = 0,0981 (56 + 7,62336 S)/(0,137505 (254 − 2,54 S)) N/mm²
+   (A. N. Gent, Trans. Inst. Rubber Ind. 34 (1958) 46–57); 70 Shore A
+   ergeben E ≈ 5,5 N/mm². Die FE-Rechnung führt die Verpressung örtlich
+   nach: Jeder Knoten des oberen Körpers in der Nutöffnung gehört zum
+   nächsten Knoten des Nutgrunds im Grundriss, der Spalt zwischen beiden
+   ist die Nuttiefe plus der Unterschied ihrer Verschiebungen in y, und
+   der Knoten trägt die Kraft je Länge für diesen Spalt mal einem gleichen
+   Anteil der Nutlänge. Jeder Knoten des Nutgrunds trägt die Kraft je
+   Länge seines nächsten Knotens darüber, so skaliert, dass der Nutgrund
+   dieselbe Summe trägt wie die Gegenfläche. Die Kräfte wirken vom
+   Anziehen an; jede Kontaktrunde rechnet sie aus den Verschiebungen der
+   Runde davor neu, und ein Lastschritt endet erst, wenn sie sich um
+   weniger als 0,1 % ändern. Die feste Kraft je Länge wirkt ebenso, nur
+   unabhängig vom Spalt. Die Klemmkraft der Trennfuge unter
+   Vorspannkraft ist die Vorspannkraft weniger der O-Ring-Kraft. Das
+   Ergebnis zeigt je Nut die O-Ring-Kraft unter Vorspannkraft und unter
+   Last, gesamt und je mm Nutlänge, und mit einem O-Ring der Norm die
+   Verpressung beim Einbau, die kleinste Verpressung unter Last an der am
+   stärksten abgehobenen Stelle, die Untergrenze aus Bild 8 d) und ob der
+   Ring dort verpresst und über der Untergrenze bleibt. Eine Aussage zur
+   Dichtheit macht das Programm nicht.
+2. **Werkstoffe der Körper**: jeder Körper mit eigenem Elastizitätsmodul E,
+   eigener Grenzflächenpressung p_G, Zugfestigkeit R_m, Scherfestigkeit τ_B
+   und 0,2-%-Dehngrenze R_p0,2 (bei Gusseisen GJL und GJS die
+   0,1-%-Dehngrenze nach Fußnote b der Tabelle), Wärmeausdehnungskoeffizient
+   α_T für 20 °C bis 100 °C und Temperatur des Körpers im Betrieb
+   (voreingestellt 20 °C, die Temperatur beim Anziehen).
+   „Übernehmen“ holt die Werte eines anderen Körpers oder die Richtwerte aus
+   VDI 2230 Blatt 1, Tabelle A9 (Stähle, Sintermetall, Nickelbasislegierungen,
+   Gusseisen und Aluminium-Knetlegierungen von Seite 122).
+   In der Projektdatei dürfen R_p0,2 und α_T eines Werkstoffs fehlen. Kennt
+   Tabelle A9 den Namen (Kurzname oder Werkstoffnummer, ohne Rücksicht auf
+   Leerzeichen und Groß- und Kleinschreibung), gelten ihre Werte; sonst
+   steht der Wert auf 0 (nicht bekannt), die Lochleibung des Körpers wird
+   nicht geprüft und bei einer Temperatur des Körpers außerhalb von 20 °C
+   ΔF_Vth nicht berechnet. Die Eingabeprüfung nennt beides als Hinweis.
+   Fehlt die Temperatur, gilt 20 °C. Die Querkontraktionszahl ν geht nur
+   in die FE-Rechnung ein. Tabelle A9 nennt keine; die Tabelle des
+   Programms führt Stähle, Sintermetall und Nickelbasislegierungen mit 0,30
+   (Stahl, VDI 2230 Blatt 2:2014-12, 6.4.4 bei Gl. (47)), GJL mit 0,26
+   (DIN EN 1561), GJS mit 0,275 (DIN EN 1563), GJV mit 0,26 (DIN EN 16079)
+   und Aluminium-Knetlegierungen mit 0,30 (DIN EN 1999-1-1, 3.2.5). Fehlt ν
+   in der Projektdatei, gilt der Tabellenwert des Namens, sonst 0,30.
+3. **Schrauben und Lochbilder**: jede Zeile ist eine Einzelschraube oder ein
+   Muster. Linear: erste Schraube, Anzahl, Abstand und Richtungswinkel.
+   Raster 2D: erste Schraube, Anzahl und Abstand längs x und längs z. Kreis:
+   Mittelpunkt, Anzahl, Radius und Winkel der ersten Schraube. Der
+   **Lochbild-Assistent** legt ein Muster in einem eigenen Fenster an oder
+   bearbeitet eine Zeile („…“): Musterwahl, beschriftete Felder und eine
+   Draufsicht mit den Körpern, den übrigen Schrauben und den nummerierten
+   Schrauben des Musters. Die Schrauben
+   eines Musters heißen nach dem Muster mit laufender Nummer, zum Beispiel
+   S-1 bis S-8. Ein Muster ist eine Kurzschreibweise für seine Schrauben:
+   Das Programm berechnet daraus eine Liste aller Schrauben mit ihren
+   Achslagen x und z, und mit genau dieser Liste arbeiten alle Berechnungen,
+   die Prüfungen, die Ansichten und das Protokoll. Die Liste steht als
+   „Koordinaten der Schrauben“ unter der Tabelle und im Protokoll. Der
+   Assistent löst eine Zeile auf Wunsch in Einzelschrauben auf, die sich
+   danach einzeln ändern lassen. Jede Zeile wählt ihren Schraubentyp: Die
+   Auswahl nennt die Typen der Verbindung mit ihrem Gewinde. Größe, Gewinde
+   und Festigkeit gehören zum Typ; der Eintrag „Größe und Gewinde ändern …“
+   am Ende der Auswahl öffnet das Formular des gewählten Typs. Die Spalte
+   „Senkung“ zeigt, wie der Kopf des Typs im obersten Körper
+   sitzt, und ändert es direkt: keine Senkung (Kopf auf der Fläche),
+   zylindrische Senkung oder Kegelsenkung mit Senkkopf. Die Senkung bleibt
+   eine Angabe des Typs, damit alle Schrauben eines Typs denselben Kopf und
+   dieselbe Bohrung haben: Nutzt nur diese Zeile den Typ, ändert sich der
+   Typ; nutzen ihn weitere Zeilen, wählt die Zeile einen vorhandenen Typ,
+   der sich nur in der Senkung unterscheidet, oder bekommt eine Kopie des
+   Typs mit der neuen Senkung. Die Senkung startet mit Tiefe 0,7 · d_W und
+   Durchmesser 1,2 · d_W, die Kegelsenkung mit den Maßen nach
+   DIN EN ISO 10642 und DIN 74-1; ein Senkkopf, der die Kegelsenkung
+   verlässt, wird auf der Fläche zum Sechskant-, in der zylindrischen
+   Senkung zum Zylinderkopf mit dem Auflagedurchmesser seiner Norm.
+4. **Lasten**: Kraft und Moment mit Angriffspunkt; y ist die Höhe über der
+   Trennfuge.
+5. **Verbindung**: was für alle Verschraubungsstellen gilt: Verbindungsart
+   (Durchsteck- oder Einschraubverbindung), Reibungszahl und Anzahl der
+   Trennfugen, Lastverhältnis und die mitfedernde Höhe h_F des gebetteten
+   Biegebalkens.
+6. **Schraubentypen**: Ein Typ fasst Gewinde, Schraube, Bohrung, Mutter und
+   Scheiben zusammen; die Verbindung hat einen oder mehrere Typen, und jedes
+   Lochbild nennt seinen Typ. „Als Kopie hinzufügen“ legt einen weiteren Typ
+   mit den Werten eines vorhandenen an. „Typ entfernen“ hängt die Lochbilder
+   des Typs an den ersten Typ; der letzte Typ bleibt bestehen. Je Typ:
+   - Gewinde: Größe (M1 bis M68) und Steigung. Zur Wahl stehen das
+     Regelgewinde nach DIN 13-1 und die Feingewinde der Schrauben nach
+     DIN EN ISO 8765, zum Beispiel M12×1,5 und M12×1,25.
+     Die aufgeklappte Liste zeigt die gewählte Größe in ihrer Mitte und
+     einen Rollbalken für die übrigen. Ein Typ, der wie seine Größe heißt,
+     übernimmt beim Wechsel der Größe deren Namen.
+   - Schraube und Montage: Kopfform, Festigkeitsklasse, Auflage- und
+     Bohrungsdurchmesser, Schaft- und Schraubenlänge,
+     Ersatzaußendurchmesser, Elastizitätsmodul, Reibungszahlen in Gewinde
+     und Kopfauflage, Anziehfaktor, Ausnutzung der Streckgrenze,
+     Setzbetrag, Temperatur der Schraube im Betrieb (voreingestellt 20 °C)
+     und ihr Wärmeausdehnungskoeffizient α_S (voreingestellt 11,5 · 10⁻⁶/K
+     wie die Vergütungsstähle der Tabelle A9), dazu der Haken
+     „Passschraube“: Der Schaft füllt dann die Bohrung. Festigkeitsklassen
+     sind 8.8, 10.9 und 12.9 nach DIN EN ISO 898-1 und A2-50, A2-70, A2-80,
+     A4-50, A4-70, A4-80 nach DIN EN ISO 3506-1:2020-08, Tabelle 2
+     (R_m = 500, 700, 800 MPa, R_p0,2 = 210, 450, 600 MPa; A1 und A3 wie
+     A2, A5 wie A4; die Klasse 100 fehlt in Tabelle 7 von VDI 2230 Blatt 1
+     und ist nicht enthalten). Der Wechsel zwischen Stahl und
+     nichtrostendem Stahl setzt E_S und α_S auf 205 000 MPa und 11,5 oder
+     auf 200 000 MPa und 16,0 (X5 CrNi 18-10, Tabelle A9). Für die
+     A-Klassen gilt: τ_B/R_m = 0,80, 0,72, 0,68 nach Tabelle 7; Abscheren
+     immer über den Spannungsquerschnitt A_S (Abschnitt 5.5.6.3, die
+     Festigkeit im Schaft ist nicht bekannt); keine Dauerhaltbarkeit
+     σ_ASV, da die Richtlinie in Abschnitt 5.5.3 auf Literatur verweist –
+     R9 zeigt „nicht geprüft“; eine Mutter der Klasse 8 trägt die Klassen
+     50 bis 80 (für Schrauben bis R_m = 800 MPa); der Senkkopf trägt
+     80 % von A_S · R_m. Der Haken „D_A je Schraube aus der Lage
+     berechnen“ gibt jeder Schraube ihren eigenen Ersatzaußendurchmesser
+     nach VDI 2230 Blatt 1, 5.1.2.1: doppelter mittlerer Randabstand in der
+     Trennfuge (Mittel der Abstände längs +x, −x, +z und −z bis zum Rand
+     der Fläche, die beide Körper einer Trennfuge bedecken; bei mehreren
+     Trennfugen der kleinste Wert), höchstens bis zum Rand der Bohrung der
+     nächsten Schraube, D_A ≤ 2 · t − d_h. Das Formular zeigt die Werte je
+     Schraube. Jede Schraube rechnet dann mit eigenem δ_P, Φ, F_Z und
+     ΔF_Vth ihre Mindestmontagevorspannkraft und Restklemmkraft; die Tabelle
+     „Nachgiebigkeiten und Kraftverhältnis“ und F_SA gelten für die Schraube
+     mit der größten Axialkraft, die Tabelle „Ersatzaußendurchmesser je
+     Schraube“ nennt D_A und Φ_K jeder Schraube. Ohne Haken gilt der
+     eingegebene D_A für alle Schrauben des Typs. Die Normmaße lassen sich aus den Tabellen übernehmen:
+     Kleinstmaß der Kopfauflage nach DIN EN ISO 4014 oder DIN EN ISO 4762,
+     Senkkopf nach DIN EN ISO 10642 mit Senkung nach DIN 74-1, Form F,
+     Durchgangsloch nach DIN EN 20273, Reihe mittel, Mutter nach
+     DIN EN ISO 4032, Scheiben nach DIN EN ISO 7089. Für den Setzbetrag
+     schlägt ein Menü die Richtwerte nach VDI 2230 Blatt 1, Tabelle 5, vor;
+     es zählt die Auflagen und Trennfugen des Typs selbst.
+   - Zylindrische Senkung für den Kopf im obersten Körper: Die Klemmlänge
+     wird um die Senkungstiefe kürzer, die 3D-Ansicht zeigt die Senkung im
+     Körper und den Kopf darin.
+   - Senkkopf mit Innensechskant nach DIN EN ISO 10642:2026-06, M3 bis M20,
+     in einer 90°-Kegelsenkung nach DIN 74-1:2000-11, Form F: Kopfmaße
+     d_k,theor, d_k,max, d_k,min, k und D_a sowie Senkdurchmesser d_2 und
+     Senktiefe t_1 sind voreingestellt und änderbar. Der Kopf liegt auf dem
+     Kegelring zwischen max(d_h, D_a) und d_k,min; der Ersatz-
+     Auflagedurchmesser d_W ist dessen mittlerer Durchmesser, die
+     Klemmlänge beginnt in der Tiefe, in der der Kegel diesen Durchmesser
+     hat. Die Schraubenlänge l zählt von der Kopfoberseite.
+   - Mutter, Innengewinde und Scheiben: bei der Durchsteckschraubverbindung
+     die Festigkeitsklasse und der Auflagedurchmesser der Mutter sowie die
+     Angabe, ob Kopf oder Mutter gedreht wird. Bei der Einschraubverbindung
+     trägt der erste Körper das Innengewinde; wahlweise kommt der
+     Auflagedurchmesser D_St in der Trennfuge dazu. Scheiben unter dem Kopf
+     und unter der Mutter mit Loch- und Außendurchmesser, Dicke,
+     Grenzflächenpressung und Elastizitätsmodul. Scheiben zählen zur
+     Klemmlänge und erscheinen in der 3D-Ansicht.
+   - Exzentrisch verspannt und belastet: für Schrauben neben der Mitte der
+     Trennfuge oder Lasten neben der Schraube, etwa an Flanschen und
+     Deckeln. Eingabe sind vier Abstände in der Ebene durch Schraubenachse
+     und Last: der Abstand der Last von der Schraubenachse, die
+     Randabstände der Trennfuge zur Last hin und auf der Gegenseite sowie
+     ihre Breite quer dazu. Eine Skizze zeigt, wo sie gemessen werden. Auf
+     einem Lochkreis, der mit runden Körpern konzentrisch liegt, zeigt das
+     Formular die Werte aus der Geometrie an; „eigener Wert“ ersetzt sie.
+     Darunter stehen die daraus folgenden Werte der Richtlinie (s_sym, a,
+     u, c_T, A_D, I_BT); s_sym, A_D und I_BT lassen sich ersetzen.
+
+   Typen eines Schraubenfelds dürfen sich in allem außer dem Nenndurchmesser
+   unterscheiden: VDI 2230 Blatt 2, Abschnitt 6.3.1.1, gibt für
+   unterschiedliche Nenndurchmesser nur Schwerpunkt und
+   Flächenträgheitsmomente an, Gl. (3) bis (6), die Schraubenkräfte ab
+   Gl. (11) aber nur für gleiche Nenndurchmesser. Bei unterschiedlichen
+   Nenndurchmessern meldet die Prüfung einen Hinweis, und
+   Starrkörpermechanik und Einschraubennachweis enden mit einer benannten
+   Meldung.
+7. **Krafteinleitung und Klemmkraft**: die Klemmkraft F_KP, die jede
+   Verschraubungsstelle mindestens halten muss (zum Beispiel zum Dichten), und
+   der Krafteinleitungsfaktor n. Zur Wahl stehen die Kräfte aus dem
+   Starrkörpermodell (n = 1 für die Schraubenzusatzkraft, n = 0 für die
+   Klemmkraft), ein vorgegebener Faktor n oder der Faktor nach VDI 2230
+   Blatt 1, Tabelle 2, aus Verbindungstyp SV 1 bis SV 6, a_k und l_A mit
+   linearer Interpolation.
+8. **Geometrie bestätigen**: Ohne Fehler laufen die gewählten Berechnungen.
+   Jede Änderung der Eingabe hebt die Bestätigung auf.
+
+Die Eingaben werden laufend geprüft; die Befunde stehen unter der Tabelle,
+die sie betreffen, und nennen Element, Maße und Abhilfe. Geprüft werden unter
+anderem: Maße und Werkstoffwerte größer als null, Außendurchmesser eines Rings
+größer als seine Bohrung, Überdeckung der Körper, Anzahl und Abstand der
+Lochbilder, Bohrungen vollständig in jedem Körper mit dem Randabstand der
+Achse, Überschneidung von Bohrungen und Kopfauflagen, der Schraubentyp jedes
+Lochbilds und je verwendetem Typ d_h über d, d_W über d_h, D_A über d_h,
+Schaft- und Schraubenlänge gegen die Klemmlänge, Tiefe und Durchmesser der
+Senkung, beim Senkkopf d_k,min über dem Innenrand des Kegelrings, d_2 über
+d_k,min, ein Senkkegel flacher als der oberste Körper und keine zylindrische
+Senkung oder Scheibe unter dem Kopf. Die Befunde eines Typs stehen in dessen Formular. Fehler sperren die
+Berechnungen, Hinweise nicht.
+
+Zahlenfelder nehmen Komma und Punkt als Dezimaltrennzeichen und zeigen den
+Wert mit Komma. Der erste Klick markiert die ganze Zahl, sodass Tippen sie
+ersetzt; ein zweiter Klick setzt den Cursor an die Stelle unter dem Zeiger.
+Entf auf einer ganz markierten Zahl setzt sie auf 0,0.
+
+Zahlenfelder nehmen auch Rechenausdrücke: `+ - * / ^` und Klammern, die
+Funktionen `sin() cos() tan() asin() acos() atan()`, `sqr()` für die
+Quadratwurzel, `pi()` sowie `deg()` (Bogenmaß in Grad) und `rad()` (Grad in
+Bogenmaß). Winkel stehen im Bogenmaß, etwa `cos(rad(30))`. `^` bindet nach
+rechts und stärker als ein Vorzeichen: `-2^2` ergibt −4. Jede Funktion hat
+genau ein Argument, deshalb ist das Komma auch in Ausdrücken immer
+Dezimaltrennzeichen: `sqr(2,25)` ergibt 1,5. Ein Ausdruck gilt, sobald das
+Feld die Tastatur abgibt (Enter, Tabulator oder ein Klick daneben); das Feld
+zeigt dann sein Ergebnis. Ein Ausdruck ohne Ergebnis, etwa eine Division
+durch null, lässt den Wert unverändert, bleibt in der Fehlerfarbe stehen und
+nennt den Grund im Tooltip. Felder für Anzahlen nehmen nur Ausdrücke mit
+ganzzahligem Ergebnis.
+
+**Rückgängig** und **Wiederholen** (Strg+Z, Strg+Y oder Strg+Umschalt+Z)
+gelten für alle Eingaben: Werte, Auswahlfelder, hinzugefügte und gelöschte
+Zeilen und geladene Beispiele. Das Tippen in einem Feld bildet einen
+Schritt; es bleiben 200 Schritte. Solange ein Textfeld die
+Tastatur hat, wirken die Tasten auf dessen Text. Das Öffnen einer Datei beginnt
+die Schrittfolge von vorn, damit kein Schritt die Eingabe einer anderen Datei
+unter den Namen der geöffneten legt.
+
+Das Menü **Beispiele** lädt die Projektdateien des Ordners `samples/`, die in
+das Programm eingebaut sind: ein Schraubenfeld mit vier Schrauben, eine
+Schraubenreihe für den gebetteten Biegebalken, die Beispiele B1
+(Zentralschraube am Hydraulikkolben) und B2 (Scheibenkupplung) aus VDI 2230
+Blatt 1, Anhang B, die exzentrischen Beispiele B4 (Pleuelverschraubung, mit
+einer Schaftschraube statt der Taillenschraube) und B5 (Zylinderdeckel), ein Flanschdeckel aus einer Aluminiumlegierung mit
+acht Schrauben M6 auf einem Lochkreis unter Biegemoment, mit einem Rohr unter
+dem Innenflansch, sowie ein Deckel mit vier Senkschrauben M10 nach
+DIN EN ISO 10642 auf einer Grundplatte mit Innengewinde und derselbe
+Flanschdeckel mit einem O-Ring SC 266 (202,79 × 3,53 mm, 70 Shore A) für Gas in einer Ringnut der Trennfuge nach DIN ISO 3601-2. Dieselben Dateien dienen den Tests als Eingabe und lassen
+sich mit „Öffnen“ auch von außen laden.
+
+Gestartet mit `--write-examples` schreibt das Programm die Beispiele als
+Projektdateien in den Ordner `MCalc/Beispiele` in den Dokumenten des Benutzers,
+gibt diesen Ordner aus und endet; gleichnamige Dateien dort werden ersetzt.
+Der Dialog „Öffnen“ beginnt im Ordner der offenen Datei; ist keine Datei offen,
+im Ordner der Beispiele, wenn es ihn gibt.
+
+Eine Projektdatei öffnet sich auch, wenn man sie aus dem Dateimanager auf das
+Fenster zieht und loslässt, oder wenn ihr Pfad beim Start übergeben wird:
+`mcalc Verbindung.mcalc`. Damit wirken unter Windows das Ablegen auf
+`mcalc.exe`, „Öffnen mit“ und eine Dateizuordnung für `.mcalc`. Von mehreren
+abgelegten Dateien öffnet sich die erste Projektdatei; die übrigen nennt der
+Hinweis in der Befehlsleiste. Wie beim Öffnen über den Dialog ersetzt die
+Datei die Eingabe ohne Rückfrage und beginnt die Schrittfolge von vorn.
+
+Achsen wie in VDI 2230 Blatt 2: Das Schraubenfeld liegt in der x-z-Ebene, y
+zeigt in Richtung der Schraubenachsen; x, y, z bilden ein Rechtssystem. Die
+Draufsicht zeigt z nach rechts und x nach oben.
+
+### 3D-Ansicht
+
+Die Verbindung erscheint als räumliches Modell in Parallelprojektion: Körper
+und Anschlusskonstruktionen durchscheinend, Schrauben mit Kopf und Mutter.
+Jeder Körper zeigt die Bohrung jeder Schraube, die durch ihn geht, mit
+dunkler Öffnung auf seinen Flächen: die Durchgangsbohrung d_h, im
+Gewindekörper der Einschraubverbindung den Nenndurchmesser d, im obersten
+Körper eine Senkung mit Wand, Grund und Rand oder einen Senkkegel mit dem
+kegeligen Kopf darin. Voreingestellt sind Schrägbild,
+Draufsicht z–x, Ansicht z–y und Ansicht x–y. Ein Achsenkreuz mit farbigen,
+benannten Achsen dreht sich mit dem Modell.
+
+Über dem Modell liegen Marken, die sich mit zwei Schaltern ausblenden lassen:
+
+- **Lasten**: Jede Kraft ist ein Pfeil, der an ihrem Angriffspunkt beginnt
+  und in Kraftrichtung zeigt, mit Name und Betrag; ein Lot zeigt die Lage des
+  Punkts über der Trennfuge. Ein Moment ist ein Bogen um seine Achse durch den
+  Angriffspunkt im Drehsinn des Moments (rechtshändig um die Achse), mit
+  Betrag in Nm. Das Moment wird geteilt, wie die Rechnung es teilt: M_B um
+  eine Achse in der Trennfuge und M_T um die Schraubenrichtung y, in zwei
+  Farben. Zu jedem Bogen gehört ein dünner Pfeil mit zwei Spitzen längs der
+  Achse durch die Bogenmitte; er zeigt nach der Rechte-Hand-Regel in
+  Richtung des Momentvektors. So bleibt das Moment aus jeder Richtung lesbar: Von der Seite wird
+  der Bogen zum Strich, der Pfeil zeigt dann seine volle Länge; längs der
+  Achse ist der Bogen ein Kreis, und der Pfeil erscheint als Ring mit Punkt
+  (zum Betrachter) oder Kreuz (vom Betrachter weg). Der Betrag steht so nah
+  wie möglich neben der Pfeilspitze, vom Modell weg, ohne Bogen, Pfeil,
+  Kraftpfeil oder Schraubenköpfe zu verdecken; muss er dafür abrücken,
+  führt eine dünne Linie in seiner Farbe zur Pfeilspitze. Der Bogen des
+  größten Moments reicht über gut die Hälfte des Modells. Die größte
+  Kraft und das größte Moment bekommen eine feste Größe im Verhältnis zur
+  Verbindung, kleinere schrumpfen höchstens auf knapp die Hälfte; so bleiben
+  die Marken an kleinen wie an großen Verbindungen lesbar. Ist die
+  FE-Rechnung gewählt, zeigen kurze Pfeile auf die gehaltene Fläche, auch
+  auf Stirnfläche und Mantel einer Anschlusskonstruktion; am Innenmantel
+  zeigen sie nach außen.
+- **Schraubenkräfte**: Nach der Bestätigung steht auf jedem Kopf ein Pfeil
+  längs der Schraubenachse: Zug zeigt vom Kopf weg, Druck auf den Kopf. Die
+  Länge wächst mit dem Betrag, die Farbe ordnet den Wert zwischen kleinster
+  und größter Last ein; eine Farbskala am Rand nennt diese Werte. Gezeigt
+  wird die Größe des gewählten Verfahrens: die Axialkraft F_A der
+  Starrkörpermechanik oder die Schraubenzusatzkraft F_SA der FE-Rechnung. Bis
+  16 Schrauben trägt jeder Pfeil seinen Wert, darüber nur die kleinste und
+  die größte Last.
+
+Zwei Steuerungen stehen zur Wahl:
+
+| Steuerung | Drehen | Verschieben | Zoomen |
+| --- | --- | --- | --- |
+| Maus | links ziehen, Umschalt + Mitte ziehen | Mitte oder rechts ziehen | Mausrad, auf den Zeiger |
+| Touchpad | zwei Finger, ziehen | Umschalt + zwei Finger, Umschalt + ziehen | Pinch, Strg + zwei Finger, Strg + ziehen |
+
+Ein Doppelklick passt das Modell wieder in die Fläche ein.
+
+### Dateien
+
+- **Öffnen, Speichern**: Die Eingaben stehen als TOML-Text in einer
+  Projektdatei mit der Endung `.mcalc`. Sie enthält die Verbindung und die
+  gewählten Berechnungen, keine Ergebnisse. Die Verbindung steht unter
+  `joint`: die Körper als `[[joint.bodies]]` mit ihrem Werkstoff, die
+  Schraubentypen als `[[joint.fasteners]]` mit Mutter, Senkung und Scheiben
+  als Untertabellen, die Lochbilder als `[[joint.patterns]]` mit
+  `fastener = <Index des Typs, ab 0>` und ihrem Muster, die Lasten als
+  `[[joint.loads]]` und die Angaben der ganzen Verbindung als
+  `[joint.assembly]`. Eine Anschlusskonstruktion steht als Untertabelle
+  `[joint.bodies.adjoining]` ihres Körpers mit `size_a`, `size_b` (nur beim
+  Rechteck), `x`, `z`, `height` und wahlweise `wall`. Eine Ringnut steht als
+  `[joint.bodies.groove]` mit `diameter` (Nutmitte), `width`, `depth` und
+  wahlweise `force` (O-Ring-Kraft in N/mm, fehlt sie, ist sie 0); ein O-Ring
+  steht darunter als `[joint.bodies.groove.ring]` mit `size` (Größencode),
+  `pressure` (`inside`, `outside`), `medium` (`liquid`, `gas`), wahlweise
+  `own_sizes = true` für eigene Nutmaße, `force` (`hardness`,
+  `per_length`) und `hardness` (Shore A). Die Angaben für die
+  FE-Rechnung stehen in `[joint.fem]`: die festgehaltene Fläche `support`
+  und die Lastfläche `load`, je mit Körperindex `body` und `face`
+  (`bottom`, `top`, `outer`; an einer Anschlusskonstruktion `end` für die
+  Stirnfläche, `adjoining_outer` und `adjoining_inner` für Außen- und
+  Innenmantel),
+  die Netzstufe `mesh` (`coarse`, `fine`), wahlweise die Vorspannkraft
+  `preload` in N und `cross_section = "free"`, wenn die gehaltene Fläche
+  ihren Querschnitt ändern darf, `bolt = "cylinder"` für die Schraube
+  als Vollzylinder, `bolt = "solid"` für die Volumenschraube und
+  `coupling = "rigid"` für die starre Kopplung von Kopf und Mutter an ihre
+  Auflageringe. Die Volumenschraube liest wahlweise `[joint.fem.solid]`:
+  `thread` (`core`, `stress`, `nominal`) für den Ersatzdurchmesser des
+  freien Gewindes, `bearing = "contact"` für Kontakt mit Reibung unter Kopf
+  und Mutter, `head_height` in mm und `divisions` für die Elemente am
+  Umfang. Ohne den Abschnitt gelten die Vorgaben; gespeichert wird nur,
+  was von ihnen abweicht.
+- **PDF-Protokoll**: Nach der Bestätigung der Geometrie schreibt das Programm
+  ein Protokoll im Format A4 mit Draufsicht, allen Eingaben, dem Ergebnis der
+  Geometrieprüfung und den Ergebnistabellen jeder Berechnung. Die
+  Schraubentypen stehen nebeneinander in einer Tabelle mit einer Spalte je
+  Typ, bei mehr als drei Typen in weiteren Tabellen. Der Text des
+  Protokolls ist durchsuchbar.
+
+Formelzeichen erscheinen im Protokoll und in den Tabellen der Oberfläche mit
+tief- und hochgestellten Zeichen. In den Texten stehen sie getippt: `F_A,max`
+setzt den Index tief, `10^-6` den Exponenten hoch.
+
+Einheiten: mm, N, Nm. Eine positive Schraubenkraft F_A ist Zug.
+
+### Einstellungen
+
+MCalc merkt sich beim Beenden seine Einstellungen und stellt sie beim
+nächsten Start wieder her: Größe und Lage des Fensters und damit den
+Monitor, auf dem es öffnet, auf- und zugeklappte Listenpunkte,
+Scrollpositionen, die gewählten Berechnungsverfahren, die angezeigten Lasten
+und die Parametrierung der FE-Rechnung (Netz, Schraubenmodell, Ankopplung
+der Köpfe, Einstellungen der Volumenschraube). Ein geöffnetes Projekt behält
+seine eigene FE-Parametrierung; Lastangriff, Lagerung und Vorspannkraft
+gehören immer zum Projekt.
+
+Die Einstellungen stehen in der Datei `app.ron`, unter Linux in
+`~/.local/share/mcalc/`, unter Windows in `%APPDATA%\mcalc\data\`. Wer sie
+löscht, startet mit den Voreinstellungen.
+
+## Berechnungen
+
+| Berechnung | Modell |
+| --- | --- |
+| Lastverteilung nach Starrkörpermechanik | VDI 2230 Blatt 2:2014-12, Abschnitt 6.3.1, für gleiche Nenndurchmesser im Schraubenfeld (Satz nach Gl. (10) in Abschnitt 6.3.1.1); bei unterschiedlichen Nenndurchmessern gibt es kein Ergebnis. Schwerpunkt nach Gl. (1) und (2). Querkräfte: gleichmäßiger Anteil der Querkraft plus Anteil des Torsionsmoments proportional zum Schwerpunktabstand, Gl. (12) bis (15). Axialkräfte: gleichmäßiger Anteil der Zugkraft plus Anteil der Biegemomente in der vereinfachten Form nur mit dem Steiner-Anteil, Gl. (19) und (25), angewandt in den Hauptachsen des Schraubenfelds. |
+| Einschraubennachweis | VDI 2230 Blatt 1:2015-11, Rechenschritte R2 bis R13 für zentrisch oder exzentrisch verspannte und belastete Verschraubungsstellen. Nachgiebigkeit der Schraube nach Gl. (19) bis (31). Nachgiebigkeit der Platten nach Abschnitt 5.1.2.1 aus Verformungskegel und Verformungshülse, Gl. (46) bis (50) mit Kegelwinkel und Grenzdurchmesser nach Gl. (39) bis (45); Körper und Scheiben gehen mit ihrem eigenen E-Modul als Teilverformungskörper ein, Gl. (52) und (53). Bei einer Senkung beginnt der Verformungskegel an deren Grund. Für den Senkkopf nach DIN EN ISO 10642 gelten Annahmen außerhalb VDI 2230, die die Ergebnistabelle „Senkkopf im Senkkegel“ einzeln ausweist: Kopfreibung im 90°-Kegel mit μ_K / sin(α/2) am mittleren Durchmesser des Kegelrings zwischen max(d_h, D_a) und d_k,min; Flächenpressung auf der Projektion π/4 · (d_k,min² − D_i²); l_SK = 0,4 · d wie für Innensechskant nach Gl. (31); dieser mittlere Durchmesser als Ersatz-Auflagedurchmesser d_W des Verformungskegels; Beginn der Klemmlänge in der Tiefe, in der der Kegel d_W hat, wie bei der zylindrischen Senkung von der Oberfläche gemessen. Die Tragfähigkeit des Kopfs ist die Mindestbruchkraft nach DIN EN ISO 10642, Tabelle 5 (80 % der Werte nach DIN EN ISO 898-1), ohne Tabellenwert 80 % von R_m · A_s; sie wird gegen F_Smax als Sicherheit S_K geprüft. Kraftverhältnis nach Gl. (80) und (81), Setzen nach Gl. (113). Die Schraubenkräfte F_A und F_q kommen aus der Starrkörpermechanik; nach VDI 2230 Blatt 2, Bild 2, Fußnote a, zählt dabei ohne weitere Angabe die Schraubenzusatzkraft mit n = 1 und die Klemmkraft mit n = 0. Mit einem Krafteinleitungsfaktor n nach VDI 2230 Blatt 1, Abschnitt 5.2.2.2, gilt für beide Φ_n = n · Φ_K, Gl. (83). Die erforderliche Klemmkraft ist nach (R2/4) der größere Wert aus F_KQ und der geforderten Klemmkraft F_KP. In die Mindestmontagevorspannkraft nach (R5/1) geht nur eine Zugkraft als Entlastung ein: Eine Druckkraft erhöht die Klemmkraft in der Trennfuge (Abschnitt 3.2 bei Gl. (7)), die größte Entlastung ist dann der Zustand ohne Last. Der Nachweis läuft je Schraubentyp über die Schrauben dieses Typs und liefert je Typ seine Tabellen; bei mehreren Typen nennt jede Tabelle ihren Typ. Die Schrauben eines Typs werden gleich angezogen: Unter ihnen bestimmt die Verschraubungsstelle mit der größten Mindestmontagevorspannkraft die Vorspannkraft, die größte Axialkraft die Beanspruchung, das Gleiten wird an jeder Schraube geprüft. Gewindemaße aus DIN 13-1:1999-11, Streckgrenzen aus DIN EN ISO 898-1:2013-05. Scheiben zählen als verspannte Teile zur Klemmlänge. Die Flächenpressung (R10) wird für jede Auflage mit der Grenzflächenpressung des Körpers oder der Scheibe darunter geprüft: Kopf oder Mutter auf Bauteil oder Scheibe, Scheibe auf Bauteil mit d_Wa = d_W + 1,6 · h_S nach Gl. (194), begrenzt durch den Außendurchmesser der Scheibe. R11 gilt bei der Durchsteckschraubverbindung über die Festigkeitsklasse der genormten Mutter nach Abschnitt 5.5.5, bei der Einschraubverbindung über die Einschraubtiefe mit Zug- und Scherfestigkeit des ersten Körpers: Festigkeitsverhältnis R_S nach Gl. (199), erforderliche effektive Einschraubtiefe nach Gl. (210) bei kritischem Innengewinde und nach Gl. (213) bei kritischem Bolzengewinde, mit den Grenzmaßen der Paarung 6g/6H nach DIN ISO 965-1:2017-05, R_mmax = 1,2 · R_mmin, C_1 nach Gl. (201) aus dem Material um das Innengewinde (doppelter kleinster Randabstand, höchstens der kleinste Schraubenabstand) und dem Zuschlag 2 · P. Gl. (213) druckt als Umfang der Scherfläche π · d_min; gerechnet wird wie in Gl. (198) mit D_1, was die größere Einschraubtiefe ergibt. Ist bei einer Einschraubverbindung der Auflagedurchmesser D_St in der Trennfuge angegeben, werden die Platten wie in Beispiel B1 der Richtlinie als Durchsteckschraubverbindung mit d_Wm = (d_W + D_St)/2 gerechnet. Das Anziehdrehmoment rechnet mit dem Reibdurchmesser des gedrehten Teils. Exzentrische Verspannung und Belastung nach den Abschnitten 5.1.2.2, 5.3.2 und 5.5.3 werden je Schraubentyp eingeschaltet. Eingabe sind der Abstand der Last von der Schraubenachse, die beiden Randabstände der Trennfuge in der Lastebene und ihre Breite quer dazu; daraus folgen s_sym nach Gl. (66), a und u nach Tabelle 4, c_T, A_D und I_BT = b · c_T³/12 nach Gl. (65); s_sym, A_D und I_BT lassen sich einzeln ersetzen. Liegt der Lochkreis konzentrisch zu runden Körpern, kommen die Randabstände aus dem Schnitt der Körper, die Breite aus der Teilung 2πr/n, der Abstand der Last aus der Mitte der Wand einer runden hohlen Anschlusskonstruktion und A_D sowie I_BT aus dem Kreisringausschnitt einer Schraube wie in Beispiel B5. Der Ersatz-Biegekörper hat die Form des Verformungskörpers von δ_P: Kegel nach Gl. (59), (69) und (70), Hülse nach Gl. (61) mit b ≤ D_A,Gr, zusammengesetzt nach Gl. (62) und (63), je Werkstoff ein Abschnitt. δ*_P und δ**_P nach Gl. (67), (68), (71) und (72), Φ*_en nach Gl. (91) und (92); F_Z rechnet mit dem zentrischen δ_P. Die Klemmkraft gegen Abheben F_KA nach (R2/3) geht je Schraube mit ihrer Axialkraft in F_Kerf = max(F_KQ, F_KP + F_KA) ein. Die Axialkraft an der Abhebegrenze F_Aab nach Gl. (104) mit M_B = 0 wird mit der kleinsten Vorspannkraft F_Mzul/α_A − F_Z gegen F_A,max geprüft. R9 rechnet mit σ_SAb nach Gl. (188), β_P nach Gl. (187) und (189) mit Ī nach Gl. (64) und σ_ab nach (R9/2); der Biegeanteil zählt mit seinem Betrag. R8 rechnet nach (R8/1) mit Φ*_en ohne Biegung, wie die Beispiele B4 und B5. Neben σ_SAb und S_D stehen zur Information dieselben Werte mit dem Spannungsdurchmesser d_S statt des Kerndurchmessers d_3 im freien Gewinde, gerechnet mit δ_S, β_S und Φ*_en dieser Schraube; nachgewiesen wird mit d_3. Überschreitet c_T den Gültigkeitsbereich G = h_min + d_W der Durchsteckschraubverbindung oder G' = 2 · d_W der Einschraubverbindung (Gl. (55)), meldet die Eingabeprüfung eine Warnung. Die exzentrischen Werte gelten für alle Schrauben eines Typs; mit Schraubenkräften aus der FE-Rechnung bleiben sie unberücksichtigt. R12 weist neben dem Gleiten den Überlastfall nach, in dem die Verbindung gleitet und die Schraube die Querkraft selbst trägt, und die Passschraube: Abscheren nach (R12/5) bis (R12/7) mit F_Qmax, der größten Querkraft einer Schraube des Typs, auf dem kleinsten Querschnitt A_τ = π/4 · d_τ² in einer Trennfuge nach Gl. (219). Liegt die Trennfuge im Schaft (Tiefe unter der Kopfauflage kleiner als l_1), ist d_τ der Nenndurchmesser d, bei der Passschraube der Passschaft d_P, sonst gilt der Spannungsquerschnitt A_S. Eine Schraube, die in mehreren Trennfugen abgeschert würde, zählt wie einschnittig. τ_B = (τ_B/R_m) · R_m,min mit dem Scherfestigkeitsverhältnis nach Tabelle 7 und R_m,min nach DIN EN ISO 898-1; Beispiel B2 rechnet mit der Nennzugfestigkeit 1000 MPa statt 1040 MPa. Erfüllt ist S_A = τ_B/τ_Qmax ≥ 1,1. Lochleibung nach Gl. (222), ohne bleibende Verformung der Bohrungswand: Jeder verspannte Körper trägt F_Qmax auf der Länge seiner Dicke h mit d_τ und dem kleineren R_p0,2 aus Körper und Schraube; der Körper mit dem Innengewinde einer Einschraubverbindung zählt nicht. Erfüllt ist S_L = h · d_τ · R_p0,2/F_Qmax ≥ 1. Die höhere Tragfähigkeit nach Gl. (223) bei hoch vorgespannten Verbindungen mit den Mindestabständen e_0 bis e_3, der Abminderungsfaktor β_1 nach Gl. (214) und der Interaktionsnachweis nach Gl. (221) sind nicht enthalten. Die Passschraube wird je Schraubentyp eingeschaltet; ihr Schaft hat den Bohrungsdurchmesser d_h und geht so auch in δ_S ein. Thermische Vorspannkraftänderung nach (R4/2) und Gl. (118): Angezogen wird bei 20 °C; jeder Teil dehnt sich nach Gl. (114) mit seinem α_T und dem Unterschied seiner Betriebstemperatur zu 20 °C, die Schraube über die Klemmlänge l_K, jeder verspannte Körper über seine Dicke, eine Scheibe wie die Schraube. ΔF_Vth = (α_S · ΔT_S · l_K − Σ α_i · ΔT_i · l_i)/(δ_S + δ_P) mit den E-Moduln bei Raumtemperatur (E_RT/E_T = 1), der Vereinfachung der Richtlinie bei wenig veränderten E-Moduln; die E-Moduln bei Betriebstemperatur nach Tabelle A10 und Gl. (117) sind nicht enthalten, ebenso Relaxation und die Abnahme der Festigkeit bei Wärme. Ein Verlust (ΔF_Vth > 0) geht in F_Mmin nach (R5/1), in F_KRmin nach (R12/1) und in die Abhebegrenze ein; ein Gewinn (ΔF_Vth < 0) erhöht F_Smax nach (R8/1) und die Flächenpressung nach (R10/2). Mit Schraubenkräften aus der FE-Rechnung bleibt ΔF_Vth in den Schraubenkräften unberücksichtigt; weicht eine Temperatur von 20 °C ab, sagt das ein Hinweis im FE-Ergebnis. Liegt die Temperatur einer Schraube oder eines Körpers außerhalb von −50 °C bis 150 °C, dem Einsatzbereich der Schrauben nach DIN EN ISO 898-1 (Abschnitt 1, Anmerkung 1, und Anhang B), warnt die Eingabeprüfung: Die Abnahme von Elastizitätsmodul und Festigkeit mit der Temperatur ist nicht berücksichtigt. Tabelle A10 gibt E(T) nur für warmfeste Werkstoffe nach DIN EN 10269 an, nicht für Schrauben nach DIN EN ISO 898-1. Nicht enthalten: Betriebsmomente M_B an der Verschraubungsstelle, exzentrische Werte aus den Momenten der Starrkörpermechanik. Verbindungen nach Beginn des Abhebens (Abschnitt 5.3.3) rechnet die FE-Rechnung, siehe die Grenzen der Modellrechnung. |
+| Schraubenreihe: Flansch als elastisch gebetteter Balken | VDI 2230 Blatt 2:2014-12, Abschnitt 6.4.5, für eine Schraubenreihe mit gleicher Teilung, einem Schraubentyp und Lasten an einem Ende der Reihe oder dahinter. Der Balken ist der rechteckige Körper über der Trennfuge; charakteristische Länge l_0 = (4 E I / (B b))^(1/4) mit der Bettungsziffer B = E / h_F, Längenverhältnis λ = n_S · t / l_0, Querkraftverlauf nach Gl. (53), Axialkraft je Schraube als Differenz des Querkraftverlaufs über eine Teilung. Gl. (54) wird mit Minuszeichen im Glied mit F_B gerechnet, weil nur so die Randbedingung Q(l) = F_B erfüllt ist. Die Tabelle nennt den empfohlenen Bereich für h_F, das Verhalten des Balkens (starr, biegend, wellenförmig) und zum Vergleich die Axialkräfte der Starrkörpermechanik. Gilt für Einschraubverbindungen und für zur Trennfuge spiegelsymmetrische Durchsteckschraubverbindungen ohne Abheben; punktsymmetrische Durchsteckschraubverbindungen sind nicht enthalten. |
+| Finite Elemente | Eigenes Rechenverfahren, kein Nachweis nach VDI 2230: elastisches Modell der verspannten Körper mit Kontakt in den Trennfugen und vorgespannten Schrauben, siehe Abschnitt „FE-Kern“. Die Berechnung ist beim Start ausgeschaltet und rechnet auch Schraubenfelder mit unterschiedlichen Nenndurchmessern. Die Tabellen und Nachweise der anderen Berechnungen bleiben von ihr unberührt. |
+
+## Validierung
+
+Die Tests rechnen die Beispiele B1, B2, B4 und B5 aus VDI 2230 Blatt 1:2015-11, Anhang B, nach und vergleichen mit den dort gedruckten Zahlen. Eingabe sind die Projektdateien in `samples/`.
+
+| Beispiel | Verglichene Werte | Abweichung |
+| --- | --- | --- |
+| B1, Zentralschraube M12 × 60 – 10.9 eines Hydraulikkolbens, Axialkraft 24,9 kN, Restklemmkraft 1000 N | R3: δ_S, d_Wm, tan φ, D_A,Gr, δ_P, Φ_K, n, Φ_n. R4: Setzbetrag nach Tabelle 5, F_Z. R5 bis R7: F_Kerf, F_Mmin, F_Mmax, F_Mzul für 10.9 und 12.9. R8: F_SA, F_Smax, σ_red,B, S_F. R9: σ_a, σ_ASV. R10: A_p, p_Mmax. R11: R_S, m_eff,min, m_eff. R13: M_A | höchstens 2 % |
+| B2, Scheibenkupplung, 12 × M16 – 10.9, Querkraft aus Drehmoment | F_Qmax je Schraube, l_K, δ_S, tan φ, D_A,Gr, δ_P, Setzbetrag nach Tabelle 5, F_Z, F_KQerf, F_Mmin, F_Mmax, F_Mzul, M_A, F_KRmin, S_G, A_p, p_Mmax, R11 über die Mutter, τ_Qmax = 41,8 MPa im Schaft (R12) | höchstens 1 % |
+| B4, Pleuelverschraubung M8 – 12.9, Durchsteckschraubverbindung, exzentrisch verspannt und belastet | R2: s_sym, a, u, I_BT, F_KQ, F_KA, F_Kerf. R3 der Platten: tan φ, D_A,Gr, δ_P, I_Bers, Ī, δ*_P, δ**_P, n. R9 mit δ_S und l_ers des Beispiels: Φ*_en, σ_SAbo | höchstens 2 % |
+| B5, Zylinderdeckel, 15 × M20 × 60 – 10.9, Einschraubverbindung, exzentrisch verspannt und belastet | R3: δ_S, β_S, tan φ, D_A,Gr, δ_P, I_Bers, Ī, δ*_P, δ**_P, n, Φ*_en. R2 bis R7: u, a, A_D, I_BT, F_A, F_KA, F_Kerf, F_Z, F_Mmin, F_Mmax, F_Mzul. R8 und R9: σ_SAb/F_A, F_Smax, σ_red,B, S_F, σ_ab, σ_ASV, S_D. R13: M_A. Kein Abheben bei F_A,max | höchstens 2 % |
+
+Die größten Abweichungen in B1 stammen aus dem Krafteinleitungsfaktor: Die Richtlinie rundet auf n = 0,35 und Φ_K = 0,16, die Interpolation in Tabelle 2 ergibt n = 0,346. Die erforderliche Einschraubtiefe liest die Richtlinie aus Bild 36 ab (m_eff/d = 0,8); MCalc rechnet sie nach Gl. (210). In B2 begrenzt die Richtlinie die Auflagefläche mit der Bohrungsfase d_ha = 17,7 mm; der Test setzt dafür den Bohrungsdurchmesser auf diesen Wert.
+
+B4 rechnet die Richtlinie mit einer Taillenschraube mit Bund, angezogen über die Streckgrenze; beides bildet MCalc nicht ab. Die Projektdatei ersetzt sie durch eine Schaftschraube, verglichen werden die Platten und R2 sowie R9 mit δ_S und l_ers des Beispiels. In B5 bestimmt die Richtlinie s_sym aus einer eigenen Ersatzhülse, a mit einem FE-Modell und b = 2 t − d_h; die Projektdatei gibt diese drei Werte als eigene Werte vor, Randabstände, A_D und I_BT des Kreisringausschnitts leitet MCalc aus der Geometrie ab. B3 (Torsion an einer Zentralschraube) liegt außerhalb des Modells. VDI 2230 Blatt 2 enthält zum gebetteten Biegebalken kein Zahlenbeispiel; dessen Tests prüfen Gleichgewicht, Randbedingungen, den Grenzfall des starren Balkens und die Zählrichtung der Reihe.
+
+## FE-Kern
+
+`crates/mcalc-fem` rechnet die Verbindung als elastisches Modell mit Kontakt in den Trennfugen. Das Beispielprogramm `fem` rechnet eine Projektdatei und druckt das Ergebnis:
+
+```
+./dev run cargo run --release -p mcalc-fem --example fem samples/flange-circle.mcalc
+```
+
+| Teil | Modell |
+| --- | --- |
+| Körper | Zehn-Knoten-Tetraeder, je Körper der eigene Elastizitätsmodul und die eigene Querkontraktionszahl ν des Werkstoffs |
+| Netz | Die Körper vernetzt der freie Tetraeder-Vernetzer, fein an den Schrauben und grob weit von ihnen entfernt; er folgt Senkungen, Ringnuten und Umrissen genau. Lehnt er eine Verbindung mit Befund ab, übernimmt der schichtweise Vernetzer. Dieser legt einen gemeinsamen Grundriss für den ganzen Stapel und zieht ihn schichtweise in die Dicke. Die Umrisse einer Anschlusskonstruktion sind Zwangskanten dieses Grundrisses; sie wächst als weitere Schichten ihres Körpers aus dessen Außenseite und teilt mit ihm die Knoten der Fußebene, Körper und Konstruktion sind ein Teil ohne Fuge. Die grobe Stufe zielt auf 8 000 Knoten, die feine auf 45 000; vorgesehen sind höchstens 28 000 und 90 000. Umrisse, Bohrungen und Senkungen, die dicht nebeneinander verlaufen, werden zusammengelegt oder auf einen Mindestabstand gebracht; Außen- und Innenumriss einer hohlen Anschlusskonstruktion bleiben getrennt, so behält auch eine Wand, die dünner ist als dieser Abstand, ihre Dicke; ein Auflagering, den ein Körperrand oder eine Nachbarauflage schneidet, wird beschnitten vernetzt. Ein schmaler Steg zwischen einer Bohrung und einem Umriss bekommt in seiner Fläche, zwischen dem Bogen der Bohrung, der ihm zugewandt ist, und dem Umriss, und über die Höhe seines Körpers Kanten von der halben Stegbreite, mindestens einem Zehntel des Bohrungsdurchmessers; außerhalb werden die Kanten mit dem Abstand länger, so bleiben der übrige Körper und eine Anschlusskonstruktion, die aus ihm wächst, grob vernetzt. Jede Verbindung, die die Eingabeprüfung ohne Befund für die FE-Rechnung durchlässt, wird vernetzt. Dicke Körper über engen Stellen brauchen viele Schichten und können über der vorgesehenen Knotenzahl liegen; das Ergebnis nennt es. Einen Senkkegel vernetzt der schichtweise Vernetzer aus der glatten Bohrung des obersten Körpers: Das Netz erhält Knotenebenen in den Tiefen der beiden Ränder des Kegelrings und des Kegelendes, danach rücken die Knoten in einer Zone bis zum Radius d_2/2 + 0,75 · (d_2 − d_h)/2 radial nach außen, an der Bohrungswand auf den Kegel und nach außen linear abklingend. So entsteht ein echter Kegel mit dem Volumen der Senkung; ein Kegel, den diese Verschiebung nicht ohne Umklappen von Elementen erreicht, wird mit Befund abgelehnt. Der freie Tetraeder-Vernetzer geht ebenso von der glatten Bohrung aus: Die Bohrungswand im obersten Körper erhält Knotenreihen in den Tiefen des Kegelendes und der Ränder des Kegelrings, soweit eine Reihe mindestens ein Viertel der Kantenlänge von ihren Nachbarn und von der Oberseite entfernt liegt, und um den Kegel zielt das Netz auf Kanten von der Tiefe des Kegelrings. Nach der Verbesserung der Tetraeder rücken die Punkte mit derselben Abbildung auf den Kegel; klappt dabei ein Tetraeder um, übernimmt der schichtweise Vernetzer mit dem Befund „Senkkegel“. Beim Beispiel `countersunk-cover` trifft das grobe freie Netz mit 11 624 Knoten das feine schichtweise Netz mit 51 248 Knoten in δ_P auf 3 % und in F_SA auf 7 % der größten Zusatzkraft; das grobe schichtweise Netz liegt in δ_P 21 % darunter. Senkkopf und Ringnut in einer Verbindung vernetzt der freie Vernetzer zusammen. Eine Ringnut vernetzt nur der freie Tetraeder-Vernetzer: Die Oberseite des Körpers lässt den Kreisring der Nut aus, ihr Grund ist eine eigene Fläche in der Nuttiefe, die Wände folgen den beiden Kreisen als Zylinder; um die Nut zielt das Netz auf Kanten von der kleineren der beiden Maße Breite und Tiefe. Der Körper darüber behält die Nutöffnung in seiner Unterseite, findet dort keine Partnerknoten und bildet über der Nut keine Kontaktpaare. Der schichtweise Vernetzer lehnt eine Nut mit dem Befund „Ringnut“ ab. Von 400 zufälligen Verbindungen, die die Eingabeprüfung annimmt, mit je einem groben und einem feinen Netz, bildet der freie Vernetzer 763 der 800 Netze. Die übrigen 37 lehnt er mit Befund ab, und der schichtweise Vernetzer übernimmt: 23 scheitern an der Rückgewinnung der Kanten in engen Keilen zwischen nahen Umrissen, 10 an der Knotengrenze und 4 an der Volumenprüfung. |
+| Trennfuge | Federn zwischen den deckungsgleichen Knotenpaaren mit 2 · 10⁶ N/mm³; ein offenes Paar ist frei. Ein geschlossenes Paar folgt dem Reibgesetz von Coulomb mit der Reibungszahl der Trennfuge: Es haftet, bis der Schub μ · p erreicht, und gleitet darüber mit dem Schub μ · p gegen die Gleitrichtung. Der Schlupf unter Vorspannkraft geht in den Lastschritt ein. Ein Paar, das in einer Runde schließt, beginnt ohne Schub und folgt ab der nächsten Runde dem Reibgesetz. Kontakt- und Gleitzustand werden in Runden bestimmt, bis kein Paar mehr wechselt und die Schubspannungen das Reibgesetz auf 10⁻⁴ erfüllen, oder bis sich die Schnittgrößen jeder Schraube (bei der Volumenschraube F_SA, M_SA und die Schnittgrößen in der Mitte der Klemmlänge) sowie Klemmkraft, abgehobener und gleitender Flächenanteil jeder Trennfuge zwischen zwei Runden um weniger als 1 % ändern, mindestens um weniger als 1 N oder 1 N·mm, und die Zahl der wechselnden Paare nicht wächst; ein Hinweis im Ergebnis nennt diesen Fall. Jede Runde ist eine Faktorisierung, höchstens 40 je Lastschritt. Stellt sich der Gleitzustand nicht ein, rechnet der FE-Kern mit haftender Trennfuge und weist das im Ergebnis aus |
+| Schraube | Kette aus Balken und Endfedern zwischen zwei Bezugspunkten (Blatt 2, 7.2.2.4): Schaft und freies Gewinde als Balken über die Klemmlänge mit ihren Querschnitten (Gewindekern d_3 im freien Gewinde), Kopf, eingeschraubter Gewindekern und Mutter- bzw. Einschraubbereich als Federn mit den Ersatzlängen l_SK, l_G und l_M. Längsnachgiebigkeit δ_S und Biegenachgiebigkeit β_S der Kette sind die Werte von Blatt 1, Gl. (19) bis (34); ein Test prüft beide. Schub folgt der Fläche, Torsion dem polaren Flächenmoment jedes Stücks. Der Kopfpunkt folgt verteilend dem Auflagering unter dem Kopf, beim Senkkopf den Knoten der Kegelfläche zwischen den Rändern des Kegelrings mit dem Bezugspunkt in deren mittlerer Tiefe; die Kopplung leitet die Schraubenkraft achsparallel ein, die Keilwirkung des Kegels quer zur Achse bildet sie nicht ab. Der Fußpunkt folgt verteilend dem Mutterauflagering oder der ganzen Wand der Gewindebohrung über die Einschraublänge, mit dem Bezugspunkt an deren oberem Ende. In den FE-Einstellungen lassen sich beide Enden starr koppeln |
+| Volumenschraube | Wahlweise Modellklasse III nach Blatt 2, 7.2.2.5: Kopf als Zylinder d_W × k (k nach ISO 4014 bzw. k = d nach ISO 4762), Schaft mit d, freies Gewinde mit einem Ersatzdurchmesser (voreingestellt d_3, wahlweise d_S oder d), eingeschraubtes Gewinde und Mutter (m nach ISO 4032) als strukturiertes Tetraedernetz mit 8 (grob) bzw. 16 (fein) Elementen am Umfang. Die Zellen zwischen zwei Ringen wechseln ihre Diagonale von Zelle zu Zelle: Das Netz ist spiegelsymmetrisch zu jeder Ebene durch die Achse und eine Speiche, eine Axialkraft biegt es nicht, und es ist je Schraube so gedreht, dass eine Speiche von der Mitte aller Schrauben weg zeigt. Symmetrisch liegende Schrauben haben so dasselbe Netz. Kopf- und Mutterauflage sowie das eingeschraubte Gewinde hängen über Federn Knoten auf Fläche an den Bauteilflächen, mit zehnfacher Kontaktsteifigkeit; zehnmal steifere Federn ändern δ_S um 0,06 %. Wahlweise liegen Kopf und Mutter mit Kontakt und Reibung μ_K auf. Im Durchgangsloch hat die Schraube Spiel. Die Vorspannkraft wirkt in Schritt 1 in einem Schnitt in der Mitte der Klemmlänge, der Biegung und Querkraft überträgt und nur längs der Achse frei ist (Blatt 2, 7.2.2.2); Schritt 2 schließt den Schnitt mit der erreichten Verkürzung. F_SA und M_SA sind Schnittkräfte aus den Knotenkräften der Elemente; M_SA ist der größte Wert zwischen Gewinde und Kopf, M_Sb der in der Mitte |
+| Vorspannung | F_Vmin = F_Mzul / α_A − F_Z des Schraubentyps (Blatt 2, 7.4, R2) oder der Wert aus `[joint.fem]`. Schritt 1 zieht die Bezugspunkte jeder Schraube mit der Vorspannkraft zusammen, wobei der Balken ohne seine Axialsteifigkeit eingesetzt ist: Er ist nur längs der Achse frei (Blatt 2, 7.2.2.2). Schritt 2 setzt die ganzen Balken ein und bringt die Betriebslasten auf |
+| Lagerung und Lasten | Eine Fläche eines Körpers ist festgehalten, eine Fläche eines anderen Körpers folgt starr einem Bezugspunkt, an dem die Lasten der Verbindung angreifen; ohne Angabe die Unterseite des ersten und die Oberseite des letzten Körpers. Trägt der letzte Körper oder ein nicht gehaltener erster Körper eine Anschlusskonstruktion, greifen die Lasten ohne Angabe an ihrer Stirnfläche an. Die Unter- und Oberseite eines Körpers mit Anschlusskonstruktion umfasst nur den freien Teil neben ihr. Ohne Unterbinden der Querschnittsänderung hält die Fläche nur entlang ihrer Oberfläche: Eine runde Mantelfläche ist in Achs- und Umfangsrichtung gehalten und dehnt sich radial, jeder ihrer Knoten bekommt dafür ein eigenes Achsensystem aus radialer, axialer und Umfangsrichtung; eine rechteckige Mantelfläche ist je Seite entlang der Seite und axial gehalten, an den Ecken in beiden Richtungen der Ebene; eine Unter-, Ober- oder Stirnfläche ist axial gehalten und in ihrer Ebene nur an zwei Knoten gegen Verschieben und Verdrehen |
+
+Ergebnis je Schraube sind Vorspannkraft, Schraubenkraft unter Last, Schraubenzusatzkraft F_SA, Zusatzbiegemoment M_SA als größter Wert längs der Schraube und in der Mitte der Klemmlänge, Biegemoment unter Vorspannung allein M_V, Querkraft, Änderung der Plattenkraft F_PA und Restklemmkraft F_KR; je Trennfuge Klemmkraft, abgehobener Flächenanteil, größte Pressung, der gleitende Anteil der geschlossenen Fläche und die Summe der Schubkräfte in der Fuge. F_PA und F_KR sammeln die Pressung der Trennfuge um jede Schraube: Jedes Knotenpaar zählt zur Schraube, deren Achse ihm im Grundriss am nächsten liegt; bei mehreren Trennfugen gilt die mit der kleinsten Restklemmkraft. Dazu kommt das größte Biegemoment unter Vorspannung allein M_V: Die Schraube biegt sich schon beim Anziehen mit, wenn sich ihre Auflagen neigen. Unterschiedliche Nenndurchmesser in einem Schraubenfeld werden gerechnet.
+
+Vergleich mit geschlossenen Lösungen und mit der FE-Vergleichsrechnung des folgenden Abschnitts; gegen die Vergleichsrechnung steht die Schraube als glatter Zylinder über die Klemmlänge:
+
+| Fall | FE-Kern | Vergleich | Abweichung |
+| --- | --- | --- | --- |
+| Hülsenverbindung M10, F_SA / F_A | 0,482 | 0,480 | +0,4 % |
+| Hülsenverbindung M10 mit δ_S der Richtlinie, F_SA / F_A | 0,377 | Φ_K = 0,382 | −1,2 % |
+| Hülsenverbindung M10, Querkraft 6000 N über der Haftgrenze: Schubkraft der Trennfuge | 2404 N | μ · F_K = 2400 N | +0,2 % |
+| Flansch ohne Rohr, F_SA an S-1, grobes Netz | 206 N | 211 N | −2 % |
+| Flansch ohne Rohr, F_SA an S-1, feines Netz | 205 N | 211 N | −3 % |
+| Flansch ohne Rohr, F_SA an S-2, feines Netz | 108 N | 118 N | −9 % |
+| Flansch ohne Rohr, F_SA an S-3, S-4 und S-5, feines Netz | −7 N, 28 N, 52 N | 2 N, 20 N, 34 N | höchstens 18 N |
+
+Auf der abhebenden Seite (S-1 und S-2) trifft der FE-Kern die Vergleichsrechnung auf 2 bis 9 %. Auf der Seite, die das Moment zusammendrückt (S-3 bis S-5), sind die Zusatzkräfte klein, und er weicht um bis zu 18 N von ihr ab. Die Schraubenmodelle unterscheiden sich: Der Zylinder des FE-Kerns reicht über die Klemmlänge zwischen den beiden Auflageringen, die Vollkörperschraube der Vergleichsrechnung hat einen Kopf und einen Gewindebereich, die sich verformen. Mit der Schraubennachgiebigkeit δ_S nach Blatt 1 ergibt der FE-Kern am Flansch 149 N an S-1 und 81 N an S-2 (grobes Netz); die Vergleichsrechnung liegt nahe beim Zylinder. Die Reibung der Trennfuge bestimmt das Ergebnis mit: Eine haftende Trennfuge ergibt mit dem Zylinder 134 N an S-1, eine reibungsfreie 249 N. Kontakt unter den Köpfen, Scheiben als Körper und Fasen bildet der FE-Kern nicht ab.
+
+Biegemoment längs der Schraube: Die FE-Vergleichsrechnung bildet die Schraube als glatten Zylinder mit dem Nenndurchmesser ab, das Gewinde über die Einschraublänge mit der Bohrung verbunden, und liest das Moment in drei Schnitten: 0,5 · d über der Gewindebohrung, in der Mitte der Klemmlänge und 0,5 · d unter dem Kopf. Zusatzbiegemoment in N·mm der höchstbelasteten Schraube, feine Netze, am Flansch mit der Vorspannkraft der Vergleichsrechnung (10 959 N):
+
+| Verbindung | Vergleichsrechnung | FE-Kern, Schraube nach Blatt 1 | FE-Kern, Zylinder mit Endfedern | FE-Kern, Volumenschraube d_3 | FE-Kern, Volumenschraube d |
+| --- | --- | --- | --- | --- | --- |
+| Flansch 8 × M6 × 40 auf Lochkreis 180 mit Rohr, Gewinde / Mitte / Kopf | 406 / 161 / 85 | 178 / 52 / 74 | 357 / 138 / 82 | 217 / 71 / 75 | 430 / 171 / 87 |
+| Vierkantrohr auf Platte, 4 × M4 × 20, Gewinde / Mitte / Kopf | 67 / 47 / 123 | 26 / 21 / 54 | 39 / 47 / 106 | 40 / 19 / 54 | 72 / 47 / 122 |
+
+In beiden Modellen verläuft das Moment linear längs der Schraube, sein Anstieg ist die Querkraft. Mit der Schraube als Zylinder trifft der FE-Kern die Vergleichsrechnung am Vierkantrohr in der Mitte auf 1 %, am Gewinde der M4 liegt er 42 % darunter, bei Momenten unter 70 N·mm; am Flansch liegt er am Gewinde 12 %, in der Mitte 14 % und am Kopf 3 % darunter. Vollschrauben-Modelle entsprechen dieser Wahl, die das Beispielprogramm `fem` mit `cylinder-ends` rechnet: Zylinder mit Nenndurchmesser über die Klemmlänge und die Endfedern des Kopfs und des Einschraubbereichs nach Blatt 1. Der Nachweis rechnet mit der Schraube nach Blatt 1. Deren Biegenachgiebigkeit β_S ist größer, weil Blatt 1 das freie Gewinde und den eingeschraubten Gewindekern mit dem Kerndurchmesser d_3 rechnet: Beim M6 × 40 mit 16 mm Schaft und 8 mm freiem Gewinde ist E · β_S = 0,752 mm⁻³ gegen 0,493 mm⁻³ beim Zylinder mit denselben Endfedern (+52 %), beim M4 × 20 mit Gewinde bis zum Kopf 3,16 gegen 1,35 mm⁻³ (+135 %). Das Moment sinkt stärker als im Verhältnis von β_S, weil mit der Biegesteifigkeit auch die Quersteifigkeit der Schraube und damit die Querkraft sinkt. Die Abweichung ist ein Unterschied der Schraubenmodelle, nicht der Kopplung: Biegesteife Federn am Gewindeende (grobes Netz) senken das Moment am Vierkantrohr in der Mitte von 21 auf 18 N·mm und nähern die Momentenlinie nicht durchgängig an. Die FE-Rechnung eines veröffentlichten Flanschs mit vier Durchsteckschrauben M20 (Okorn et al., Metals 11 (2021) 449) zeigt dasselbe: Biegespannung im Gewindeschnitt 10 mm über der Mutter 11,2 und 1,8 MPa (weiche und harte Einlage), der FE-Kern mit der Schraube nach Blatt 1 8,2 und 1,2 MPa, mit dem Zylinder 11,8 und 1,8 MPa. F_SA ändert sich mit dem Schraubenmodell weniger: am Flansch 189 N nach Blatt 1, 215 N mit dem Zylinder, 258 N in der Vergleichsrechnung; am Vierkantrohr 420 N, 440 N und 440 N.
+
+Die Volumenschraube liest das Moment in denselben drei Schnitten. Mit dem Nenndurchmesser im freien Gewinde ist sie derselbe glatte Zylinder wie in der Vergleichsrechnung: Am Vierkantrohr trifft sie diese in der Mitte und am Kopf auf 1 %, am Flansch liegt sie am Gewinde 6 %, in der Mitte 7 % und am Kopf 2 % darüber. Mit dem Kerndurchmesser d_3, der Vorgabe nach Blatt 1 und Blatt 2, liegt sie nahe der Schraube nach Blatt 1. Der Ersatzdurchmesser des freien Gewindes macht von d_3 bis d etwa den Faktor 2 im Moment aus und ist damit die größte Unsicherheit des Moments. F_SA der höchstbelasteten Schraube in N, feine Netze:
+
+| Verbindung | Vergleichsrechnung | Schraube nach Blatt 1 | Zylinder mit Endfedern | Volumenschraube d_3 | Volumenschraube d |
+| --- | --- | --- | --- | --- | --- |
+| Flansch 8 × M6 × 40, Schraube S-1 | 258 | 189 | 215 | 248 | 280 |
+| Vierkantrohr 4 × M4 × 20, Schraube 1-3 | 440 | 420 | 440 | 406 | 435 |
+
+Rechenaufwand am Flansch mit 8 × M6, Release-Build, 8 Threads:
+
+| Schraubenmodell | Netz | Knoten | Kontaktrunden | Rechenzeit |
+| --- | --- | --- | --- | --- |
+| Kette nach Blatt 1 | grob | 25 530 | 5 / 11 | 8 s |
+| Volumenschraube d_3 | grob | 43 066 | 5 / 10 | 11 s |
+| Kette nach Blatt 1 | fein | 78 830 | 7 / 12 | 62 s |
+| Volumenschraube d_3 | fein | 125 694 | 5 / 10 | 63 s |
+
+Die Volumenschraube braucht 60 bis 70 % mehr Knoten. Die Kontaktpaare der Trennfuge kommen mit ihr in ebenso vielen oder weniger Runden zur Ruhe; auf dem groben Netz rechnet sie ein Drittel länger, auf dem feinen kaum länger als die Kette.
+
+F_PA und F_KR folgen aus der Pressung der Trennfuge. Wo eine Kraft F_A je Schraube bekannt ist, gilt F_SA + F_PA ≈ F_A: Am Flansch mit vier M20 sind es 0,353 + 13,34 = 13,69 kN bei F_A = 13,68 kN (feines Netz).
+
+Der Flansch der Beispieldatei trägt unter dem Innenflansch ein Rohr (Außendurchmesser 220, Wanddicke 12, Höhe 30), das Moment greift an dessen Stirnfläche an. Mit δ_S nach Blatt 1 und der kleinsten Vorspannkraft im Betrieb, gemessen im Release-Build mit 8 Threads:
+
+| Fall | Netz | Knoten | Kontaktrunden | Rechenzeit | F_SA an S-1 |
+| --- | --- | --- | --- | --- | --- |
+| mit Rohr, Moment am Rohrende | grob | 25 530 | 5 / 11 | 8 s | 239 N |
+| mit Rohr, Moment am Rohrende | fein | 78 830 | 7 / 12 | 62 s | 237 N |
+| ohne Rohr, Moment an der Unterseite des Innenflanschs | grob | 23 441 | 5 / 10 | 6 s | 191 N |
+| ohne Rohr, Moment an der Unterseite des Innenflanschs | fein | 74 819 | 6 / 10 | 48 s | 187 N |
+
+Das Rohr steht außerhalb des Lochkreises: Seine Wand zieht den Flansch jenseits der Schrauben auf, die Schrauben übernehmen einen größeren Teil des Moments. Greift das Moment mit Rohr am freien Teil der Unterseite zwischen Bohrung und Rohr an, sind es auf dem groben Netz 210 N. Die Vergleichsrechnung zeigt mit dem Rohr denselben Anstieg, von 197 N auf 243 N (grobe Netze).
+
+Der Blindflansch der Beispieldatei ist an seiner Außenfläche gehalten. Darf diese Fläche ihren Querschnitt ändern, hält sie nur axial und in Umfangsrichtung; der Rand des Blindflanschs kann sich radial verschieben und verkippen und lagert ihn wie einen gelenkig gestützten Plattenrand statt eines eingespannten. F_SA an S-1 steigt dann von 239 N auf 871 N (grob) und von 237 N auf 872 N (fein), das Zusatzbiegemoment von 230 auf 408 N·mm (grob). Die Einstellung passt, wenn die anschließende Konstruktion den Rand nur abstützt, etwa ein Deckel auf einem Rohr, dessen Wand sich radial mitbewegt; ein starrer Rahmen um den Rand gehört zur Vorgabe.
+
+### FE-Rechnung im Programm
+
+Die Lastverteilung auf die Schrauben kommt aus einem von zwei Verfahren, gewählt unter **Berechnungen**: aus der Modellrechnung (Starrkörpermechanik, VDI 2230 Blatt 2, 6.3.1) oder aus der FE-Rechnung (Blatt 2, Abschnitt 7). Beide enden gleich: Je Schraubentyp wird die höchstbelastete Schraube bestimmt und nach Blatt 1 nachgewiesen. Ergebnisansicht und Protokoll folgen dieser Reihe: Eingaben, Lastverteilung des gewählten Verfahrens, Einschraubennachweis mit dessen Kräften.
+
+Neben dem gewählten Verfahren lässt sich für eine Schraubenreihe das Balkenmodell zuschalten („Schraubenreihe: Flansch als elastisch gebetteter Balken“, Blatt 2, 6.4.5): Der Flansch über der Reihe ist ein Balken, die Schrauben tragen ihn wie Federn. Es liefert nur die Axialkräfte, zum Vergleich mit denen der Starrkörpermechanik; Querkräfte und Einschraubennachweis bleiben beim gewählten Verfahren. Deshalb ist es ein eigener Schalter unter der Wahl der Lastverteilung und keine dritte Möglichkeit darin. Wählbar ist es nur, wenn alle Schrauben auf einer Geraden mit gleichen Abständen liegen; sonst ist der Schalter ausgegraut, sein Hinweis nennt den Grund (Lochkreis, Raster, ungleiche Abstände, keine Gerade, einzelne Schraube), und die Rechnung läuft nicht. Die gespeicherte Wahl bleibt in der Projektdatei und gilt wieder, sobald die Schrauben eine Reihe bilden.
+
+Deckt die Modellrechnung eine Verbindung nicht ab, rechnet die FE-Rechnung die Lastverteilung: Die Modellrechnung lässt sich dann nicht wählen, ein Hinweis unter der Auswahl und in den Hinweisen des FE-Ergebnisses nennt jeden Grund. Der Einschraubennachweis nach Blatt 1 läuft mit den Schraubenkräften der FE-Rechnung. Außerhalb der Modellrechnung liegt eine Verbindung
+
+- mit Schrauben unterschiedlicher Nenndurchmesser: Die Schraubenkräfte der Starrkörpermechanik gelten nur für gleiche Nenndurchmesser (Blatt 2, 6.3.1.1);
+- mit einem Moment, gegen das die Schrauben als Punktlager keinen Hebelarm haben, etwa einem Kippmoment auf eine einzelne Schraube oder um die Linie einer Schraubenreihe: Dieses Moment trägt die Trennfuge, die das Starrkörpermodell nicht kennt (Blatt 2, 5.2);
+- mit einem Senkkopf: Für den Kopf im Senkkegel hat Blatt 1 keinen Verformungskörper, das Kraftverhältnis beruht auf Annahmen außerhalb VDI 2230; das FE-Modell vernetzt den Kegel;
+- mit einer Ringnut in einer Trennfuge: Für eine Trennfuge mit Aussparung hat VDI 2230 kein Modell; das FE-Modell vernetzt die Nut, der Körper darüber überbrückt sie ohne Kontakt, und die tragende Fläche der Trennfuge wird um die Nut kleiner;
+- mit exzentrischer Verspannung, deren Trennfugenbreite c_T die Grenze G der Durchsteckschraubverbindung oder G' der Einschraubverbindung überschreitet (Blatt 1, Gl. (55)): Blatt 2, Abschnitt 7, nennt diese Grenze als Anwendungsgrenze des analytischen Modells, die die FE-Rechnung aufhebt;
+- mit Abhebung der Trennfuge: Die größte Axialkraft F_A,max einer Schraube übersteigt die Axialkraft an der Abhebegrenze F_Aab, berechnet mit der kleinsten Vorspannkraft im Betrieb F_V = F_Mzul/α_A − F_Z. Zentrisch gilt F_Aab = F_V/(1 − Φ) nach Blatt 1, Gl. (87), mit dem Kraftverhältnis der Entlastung der Trennfuge; das ist zugleich der Punkt, an dem die Restklemmkraft F_KR nach (R12/1) null wird. Exzentrisch gilt F_Aab nach Gl. (104) mit M_B = 0. Jenseits der Abhebegrenze wächst die Schraubenzusatzkraft progressiv, die linearen Beziehungen von Blatt 1 gelten nicht mehr (Blatt 1, 5.3.3). Dieses Kriterium wird nur geprüft, wenn kein anderer Grund vorliegt, denn es braucht den Nachweis der Modellrechnung.
+
+Eine Anschlusskonstruktion allein ist kein Grund: Die Starrkörpermechanik rechnet mit den Angriffspunkten der Lasten, und der exzentrische Einschraubennachweis nimmt die Wand einer runden hohlen Konstruktion als Linie der Last.
+
+Der Eingabeabschnitt **Finite Elemente** legt fest, welche Fläche welches Körpers gehalten ist und ob sie dabei ihren Querschnitt ändern darf, an welcher Fläche die Lasten angreifen, die Netzstufe (grob oder fein), das Schraubenmodell, die Kopplung von Kopf und Mutter und auf Wunsch die Vorspannkraft je Schraube. Das Schraubenmodell ist voreingestellt die Kette nach VDI 2230 Blatt 1, mit der auch der Nachweis rechnet. Wahlweise ist die Schraube eine Volumenschraube der Modellklasse III (Abschnitt „FE-Kern“) mit eigenen Einstellungen für den Ersatzdurchmesser des freien Gewindes, die Auflage von Kopf und Mutter, die Kopfhöhe und die Elemente am Umfang, oder ein Vollzylinder mit dem Nenndurchmesser über die Klemmlänge und den Endfedern von Kopf und Einschraubbereich nach Blatt 1, wie das Beispielprogramm `fem` mit `cylinder-ends`: biegesteifer, für den Vergleich mit FE-Modellen mit Vollschrauben und beim Zusatzbiegemoment auf der sicheren Seite (Zahlen im Abschnitt „FE-Kern“). Kopf und Mutter, ohne Mutter das Gewindeende, hängen voreingestellt verteilend an ihren Auflageringen: Der Ring darf sich verformen, das Schraubenende folgt seiner mittleren Bewegung, und die Plattennachgiebigkeit trifft den Wert nach Blatt 1 auf wenige Prozent. Starr gekoppelt bleibt der Ring eben und bewegt sich als ein Stück mit dem Schraubenende; die Platten unter dem Kopf werden steifer, und mehr Biegemoment geht in die Schraube. Diese Wahl dient dem Vergleich mit Modellen, die starr koppeln. Die FE-Rechnung läuft nach **Geometrie bestätigen** im Hintergrund; das Fenster bleibt bedienbar, eine geänderte Eingabe beendet die laufende Rechnung, und der Nachweis erscheint, sobald die Schraubenkräfte vorliegen.
+
+Über den Tabellen der FE-Rechnung steht, in Ergebnisansicht und Protokoll gleich, die Grundlage der gewählten Einstellungen: die Modellklasse des Schraubenmodells, seine bekannte Abweichung mit den Zahlen der Vergleichsrechnungen dieses Abschnitts, die Kopplung oder Auflage von Kopf und Mutter und was das Modell nicht abbildet. Die Hinweise darunter nennen die Einzelheiten.
+
+| Ausgabe | Inhalt |
+| --- | --- |
+| Schraubenkräfte | je Schraube Vorspannkraft F_V, Schraubenkraft F_S unter Last, Schraubenzusatzkraft F_SA, daneben Φ_K · F_A aus der Starrkörpermechanik, Zusatzbiegemoment M_SA (größter Wert längs der Schraube) und M_Sb in der Mitte, Querkraft F_Q, Änderung der Plattenkraft F_PA und Restklemmkraft F_KR |
+| Trennfugen | Klemmkraft und abgehobener Flächenanteil unter Vorspannkraft und unter Last, gleitender Anteil der geschlossenen Fläche, Summe der Schubkräfte, größte Pressung |
+| Schraubentypen | Vorspannkraft, δ_S im Modell und nach Blatt 1, δ_P aus dem FE-Modell und nach Blatt 1 |
+| Modellgröße | Knoten, Elemente, Unbekannte, Knotenpaare, Kontaktrunden |
+
+Hinweise unter der Überschrift nennen die verwendete Vorspannkraft, die Modellannahmen samt einer gehaltenen Fläche mit freiem Querschnitt, die Reibungszahl der Trennfuge mit dem gleitenden Flächenanteil, Netzstufe und Rechenzeit. Stellt sich der Gleitzustand nicht ein, gelten die Tabellen für eine haftende Trennfuge. Das Programm warnt dann und nennt den Anteil der geschlossenen Fläche über der Haftgrenze μ · p, weil F_SA dort höher liegt als ausgewiesen. Das PDF-Protokoll enthält die FE-Rechnung als eigenes Kapitel mit denselben Tabellen und Hinweisen.
+
+Das Modell entspricht der Modellklasse II nach Blatt 2, 7.2.2.4: Körper als Volumen, Schrauben als Balkenkette mit der Nachgiebigkeit nach Blatt 1, verteilend an die Auflageflächen gekoppelt, Kontakt in der Trennfuge, Vorspannung als erster Rechenschritt. Der Nachweis folgt Blatt 2, 7.4:
+
+| Schritt | Mit den Ergebnissen der FE-Rechnung |
+| --- | --- |
+| R2 | Das Modell rechnet mit der kleinsten Vorspannkraft im Betrieb F_Vmin = F_Mzul/α_A − F_Z; teilweises Abheben ist zugelassen und steht als Flächenanteil in der Tabelle der Trennfuge. Eine geforderte Klemmkraft F_KP wird nicht ausgewertet. |
+| R3 | F_SA = F_S − F_V und M_SA = M_S − M_V sind die Schnittgrößen des Balkens, Gl. (90). Nachgewiesen wird je Schraubentyp die Schraube mit der größten Nennspannung F_SA/A_S + M_SA/W_S. |
+| R4 | F_Z nach Blatt 1 mit δ_P nach Blatt 1. |
+| R5, R6 | Eine erforderliche Mindestvorspannkraft wird nicht iterativ bestimmt; der Vergleich F_Mzul gegen F_Mmax entfällt. |
+| R7, R13 | F_Mzul und Anziehdrehmoment nach Blatt 1. |
+| R8 | F_Smax = F_Mzul + F_SA mit dem Torsionsanteil nach Blatt 1; die Zugspannung erhält die Biegespannung M_SA/W_S aus dem Modell, Blatt 1, Gl. (149). Das Protokoll nennt M_SA/W_S als eigene Zeile. |
+| R9 | σ_a = (σ_SAbo − σ_SAbu)/2 mit σ_SAb = F_SA/A_S + M_SA/W_S nach Gl. (93); der untere Zustand ist die Vorspannung allein. Ein Lastverhältnis ungleich 0 braucht einen zweiten Lastfall und wird nicht ausgewertet. |
+| R10, R11 | Nennpressung mit F_Smax, Gl. (92), und Einschraubtiefe nach Blatt 1. |
+| R8, R9 zur Information | Dieselben Werte mit dem Spannungsdurchmesser d_S statt des Kerndurchmessers d_3 im freien Gewinde: Biegeanteil M_SA/W_S, σ_SAb und S_D. Die zweite Lösung behält den Kontaktzustand der Hauptrechnung (geschlossene Paare und Reibzustand je Schritt); die Balkenkette ändert nur ihre Balken, die Volumenschraube den Radius ihres freien Gewindes. Wollten mehr als 1 % der Knotenpaare unter den Lasten mit d_S ihren Zustand wechseln, nennen die Hinweise die Zahl. Am Flansch der Beispieldatei mit 8 × M6 kostet die zweite Lösung auf dem feinen Netz 10 % (Balkenkette) bzw. 12 % (Volumenschraube) der Rechenzeit; an der Schraube S-1 trifft sie mit der Volumenschraube die volle Rechnung mit d_S auf 0,3 % in F_SA und 0,7 % in M_SA. |
+| R12 | Globale Sicherheit gegen Gleiten nach Gl. (94) mit der Restklemmkraft der Trennfuge aus dem Modell; mit einem Torsionsmoment um die Schraubenachse nicht ausgewertet. Abscheren und Lochleibung wie im Einschraubennachweis der Modellrechnung, mit den Querkräften je Schraube aus der Starrkörpermechanik; lässt diese die Verbindung nicht verteilen (etwa bei unterschiedlichen Nenndurchmessern), entfallen sie. |
+
+Grenzen: Den Kontakt unter Kopf und Mutter bildet nur die Volumenschraube ab, wahlweise; Scheiben als Körper sowie Fasen sind nicht abgebildet, und die Volumenschraube gibt es nicht für Senkschrauben; im Senkkegel fehlt die radiale Keilkraft des Kopfs. Die Wahl des Verfahrens wird nicht in der Projektdatei gespeichert.
+
+## FE-Vergleichsrechnung
+
+`tools/fem_reference` rechnet eine Projektdatei als Volumenmodell nach, die
+Modellklasse III nach VDI 2230 Blatt 2. Es dient als Vergleich für die
+Rechenmodelle des Programms und gehört nicht zum Programm selbst.
+
+- **Geometrie**: Körper als Prismen mit ihren Bohrungen d_h und Senkungen,
+  Schrauben als Vollkörper aus Schaft (d) und Kopf (d_W); Senkkegel und
+  Senkköpfe bildet es nicht nach. Bei der Einschraubverbindung ist der
+  eingeschraubte Gewindebereich fest mit dem
+  ersten Körper verbunden, bei der Durchsteckschraubverbindung liegt eine
+  Mutter als Vollkörper auf. Unter dem ersten Körper kann eine anschließende
+  Rohrwand stehen.
+- **Netz**: gmsh, quadratische Tetraeder, fein um die Schraubenachsen, mit
+  einer harten Grenze für die Knotenzahl.
+- **Rechnung**: CalculiX. Kontakt mit Reibung in der Trennfuge und unter Kopf
+  und Mutter. Schritt 1 spannt jede Schraube mit der Montagevorspannkraft vor,
+  Schritt 2 hält die dabei erreichte Verkürzung fest und bringt die
+  Betriebslast auf.
+- **Ergebnis**: je Schraube Vorspannkraft, Schraubenkraft unter Last, F_SA als
+  Differenz und das Zusatzbiegemoment in drei Schnitten des Schafts, als
+  Tabelle und als `bolts.csv`. `job.frd` lässt sich in FreeCAD öffnen.
+- **Schnittgrößen**: Kraft und Moment eines Schnitts sind die Summe der
+  Knotenkräfte K_e · u_e, mit denen die Elemente auf einer Seite des Schnitts
+  auf dessen Knoten drücken (`exact.py`), wie im FE-Kern. Sie stehen im
+  Gleichgewicht mit der Lösung: Im Vorspannschritt ist die Normalkraft in
+  jedem Schnitt die Vorspannkraft auf 0,2 N. Die Schnittsummen von CalculiX
+  (`*SECTION PRINT`) integrieren die auf die Knoten extrapolierten Spannungen
+  und sind es nicht: An der Durchsteckschraube der Prüfung unten ergeben
+  sie unter Vorspannkraft 20068, 19999 und 20063 N statt 20000 N. In
+  Flanschen mit Biegung weichen die Biegemomente auf groben Netzen um
+  einige Prozent von den Gleichgewichtswerten ab.
+
+Was die Projektdatei nicht enthält, steht in einer Falldatei unter
+`tools/fem_reference/cases`: Vorspannkraft, Lagerung, Ort der Lasteinleitung,
+Netzgrößen. Gebraucht werden Python ab 3.11 sowie gmsh und CalculiX, entweder
+aus dem FreeCAD-Flatpak oder vom Suchpfad; `MCALC_FEM_GMSH` und
+`MCALC_FEM_CCX` nennen andere Aufrufe.
+
+```sh
+python3 tools/fem_reference/run.py tools/fem_reference/cases/flange-ring-fine.toml
+python3 tools/fem_reference/check_sleeve.py     # Hülse gegen Gl. (49)
+python3 tools/fem_reference/check_joint.py      # Vorspannkraft und Kraftverhältnis
+python3 tools/fem_reference/compare_flange.py   # Flansch gegen Starrkörpermechanik
+```
+
+Die Dateien eines Falls liegen in `dist/fem/<Fall>/`. Jeder Aufruf von gmsh
+und CalculiX läuft mit Zeitgrenze, CalculiX höchstens 25 Minuten.
+
+Die Vorspannkraft wirkt in einem Schnitt in Schaftmitte: Die Knoten der
+unteren Schafthälfte in dieser Ebene sind verdoppelt und über Gleichungen
+wieder angebunden, die nur die gemeinsame Verkürzung in Achsrichtung
+freilassen. Der Vorspannquerschnitt von CalculiX (`*PRE-TENSION SECTION`)
+überträgt in einem Tetraedernetz nur einen Bruchteil der Kraft, weil Elemente,
+die die Schnittebene nur mit einer Kante oder Ecke berühren, verbunden bleiben.
+
+| Prüfung | Erwartet | Erhalten | Abweichung |
+| --- | --- | --- | --- |
+| Hülse 30/20 × 40, E = 210000 N/mm², unter 10 kN: Nachgiebigkeit nach VDI 2230 Blatt 1, Gl. (49) | 4,8504 · 10⁻⁷ mm/N | 4,8504 · 10⁻⁷ mm/N | unter 0,01 % |
+| Durchsteckschraube M10 mit zwei Hülsen 15/11 × 20, F_V = 20 kN: Normalkraft in den drei Schaftschnitten | 20000 N | 19999,8 N, 20000,1 N, 20000,0 N | unter 0,01 % |
+| dieselbe Verbindung, F_A = 5 kN an Kopf und Mutter (n = 1): F_SA / F_A gegen Φ_K von MCalc | 0,379 | 0,480 | +26,6 % |
+| dieselbe Verbindung: F_SA / F_A gegen δ_P / (δ_S + δ_P) mit δ_S = l_K / (E_S · A_N) | 0,484 | 0,480 | −0,9 % |
+
+Die Abweichung zu Φ_K von MCalc stammt aus der Schraube: Das Modell rechnet
+einen glatten Zylinder mit dem Nenndurchmesser, MCalc nach VDI 2230 Blatt 1
+zusätzlich mit dem Gewindekern im freien Gewinde und den Ersatzlängen für
+Kopf, eingeschraubtes Gewinde und Mutter. Die Summe δ_S + δ_P ist im Modell
+13,4 % kleiner. Das Modell ist nicht an MCalc angepasst.
+
+Der Flansch aus `samples/flange-circle.mcalc` (8 × M6 auf Lochkreis 180,
+F_V = 10959 N je Schraube, Biegemoment 2400 N·m) liegt als vier Fälle vor: der
+erste Körper als Ring mit dem Moment über eine starre Kopplung seiner
+Unterseite, und mit dem Rohr der Projektdatei (Außendurchmesser 220,
+Wanddicke 12, Höhe 30) mit dem Moment am Rohrende; jeweils auf zwei Netzen.
+Der Deckel ist an seinem Außenzylinder festgehalten. Zusatzkraft F_SA in N,
+Schraube S-1 auf der Zugseite:
+
+| Schraube | Ring, grob | Ring, fein | Rohr, grob | Rohr, fein | Φ_K · F_A, Starrkörper |
+| --- | --- | --- | --- | --- | --- |
+| S-1 | 197 | 211 | 243 | 258 | 1476 |
+| S-2 | 113 | 118 | 137 | 143 | 1044 |
+| S-3 | 3 | 2 | 4 | 2 | 0 |
+| S-4 | 18 | 20 | 11 | 12 | 0 |
+| S-5 | 32 | 34 | 19 | 21 | 0 |
+
+Die Netze haben 31622 und 41349 Knoten (Ring) sowie 32991 und 42921 Knoten
+(Rohr); S-6 bis S-8 spiegeln S-4 bis S-2 bis auf 2 N.
+`compare_flange.py` druckt dazu die Zusatzbiegemomente und schreibt alle
+Werte nach `dist/fem/flange-summary.csv`.
+
+gmsh meldet in den feinen Netzen 9 (Ring) und 5 (Rohr) gekrümmte Elemente,
+deren Jacobi-Determinante an Knoten negativ ist. An den Integrationspunkten
+ist sie bei allen Elementen positiv, CalculiX rechnet sie ohne Meldung; die
+Spannungen dieser Elemente sind nicht verwertbar. In den groben Netzen ist
+sie bei einzelnen Elementen auch an Integrationspunkten negativ, und CalculiX
+bricht ab. Diese Netze haben deshalb gerade Elementkanten, die Mittelknoten
+liegen auf den Sehnen (`straight_edges = true` im Abschnitt `[mesh]` der
+Falldatei).
+
+Annahmen des Modells: Querkontraktionszahl der Körper nach ihrem Werkstoff, der Schrauben 0,3; Schaft
+durchgehend mit dem Nenndurchmesser, ohne Gewindekern und ohne Gewindegänge;
+Kopfhöhe d beim Zylinderkopf, sonst 0,7 · d; Mutterhöhe 0,9 · d; Scheiben
+sind nicht enthalten; Kontaktsteifigkeit 2 · 10⁶ N/mm³, Haftsteifigkeit der
+Reibung ein Zehntel davon (`stick_share` im Abschnitt `[contact]` der
+Falldatei). Mit der vollen Kontaktsteifigkeit als Haftsteifigkeit, wie im
+FE-Kern, ändert sich M_SA in einer Flanschverbindung, deren Trennfuge fast
+überall gleitet, um höchstens 0,9 %. Bei einer Einschraubverbindung füllt
+der erste Körper die Gewindebohrung bis zum Nenndurchmesser und teilt mit dem
+eingeschraubten Gewinde die Knoten; mit `thread = "tie"` im Abschnitt
+`[contact]` behält er die Durchgangsbohrung d_h, und die Gewindefläche ist
+über den Spalt an die Bohrungswand gebunden, wie im FE-Kern. Gebundene
+Flächen (`thread = "tie"`, `head = "tie"`) koppelt `tie.py` mit eigenen
+Gleichungen: Jeder Knoten folgt dem nächsten Punkt der Gegenfläche, auch am
+Rand, wo die Projektion von `*TIE` in CalculiX ganze Knotenringe frei lässt.
+Mit `through = true` geht die Gewindebohrung wie im FE-Kern durch den ersten
+Körper. Jedes Teil hängt an
+neun Federn von 1 N/mm, damit vor dem Schließen der Kontakte kein Teil frei
+ist.
+
+### Gleiches Netz in beiden Rechenprogrammen
+
+`tools/fem_reference/same_mesh.py` prüft den FE-Kern am eigenen Netz: Das
+Beispielprogramm `same_mesh` des Kerns vernetzt eine Projektdatei, löst seine
+Modelle und schreibt jedes als CalculiX-Eingabe mit dem Ergebnis des Kerns
+daneben. CalculiX löst dieselben Knoten, Elemente, Lager, Kopplungen, Federn
+und Lasten; verglichen wird Knoten für Knoten und Schraube für Schraube.
+CalculiX druckt sieben Stellen, das ist die Auflösung des Vergleichs. Es
+rechnet dabei mit einem Thread: Sein Gleichungslöser SPOOLES liefert mit
+mehreren Threads bei derselben Eingabe Ergebnisse, die sich von Lauf zu Lauf
+in der vierten Stelle unterscheiden.
+
+```sh
+./dev run cargo build --release --package mcalc-fem --example same_mesh
+python3 tools/fem_reference/same_mesh.py tools/fem_reference/cases/same-mesh-light.mcalc ends=5000
+python3 tools/fem_reference/same_mesh.py samples/bolt-row.mcalc
+python3 tools/fem_reference/same_mesh.py samples/flange-circle.mcalc
+```
+
+| Modell | Inhalt |
+| --- | --- |
+| `1-body` | erster Körper, Unterseite gehalten, an jedem Knoten der Oberseite eine eigene Kraft |
+| `2-coupled` | derselbe Körper, Oberseite starr an einen Bezugspunkt mit Kraft und Moment gekoppelt |
+| `3-preload`, `3-load` | Verbindung in Montage und Betrieb ohne Reibung, Schrauben nur mit Längssteifigkeit, Kontaktzustand aus dem Kern |
+| `4-…` | dazu die ganze Steifigkeit der Schrauben: Biegung, Querkraft, Torsion |
+| `5-…` | dazu die Reibung der Trennfuge mit der Reibungszahl der Projektdatei, haftende und gleitende Paare wie im Kern |
+| `6-…` | Modell 4, aber CalculiX bestimmt den Kontaktzustand selbst |
+
+| Bestandteil | Kern | CalculiX |
+| --- | --- | --- |
+| Elemente | Tetraeder mit zehn Knoten, vier Integrationspunkte | `C3D10` mit derselben Knotenfolge |
+| Lager | Freiheitsgrad auf null gesetzt, an der gehaltenen Fläche auch in einem eigenen Achsensystem des Knotens | `*BOUNDARY`, mit `*TRANSFORM` je Knoten |
+| starre Kopplung | Knoten folgen dem Bezugspunkt: Verschiebung plus Drehung × Hebelarm | zwei Knoten je Bezugspunkt für Verschiebung und Drehung, je gekoppeltem Knoten drei `*EQUATION` |
+| verteilende Kopplung von Kopf und Mutter | Bezugspunkt folgt der gewichteten mittleren Bewegung des Rings (RBE3) | je Bezugspunkt sechs `*EQUATION` mit denselben Anteilen, der Bezugspunkt als abhängige Größe |
+| Kontakt in der Trennfuge | Feder je Knotenpaar mit 2 · 10⁶ N/mm³ mal Paarfläche, nur für geschlossene Paare | `SPRING2` mit derselben Steifigkeit für die im Kern geschlossenen Paare; in Modell 6 ein `GAPUNI` je Paar mit derselben Steifigkeit |
+| Reibung | Feder in der Ebene je geschlossenem Paar nach dem Gesetz der letzten Runde | `SPRING2` in x und z mit der Steifigkeit dieser Runde und dem festen Anteil der Schubspannung als Kräftepaar |
+| Schraube | Kette aus Balken und Federn, verdichtet auf eine Steifigkeitsmatrix 12 × 12 zwischen den Bezugspunkten | je gekoppeltem Freiheitsgradpaar ein `SPRING2` mit −K_ab, je Freiheitsgrad ein `SPRING1` mit der Zeilensumme; die Summe ist die Matrix |
+| Vorspannkraft | Kräftepaar an den Bezugspunkten; in der Laststufe zusätzlich die Endkräfte, die die Schraube im Zustand der Montage spannungsfrei halten | `*CLOAD` mit denselben Werten |
+
+Verglichen werden die Verschiebungen aller Knoten, die Normalkraft und das
+größere Endbiegemoment jeder Schraube in der Laststufe sowie der
+Kontaktzustand: `state_differs` zählt die Paare, deren Spalt in der Lösung
+von CalculiX das falsche Vorzeichen für ihren Zustand im Kern hat. Mit
+Reibung prüft das Werkzeug zusätzlich das Coulombsche Gesetz an beiden
+Lösungen: `coulomb_stick` ist der größte Überschuss der Schubspannung über
+die Grenze μ · p unter den haftenden Paaren, `coulomb_slide` die größte
+Abweichung von dieser Grenze unter den gleitenden, beide bezogen auf die
+Grenze beim mittleren Druck.
+
+Ergebnisse auf dem leichten Netz (Kantenlänge ein Sechstel der größten
+Ausdehnung, 16 Ecken je Bohrungskreis). Die Einzelschraube sind zwei runde
+Platten 30/11 × 10 mit einer Durchsteckschraube M10 und 5 kN an Kopf und
+Mutter; die Schraubenreihe hat vier Schrauben M12 in einer
+Einschraubverbindung, der Flansch acht Schrauben M6 auf dem Lochkreis 180
+unter 2400 N·m.
+
+| Fall | Knoten | Paare | Verschiebungen, Modell 1 bis 5, größte Differenz bezogen | Biegemoment, Modell 4 und 5, größte Differenz bezogen | Normalkraft, Modell 3 bis 5, größte Differenz |
+| --- | --- | --- | --- | --- | --- |
+| Einzelschraube | 2 520 | 252 | 4,3 · 10⁻⁷ | 6,9 · 10⁻⁸ | 0,0002 N |
+| Schraubenreihe | 7 885 | 751 | 4,7 · 10⁻⁷ | 4,1 · 10⁻⁷ | 0,0010 N |
+| Flansch | 34 431 | 2 731 | 3,1 · 10⁻⁷ | 4,1 · 10⁻⁷ | 0,0008 N |
+
+Alle Differenzen liegen in der letzten gedruckten Stelle. Bei
+Einzelschraube und Schraubenreihe erfüllt der Kontaktzustand des Kerns die
+einseitige Bedingung in der Lösung von CalculiX an jedem Paar. Beim Flansch
+haben bis zu 10 der 2 731 Paare das falsche Vorzeichen; unter Last bleiben
+dort 1 bis 2 Paare offen, die öfter als dreimal gewechselt haben.
+
+Das Coulombsche Gesetz ist an beiden Lösungen gleich gut erfüllt, die Werte
+von Kern und CalculiX stimmen in drei bis vier Stellen überein. Bei der
+Einzelschraube liegen haftende Paare höchstens 0,029 über der Grenze und
+gleitende höchstens 2,3 · 10⁻⁴ neben ihr, bezogen auf die Grenze beim
+mittleren Druck; bei der Schraubenreihe sind es höchstens 0,0053 und 0,040.
+Beim Flansch liegen einzelne haftende Paare bis zum 3,98-fachen der Grenze
+beim mittleren Druck darüber und gleitende bis zum 1,34-fachen daneben: Die
+Runden des Kerns enden dort, sobald die berichteten Werte sich nicht mehr
+ändern, während einzelne Paare ihr Gesetz noch nicht erreicht haben.
+
+In Modell 6 bestimmt CalculiX den Kontaktzustand selbst und findet bei
+Einzelschraube und Schraubenreihe denselben wie der Kern. CalculiX iteriert
+`GAPUNI` nur in einem Schritt mit geometrischer Nichtlinearität (`NLGEOM`);
+ohne sie löst es den Schritt in einem linearen Durchgang mit der halben
+Steifigkeit, die die geglättete Kennlinie am Nullpunkt hat. Die verbleibende Differenz ist der Einfluss der
+Nichtlinearität: Verschiebungen 1,4 · 10⁻³ bis 2,0 · 10⁻³ bei der
+Einzelschraube und 3,5 · 10⁻⁴ bis 3,6 · 10⁻⁴ bei der Schraubenreihe,
+Biegemoment 1,3 % und 0,08 %. Beim Flansch haben in der Laststufe 9 Paare
+im Zustand des Kerns das falsche Vorzeichen; die Verschiebungen weichen um
+1,3 · 10⁻³ (Last) und 2,5 · 10⁻³ (Vorspannung) ab, das Biegemoment um 0,27 %
+und die Normalkraft um bis zu 3,5 N.
+
+### Dasselbe Volumenmodell in Code_Aster
+
+`tools/fem_reference/aster_run.py` übersetzt das Deck eines gerechneten
+Vergleichsfalls (`job.inp`) nach Code_Aster und rechnet es im
+Container-Abbild von Code_Aster mit denselben Elementen, Federn, Gleichungen
+und Lasten. Die Schnittgrößen bildet Code_Aster aus den inneren Kräften der
+Elemente auf einer Seite des Schnitts, wie `exact.py`. Für den Kontakt gibt
+es mehrere Formulierungen (`aster_contact.py`): Strafterm mit den Steigungen
+des CalculiX-Decks an den Knoten oder an den Gaußpunkten, Strafterm mit
+selbst eingestellter Steigung, diskrete Formulierung, Lagrange-Multiplikatoren,
+reibungsfrei und verklebt. Der Kontakt wirkt wie bei CalculiX ohne
+geometrische Nichtlinearität auf die Ausgangslage, und die Reibung beginnt
+haftend.
+
+```sh
+python3 tools/fem_reference/aster_run.py dist/valid/ref/<Fall> dist/aster/<Fall>-smooth smooth
+```
+
+An einer Flanschverbindung mit acht Schrauben (grobes Netz) löst Code_Aster den
+Fall verklebt und reibungsfrei. Reibungsfrei stimmt es mit CalculiX auf
+demselben Netz ohne Reibung in der Schraubenkraft auf 0,5 % und in den
+größeren Werten von M_SA auf 1 bis 7 % überein; F_SA weicht um 50 bis 70 N
+ab. Mit Reibung (μ = 0,1) konvergiert der Vorspannschritt; im Lastschritt
+wechseln einzelne Punkte zwischen Haften und Gleiten, und das Newton-Verfahren
+erreicht kein Gleichgewicht.
+
+## Bauen
+
+Alle Schritte laufen in einem Docker-Image mit der Rust-Toolchain für Linux
+und Windows. Auf dem Rechner selbst wird nur Docker gebraucht.
+
+```sh
+./dev image    # Toolchain-Image bauen
+./dev test     # alle Tests
+./dev lint     # rustfmt, clippy, Textprüfung
+./dev linux    # dist/linux/mcalc mit install.sh, mcalc.desktop und mcalc.png
+./dev win      # dist/windows/mcalc.exe und mcalc-setup.exe, mit Prüfung der importierten Bibliotheken
+./dev shot     # Oberfläche ohne Bildschirm starten, Bild nach dist/shot.png
+```
+
+Das Windows-Programm ist eine einzelne Datei ohne Installation: Texte und
+Schrift sind eingebettet, importiert werden nur Bibliotheken, die zu Windows
+gehören. `./dev win` bricht ab, wenn das nicht mehr gilt.
+
+`mcalc-setup.exe` ist das Einrichtungsprogramm für Windows. Es trägt
+`mcalc.exe` in sich und braucht keine Administratorrechte; alles gilt nur für
+den angemeldeten Benutzer:
+
+- Programm nach `%LOCALAPPDATA%\Programs\MCalc`, dazu eine Kopie des
+  Einrichtungsprogramms zum Entfernen,
+- Beispiele über `mcalc.exe --write-examples` nach `MCalc\Beispiele` in den
+  Dokumenten,
+- Eintrag „MCalc“ im Startmenü des Benutzers,
+- Dateizuordnung `.mcalc` und Eintrag unter Einstellungen › Apps in
+  `HKEY_CURRENT_USER`.
+
+Ein zweiter Lauf ersetzt die Installation und bringt die Beispiele auf den
+Stand der Version. Entfernen über Einstellungen › Apps oder
+`mcalc-setup.exe --uninstall` löscht Programmordner, Startmenüeintrag und
+Registrierung; der Ordner `MCalc` in den Dokumenten bleibt. Ohne eingebettetes
+Programm (Bau ohne `MCALC_SETUP_PAYLOAD`) kopiert das Einrichtungsprogramm die
+`mcalc.exe`, die neben ihm liegt.
+
+Unter Linux richtet `sh install.sh` im Ordner `dist/linux` das Programm für
+den angemeldeten Benutzer ein: `mcalc` nach `~/.local/bin`, das Symbol nach
+`~/.local/share/icons` und den Menüeintrag `mcalc.desktop` nach
+`~/.local/share/applications`. Das Fenster meldet sich mit der Kennung
+`mcalc`; über diesen Eintrag zeigt auch eine Wayland-Sitzung das Symbol am
+Fenster. `sh install.sh --remove` nimmt alles wieder heraus.
+
+## Aufbau
+
+| Pfad | Inhalt |
+| --- | --- |
+| `crates/mcalc-core` | Modell der Verbindung, Geometrieprüfung, Berechnungen, Ergebnistabellen; ohne Oberfläche |
+| `crates/mcalc-fem` | FE-Kern: Vernetzer für den Körperstapel mit Netzprüfung, Verbindungsmodell mit Kontakt und Schrauben, Abbruch der Runden bei ruhenden Ergebnissen, Lager und Ergebnisse; von der Oberfläche unabhängig. Den Raum füllt die Bibliothek [tet-mesher](https://github.com/schnebeck/tet-mesher) mit Tetraedern, Zehn-Knoten-Tetraeder, Kontaktrunden und dünnbesetzten Cholesky-Löser liefert die Bibliothek [fem-contact](https://github.com/schnebeck/fem-contact); beide stehen in `crates/mcalc-fem/Cargo.toml` auf einer festen Revision |
+| `crates/mcalc-app` | Oberfläche mit egui: Eingabetabellen, 3D-Ansicht, Ergebnistabellen, Dateibefehle, PDF-Protokoll |
+| `crates/mcalc-app/locales` | Texte der Oberfläche |
+| `crates/mcalc-setup` | Einrichtungsprogramm für Windows |
+| `samples` | Beispiele als Projektdateien; Teil des Programms und Eingabe der Tests |
+| `docker` | Toolchain-Image |
+| `tools` | Textprüfung, Bildschirmaufnahme, Prüfung der Windows-Datei |
+| `tools/fem_reference` | FE-Vergleichsrechnung mit gmsh und CalculiX |
+
+Texte der Oberfläche stehen ausschließlich in `locales/`. Programmdateien sind
+ASCII; `tools/check_text.py` prüft das und die Schreibung der Umlaute gegen das
+Wörterbuch des Systems.
+
+## Normen
+
+Die VDI-Richtlinien und die Normen (unter anderem DIN 13-1, DIN ISO 965-1, DIN EN ISO 898-1, DIN EN ISO 3506-1, DIN EN ISO 4014, 4032, 4762, 7089, 8765 und DIN EN 20273) sind lizenzierte Dokumente und nicht Teil des Repositorys.
+Lokale Kopien liegen in `norms/`; der Ordner ist von Git ausgenommen.
+
+## Lizenz
+
+GPL-3.0-or-later, siehe `LICENSES/GPL-3.0-or-later.txt`.

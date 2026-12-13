@@ -1,0 +1,259 @@
+// MCalc - crates/mcalc-core/src/validate/mod.rs
+// Plausibility checks of the input before any calculation runs.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+mod adjoining;
+mod bodies;
+mod bolts;
+mod eccentric;
+mod fasteners;
+mod fem;
+pub mod fem_shape;
+mod groove;
+mod kinds;
+mod oring;
+mod temperature;
+
+use crate::model::Joint;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Severity {
+    /// Blocks the calculation.
+    Error,
+    /// Calculation runs, the result needs attention.
+    Warning,
+}
+
+/// Input table that a finding belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Section {
+    Bodies,
+    Bolts,
+    Loads,
+    Fasteners,
+    Fem,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IssueKind {
+    NoBodies,
+    SingleBody,
+    BodySize,
+    /// Values: outer diameter, bore diameter.
+    RingBore,
+    /// The outline does not reach over the body below it.
+    BodyApart,
+    BodyMaterial,
+    NoBolts,
+    PatternCount,
+    PatternSpacing,
+    BoltDiameter,
+    /// Values: distance of the axis from the edge, half hole diameter.
+    BoltOutsideBody,
+    /// Values: distance of the axes, hole diameter.
+    BoltOverlap,
+    /// Values: distance of the axes, bearing diameter of the head.
+    HeadOverlap,
+    /// The pattern names a fastener type that the joint does not hold.
+    FastenerMissing,
+    /// The types in use differ in the nominal diameter; the load
+    /// distribution of the rigid body model holds for one diameter.
+    MixedDiameters,
+    NoLoads,
+    /// Values: hole diameter, thread diameter.
+    HoleTooSmall,
+    /// Values: bearing diameter, hole diameter.
+    HeadTooSmall,
+    /// Values: shank length, clamp length.
+    ShankTooLong,
+    /// Values: bolt length, clamp length.
+    BoltTooShort,
+    /// Values: length below the interface, thickness of the tapped body.
+    BoltTooLong,
+    /// Values: outside diameter D_A, hole diameter.
+    OuterTooSmall,
+    /// Values: depth, thickness of the uppermost body.
+    CounterboreDepth,
+    /// Values: diameter of the counterbore, bearing diameter of the head.
+    CounterboreDiameter,
+    /// A countersunk head takes no counterbore and no washer.
+    CountersinkFitting,
+    /// A countersunk head without the sizes of head and countersink.
+    CountersinkMissing,
+    /// Values: smallest actual head diameter, inner diameter of the bearing ring.
+    CountersinkSize,
+    /// Values: diameter of the countersink, smallest actual head diameter.
+    CountersinkDiameter,
+    /// Values: depth of the cone, thickness of the uppermost body.
+    CountersinkDepth,
+    /// The distance of the load from the bolt axis is neither given nor
+    /// found in the joint, or negative. Values: the distance.
+    EccentricLoad,
+    /// An edge of the interface is missing or cuts the hole. Values: the
+    /// edge distance, half the hole diameter.
+    EccentricEdge,
+    /// The breadth of the interface is missing or not positive. Values:
+    /// the breadth.
+    EccentricBreadth,
+    /// A given bearing area or moment of inertia is not positive.
+    EccentricInterface,
+    /// The given values give no distance a >= 0 or no bearing area.
+    EccentricLever,
+    /// The clamping alone opens the interface. Values: s_sym, c_T.
+    EccentricOpens,
+    /// Values: width c_T of the interface, limit G or G'.
+    EccentricWidth,
+    /// Values: number of the named body, number of bodies.
+    FemBody,
+    /// The held face and the face of the loads lie on the same body.
+    FemSameBody,
+    /// Values: preload.
+    FemPreload,
+    /// The joint has one body and therefore no interface.
+    FemOneBody,
+    /// Values: overhang of the head bearing over the edge, bearing diameter.
+    HeadOverEdge,
+    /// Values: overhang of the nut bearing over the edge, bearing diameter.
+    NutOverEdge,
+    /// Values: length by which the counterbore passes the edge of the
+    /// body, diameter of the counterbore.
+    FemSinkOut,
+    /// Values: length by which a counterbore reaches into the opening of
+    /// another bolt, diameter of the counterbore.
+    FemSinkOverlap,
+    /// Values: length by which the zone that the mesh fits to the cone of
+    /// a countersink passes the edge of the body, diameter of the zone.
+    FemConeOut,
+    /// Values: length by which that zone reaches into the opening of
+    /// another bolt, diameter of the zone.
+    FemConeOverlap,
+    /// Values: bearing diameter of the head, diameter needed.
+    FemHeadWidth,
+    /// Values: bearing diameter of the nut, diameter needed.
+    FemNutWidth,
+    /// The bearing of one bolt reaches into the hole of another. Values:
+    /// distance of the axes, distance needed.
+    FemBearingHole,
+    /// Values: thickness of the body, thickness needed.
+    FemThinBody,
+    /// Values: depth of the counterbore or height of the floor below it,
+    /// whichever is lower, and the height needed.
+    FemThinFloor,
+    /// Subject and other: two fastener types. Values: difference of the
+    /// depths of their counterbores, difference needed.
+    FemSinkStep,
+    /// Subject: the body. A size or the height of its structure is not
+    /// positive.
+    FemAdjoiningSize,
+    /// Values: wall thickness, half the smaller extent of the structure.
+    FemAdjoiningWall,
+    /// Subject: a body between two others, which has no outer face.
+    FemAdjoiningMiddle,
+    /// Values: length by which the structure passes the outline of its
+    /// body or covers its bore, size of the structure.
+    FemAdjoiningOutside,
+    /// Subject: the body, other: the bolt. Values: length by which the hole
+    /// or the bearing ring reaches into the structure, its diameter.
+    FemAdjoiningBolt,
+    /// Subject: the body. The face named for the support or the loads
+    /// belongs to a structure the body does not have.
+    FemFaceMissing,
+    /// Subject: the body. A groove in the last body has no interface above.
+    GrooveTop,
+    /// Subject: the body. Values: width and diameter of the groove.
+    GrooveSize,
+    /// Subject: the body. Values: depth of the groove, thickness of the body.
+    GrooveDepth,
+    /// Subject: the body. Values: length by which the groove passes an
+    /// outline or reaches into a bore, its diameter.
+    GrooveOutside,
+    /// Subject: the body, other: the bolt. Values: length by which the
+    /// hole reaches into the groove, the hole diameter.
+    GrooveBolt,
+    /// The O-ring force of a groove is negative or not a number; values:
+    /// the force.
+    GrooveForce,
+    /// Subject: the body. The size code of the O-ring is not in DIN ISO
+    /// 3601-2, Table 7. Values: the code.
+    RingSize,
+    /// Subject: the body. Values: hardness in Shore A, lowest hardness.
+    RingHardness,
+    /// Subject: the body. Values: installed squeeze in %, its least value.
+    RingSqueezeLow,
+    /// Subject: the body. Values: installed squeeze in %, its largest value.
+    RingSqueezeHigh,
+    /// Subject: the body. Values: fill of the groove in %, its largest value.
+    RingFill,
+    /// Subject: the body. Values: diameter of the wall the ring rests at,
+    /// that diameter in DIN ISO 3601-2, Table 7.
+    RingWall,
+    /// Subject: the body. Values: operating temperature, the limit of the
+    /// range of `temperature_range` it passes.
+    BodyTemperature,
+    /// The material of the body has no 0.2 % proof stress.
+    ProofStressMissing,
+    /// The material of a body away from room temperature has no expansion
+    /// coefficient.
+    ExpansionMissing,
+    /// Subject: the fastener type. Values as for `BodyTemperature`.
+    BoltTemperature,
+}
+
+/// One finding. `subject` and `other` carry the names of the elements
+/// involved, `values` the two sizes that contradict each other.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Issue {
+    pub kind: IssueKind,
+    pub subject: String,
+    pub other: String,
+    pub values: [f64; 2],
+}
+
+impl Issue {
+    pub(crate) fn new(kind: IssueKind, subject: &str, other: &str) -> Issue {
+        Issue {
+            kind,
+            subject: subject.to_string(),
+            other: other.to_string(),
+            values: [0.0, 0.0],
+        }
+    }
+
+    pub(crate) fn with(mut self, values: [f64; 2]) -> Issue {
+        self.values = values;
+        self
+    }
+}
+
+pub fn has_errors(issues: &[Issue]) -> bool {
+    issues
+        .iter()
+        .any(|issue| issue.kind.severity() == Severity::Error)
+}
+
+/// True if a finding holds the finite element run back.
+pub fn blocks_fem(issues: &[Issue]) -> bool {
+    let of_fem = |issue: &Issue| issue.kind.section() == Section::Fem;
+    has_errors(issues) || issues.iter().any(of_fem)
+}
+
+pub fn validate(joint: &Joint) -> Vec<Issue> {
+    let mut issues = Vec::new();
+    bodies::check(joint, &mut issues);
+    bolts::check(joint, &mut issues);
+    if joint.loads.is_empty() {
+        issues.push(Issue::new(IssueKind::NoLoads, "", ""));
+    }
+    fasteners::check(joint, &mut issues);
+    fem::check(joint, &mut issues);
+    fem_shape::check(joint, &mut issues);
+    adjoining::check(joint, &mut issues);
+    groove::check(joint, &mut issues);
+    temperature::check(joint, &mut issues);
+    issues
+}

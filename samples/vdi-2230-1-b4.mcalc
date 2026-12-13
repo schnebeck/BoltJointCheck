@@ -1,0 +1,114 @@
+# MCalc - samples/vdi-2230-1-b4.mcalc
+# Connecting rod bearing cap, eccentrically clamped and loaded: clamped parts of example B4 of VDI 2230 Blatt 1:2015-11, Annex B.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Opus 5.5
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The interface is 12 mm wide in the plane of the load: the hole of 9 mm
+# leaves 1 mm of wall on the side of the load, so the edges lie 5.5 mm and
+# 6.5 mm from the bolt axis. The load acts a = 9.6 mm from the middle of
+# the interface, that is 9.1 mm from the bolt axis. The interface is 25 mm
+# broad; its bearing area is A_D = 272 - 63.6 = 208.4 mm^2. The example
+# uses a necked-down bolt with a centring collar, tightened beyond the
+# yield point; the bolt here is a plain shank bolt M8 of class 12.9, so
+# the clamped parts, the opening limit and F_Kerf follow the example and
+# the values that depend on the bolt do not.
+
+format = 1
+calculations = ["rigid_body", "single_bolt"]
+
+[[joint.bodies]]
+name = "Pleuel"
+shape = "rectangle"
+size_a = 12.0
+size_b = 25.0
+x = -0.5
+z = 0.0
+thickness = 25.0
+
+[joint.bodies.material]
+name = "Cq 45"
+modulus = 205000.0
+limit_pressure = 770.0
+tensile_strength = 900.0
+shear_strength = 600.0
+proof_stress = 430.0
+expansion = 11.1
+
+[[joint.bodies]]
+name = "Deckel"
+shape = "rectangle"
+size_a = 12.0
+size_b = 25.0
+x = -0.5
+z = 0.0
+thickness = 20.0
+
+[joint.bodies.material]
+name = "Cq 45"
+modulus = 205000.0
+limit_pressure = 770.0
+tensile_strength = 900.0
+shear_strength = 600.0
+proof_stress = 430.0
+expansion = 11.1
+
+[[joint.fasteners]]
+name = "M8"
+diameter = 8.0
+pitch = 1.25
+head_kind = "hexagon"
+strength = "12.9"
+head_diameter = 12.3
+hole_diameter = 9.0
+shank_length = 43.0
+bolt_length = 53.0
+outer_diameter = 18.6
+base_diameter = 18.6
+modulus_bolt = 210000.0
+friction_thread = 0.08
+friction_head = 0.1
+tightening_factor = 1.0
+utilization = 0.9
+embedding = 0.011
+turned = "head"
+
+[joint.fasteners.nut]
+class = "12"
+bearing_diameter = 11.6
+
+[joint.fasteners.eccentric]
+load_distance = 9.1
+edge_load = 5.5
+edge_far = 6.5
+breadth = 25.0
+area = 208.4
+
+[[joint.patterns]]
+name = "S"
+x = 0.0
+z = 0.0
+fastener = 0
+layout = "single"
+
+[[joint.loads]]
+name = "F_A und F_Q"
+point = [0.0, 0.0, 0.0]
+force = [0.0, 5000.0, 2440.0]
+moment = [0.0, 0.0, 0.0]
+
+[joint.assembly]
+joint_kind = "through"
+friction_interface = 0.15
+interfaces = 1.0
+load_ratio = 0.0
+bedding_height = 20.0
+clamp_load = 0.0
+
+[joint.assembly.introduction.table]
+case = "sv1"
+offset = 0.0
+lever = 2.95

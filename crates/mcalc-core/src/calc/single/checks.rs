@@ -1,0 +1,158 @@
+// MCalc - crates/mcalc-core/src/calc/single/checks.rs
+// Working stress, alternating stress, surface pressure and slipping.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Source: VDI 2230 Blatt 1:2015-11, calculation steps R8 to R12.
+//!
+//! The additional bolt load is F_SA = Phi F_A, Eq. (84). For the bolt loads
+//! of a rigid body model Phi is Phi_K, that is the load introduction factor
+//! n = 1 (VDI 2230 Blatt 2:2014-12, note a) of Figure 2); with a given
+//! factor n it is Phi_n = n Phi_K.
+
+use std::f64::consts::PI;
+
+use super::bearing::{self, Bearing};
+use super::engagement::Engagement;
+use super::head_capacity::{head_capacity, HeadCapacity};
+use super::preload::{thread_term, Preload};
+use super::shear::Shear;
+use crate::calc::CalcError;
+use crate::data::thread::Thread;
+use crate::fastener::Fastener;
+use crate::model::Joint;
+
+/// Share k_tau of the torsional stress that remains in service, (R8/4).
+const TORSION_SHARE: f64 = 0.5;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Checks {
+    /// Largest additional bolt load F_SAmax, Eq. (84).
+    pub additional_load: f64,
+    /// Total bolt load F_Smax with a thermal gain of preload, (R8/1).
+    pub bolt_load: f64,
+    /// Comparative stress sigma_red,B, (R8/4).
+    pub working_stress: f64,
+    /// Safety S_F against exceeding the yield point, (R8/5-2).
+    pub yield_safety: f64,
+    /// Alternating stress sigma_a, (R9/1).
+    pub amplitude: f64,
+    /// Fatigue limit sigma_ASV of bolts rolled before heat treatment,
+    /// (R9/5-1); none for stainless steel bolts, for which VDI 2230 Blatt 1,
+    /// 5.5.3, refers to the literature and gives no value.
+    pub fatigue_limit: Option<f64>,
+    /// Safety S_D, (R9/4); none without alternating stress or fatigue limit.
+    pub fatigue_safety: Option<f64>,
+    /// Surface pressures of all bearing surfaces, R10.
+    pub bearings: Vec<Bearing>,
+    /// Surface pressures and safety S_p of the bearing surface that governs.
+    pub pressure_assembly: f64,
+    pub pressure_working: f64,
+    pub pressure_safety: f64,
+    /// R11 with a standard nut: its class carries the bolt. None without nut.
+    pub nut_carries: Option<bool>,
+    /// R11 of a tapped thread joint: length of engagement. None with a nut.
+    pub engagement: Option<Engagement>,
+    /// Smallest safety S_G against slipping and the index of its bolt, (R12/4).
+    pub slip: Option<(usize, f64)>,
+    /// Load capacity of a countersunk head; none for other heads.
+    pub head_capacity: Option<HeadCapacity>,
+    /// Shearing and hole bearing after slipping, R12; none without
+    /// transverse load.
+    pub shear: Option<Shear>,
+}
+
+/// Additional load of the bolt that the checks start from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Loading {
+    /// Largest additional bolt load F_SAmax in N.
+    pub additional: f64,
+    /// Alternating stress sigma_a in N/mm^2; zero where none is evaluated.
+    pub amplitude: f64,
+    /// Nominal bending stress M_Sbmax / W_S of the additional bending
+    /// moment in N/mm^2, Eq. (149); zero where the bolt takes no bending.
+    pub bending: f64,
+}
+
+impl Loading {
+    /// Loads of the model calculation: F_SAmax = Phi F_Amax, Eq. (84) and
+    /// (94). `stress` is the additional stress per newton of F_A: Phi / A_S
+    /// for the alternating stress of (R9/1), sigma_SAb / F_A of Eq. (188)
+    /// for the one of (R9/2). The lower load is `load_ratio` F_Amax.
+    pub fn of_axial(factor: f64, preload: &Preload, load_ratio: f64, stress: f64) -> Loading {
+        let loads = preload.demands.iter().map(|demand| demand.axial);
+        let upper = loads.fold(0.0, f64::max);
+        Loading {
+            additional: factor * upper,
+            amplitude: stress * upper * (1.0 - load_ratio) / 2.0,
+            bending: 0.0,
+        }
+    }
+}
+
+fn smallest_slip_safety(preload: &Preload) -> Option<(usize, f64)> {
+    preload
+        .demands
+        .iter()
+        .enumerate()
+        .filter_map(|(index, demand)| demand.slip_safety.map(|safety| (index, safety)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+}
+
+pub fn checks(
+    joint: &Joint,
+    fastener: &Fastener,
+    thread: &Thread,
+    proof_stress: f64,
+    preload: &Preload,
+    loading: Loading,
+) -> Result<Checks, CalcError> {
+    let assembly = &joint.assembly;
+    let additional_load = loading.additional;
+    // A thermal gain of preload, Delta F_Vth < 0, raises the bolt load;
+    // a loss counts as none, (R8/1) and (R10/2).
+    let bolt_load = preload.permitted + additional_load - preload.thermal.min(0.0);
+
+    let stress_diameter = thread.stress_diameter();
+    // Eq. (149): tension and the bending of the largest additional moment.
+    let tension = bolt_load / thread.stress_area() + loading.bending;
+    let thread_moment = preload.permitted * thread.d2 / 2.0 * thread_term(fastener, thread);
+    let torsion = thread_moment / (PI / 16.0 * stress_diameter.powi(3));
+    let working_stress = (tension * tension + 3.0 * (TORSION_SHARE * torsion).powi(2)).sqrt();
+
+    let amplitude = loading.amplitude;
+    let steel = fastener.strength.stainless().is_none();
+    let fatigue_limit = steel.then(|| 0.85 * (150.0 / thread.d + 45.0));
+    let fatigue_safety = fatigue_limit
+        .filter(|_| amplitude > 0.0)
+        .map(|limit| limit / amplitude);
+
+    let bearings = bearing::bearings(joint, fastener, preload.permitted, bolt_load)?;
+    let worst = *bearing::governing(&bearings);
+    let nut_carries = assembly
+        .has_nut()
+        .then(|| fastener.nut.carries(fastener.strength));
+
+    Ok(Checks {
+        additional_load,
+        bolt_load,
+        working_stress,
+        yield_safety: proof_stress / working_stress,
+        amplitude,
+        fatigue_limit,
+        fatigue_safety,
+        bearings,
+        pressure_assembly: worst.pressure_assembly,
+        pressure_working: worst.pressure_working,
+        pressure_safety: worst.safety,
+        nut_carries,
+        engagement: None,
+        slip: smallest_slip_safety(preload),
+        head_capacity: head_capacity(fastener, thread, bolt_load),
+        shear: None,
+    })
+}

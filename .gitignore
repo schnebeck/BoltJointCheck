@@ -1,0 +1,23 @@
+# MCalc - .gitignore
+# Files git ignores: build output, caches, licensed standards, agent files.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Build output and toolchain caches
+/target/
+/.cache/
+/dist/
+__pycache__/
+
+# Standards are licensed documents and stay local
+/norms/
+
+# Agent instructions and working notes
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/

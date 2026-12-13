@@ -1,0 +1,32 @@
+# MCalc - tools/fem_reference/cases/flange-tube-fine.toml
+# Flange with eight M6 bolts, with the tube of the project, moment at the end of the tube.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+project = "../../../samples/flange-circle.mcalc"
+# Assembly preload per bolt in N.
+preload = 10959.0
+# The tube 220/196, 30 high, is the adjoining structure of the project.
+
+# The cover is held at its outer cylinder.
+[support]
+body = 1
+face = "outer"
+kind = "fixed"
+
+# The loads of the project lift the head side. They enter through the first
+# body here, so they act with the opposite sign.
+[load]
+kind = "coupling"
+body = 0
+face = "end"
+scale = -1.0
+
+[mesh]
+size_min = 3.0
+size_max = 18.0
+node_limit = 100000

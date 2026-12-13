@@ -1,0 +1,208 @@
+// MCalc - crates/mcalc-core/src/calc/single/report_checks.rs
+// Result table of the verifications R7 to R12 of a bolting point.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::{report_eccentric, report_shear, span, supplied_report, Verification};
+use crate::fittings::Nut;
+use crate::model::Bolt;
+use crate::table::{Cell, Column, ResultTable};
+
+const UNIT_STRESS: &str = "MPa";
+
+pub(super) fn verdict(fulfilled: bool) -> Cell {
+    if fulfilled {
+        Cell::Label("verdict.fulfilled")
+    } else {
+        Cell::Label("verdict.failed")
+    }
+}
+
+/// Row of a verification: step of the standard, quantity, value, unit, verdict.
+fn check(
+    step: &str,
+    key: &'static str,
+    value: f64,
+    unit: &str,
+    fulfilled: Option<bool>,
+) -> Vec<Cell> {
+    vec![
+        Cell::text(step),
+        Cell::Label(key),
+        Cell::Number(value),
+        Cell::text(unit),
+        fulfilled.map_or(Cell::text(""), verdict),
+    ]
+}
+
+fn safety(
+    step: &str,
+    key: &'static str,
+    value: Option<f64>,
+    limit_reached: fn(f64) -> bool,
+) -> Vec<Cell> {
+    match value {
+        Some(value) => check(step, key, value, "", Some(limit_reached(value))),
+        None => vec![
+            Cell::text(step),
+            Cell::Label(key),
+            Cell::Label("verdict.no_load"),
+            Cell::text(""),
+            Cell::text(""),
+        ],
+    }
+}
+
+/// `bolts` are the bolts of the verified fastener type, `nut` is its nut.
+pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultTable {
+    let preload = &result.preload;
+    let checks = &result.checks;
+    let at_least_one = |value: f64| value >= 1.0;
+    let above_one = |value: f64| value > 1.0;
+    let preload_ratio = preload.permitted / preload.required_max;
+    // With loads from a model the required preloads of R5 and R6 are not
+    // determined, so the comparison of R7 has no place.
+    let mut rows = Vec::new();
+    if result.taken.is_none() {
+        rows.push(check(
+            "R7",
+            "sym.preload_ratio",
+            preload_ratio,
+            "",
+            Some(preload_ratio >= 1.0),
+        ));
+    }
+    rows.extend(report_eccentric::opening_row(result));
+    let fatigue = match &result.taken {
+        Some(taken) if !taken.fatigue => supplied_report::fatigue_row(),
+        _ if checks.fatigue_limit.is_none() => supplied_report::stainless_fatigue_row(),
+        _ => safety(
+            "R9",
+            "sym.fatigue_safety",
+            checks.fatigue_safety,
+            at_least_one,
+        ),
+    };
+    rows.extend([
+        check(
+            "R8",
+            "sym.working_stress",
+            checks.working_stress,
+            UNIT_STRESS,
+            None,
+        ),
+        safety(
+            "R8",
+            "sym.yield_safety",
+            Some(checks.yield_safety),
+            at_least_one,
+        ),
+        check(
+            "R9",
+            report_eccentric::amplitude_key(result),
+            checks.amplitude,
+            UNIT_STRESS,
+            None,
+        ),
+    ]);
+    if let Some(limit) = checks.fatigue_limit {
+        rows.push(check("R9", "sym.fatigue_limit", limit, UNIT_STRESS, None));
+    }
+    rows.push(fatigue);
+    rows.extend(span::rows(result));
+    rows.extend([
+        check(
+            "R10",
+            "sym.pressure_assembly",
+            checks.pressure_assembly,
+            UNIT_STRESS,
+            None,
+        ),
+        check(
+            "R10",
+            "sym.pressure_working",
+            checks.pressure_working,
+            UNIT_STRESS,
+            None,
+        ),
+        safety(
+            "R10",
+            "sym.pressure_safety",
+            Some(checks.pressure_safety),
+            at_least_one,
+        ),
+    ]);
+    if let Some(capacity) = &checks.head_capacity {
+        let safety = capacity.safety;
+        rows.push(check(
+            "ISO 10642",
+            "sym.head_safety",
+            safety,
+            "",
+            Some(safety >= 1.0),
+        ));
+    }
+    if let Some(carries) = checks.nut_carries {
+        rows.push(vec![
+            Cell::text("R11"),
+            Cell::Label("sym.nut_class"),
+            Cell::text(nut.class.designation()),
+            Cell::text(""),
+            verdict(carries),
+        ]);
+    }
+    if let Some(engagement) = &checks.engagement {
+        let fulfilled = engagement.fulfilled();
+        rows.push(match engagement.required {
+            Some(required) => check(
+                "R11",
+                "sym.engagement_ratio",
+                engagement.available / required,
+                "",
+                Some(fulfilled),
+            ),
+            None => vec![
+                Cell::text("R11"),
+                Cell::Label("sym.engagement_ratio"),
+                Cell::Label("engagement.outside"),
+                Cell::text(""),
+                verdict(false),
+            ],
+        });
+    }
+    match &result.taken {
+        Some(taken) => rows.extend(supplied_report::clamp_rows(taken)),
+        None => rows.push(safety(
+            "R12",
+            "sym.slip_safety",
+            checks.slip.map(|slip| slip.1),
+            above_one,
+        )),
+    }
+    if let Some((index, _)) = checks.slip {
+        rows.push(vec![
+            Cell::text("R12"),
+            Cell::Label("sym.slip_bolt"),
+            Cell::text(&bolts[index].name),
+            Cell::text(""),
+            Cell::text(""),
+        ]);
+    }
+    rows.extend(report_shear::rows(result));
+    ResultTable {
+        title: "table.checks",
+        subject: String::new(),
+        columns: vec![
+            Column::text("col.step"),
+            Column::text("col.quantity"),
+            Column::number("col.value", "", 3),
+            Column::text("col.unit"),
+            Column::text("col.result"),
+        ],
+        rows,
+    }
+}

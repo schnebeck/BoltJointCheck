@@ -1,0 +1,122 @@
+// MCalc - crates/mcalc-core/src/calc/rigid_report.rs
+// Result tables of the rigid body calculation.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::rigid::{distribute, BoltLoad, Resultant};
+use super::CalcError;
+use crate::model::{Bolt, Joint};
+use crate::table::{Cell, Column, ResultTable};
+
+/// Moments are stored in N mm and reported in N m.
+const NMM_PER_NM: f64 = 1000.0;
+
+pub fn tables(joint: &Joint) -> Result<Vec<ResultTable>, CalcError> {
+    let (total, loads) = distribute(joint)?;
+    Ok(vec![
+        bolt_table(&joint.bolts(), &loads),
+        extremes_table(&joint.bolts(), &loads),
+        resultant_table(&total),
+    ])
+}
+
+fn quantity_row(symbol: &str, value: f64, unit: &str) -> Vec<Cell> {
+    vec![Cell::text(symbol), Cell::Number(value), Cell::text(unit)]
+}
+
+fn resultant_table(total: &Resultant) -> ResultTable {
+    let [mx, my, mz] = total.moment.map(|moment| moment / NMM_PER_NM);
+    ResultTable {
+        title: "table.resultant",
+        subject: String::new(),
+        columns: vec![
+            Column::text("col.quantity"),
+            Column::number("col.value", "", 1),
+            Column::text("col.unit"),
+        ],
+        rows: vec![
+            quantity_row("x_S", total.centroid[0], "mm"),
+            quantity_row("z_S", total.centroid[1], "mm"),
+            quantity_row("F_x", total.force[0], "N"),
+            quantity_row("F_y", total.force[1], "N"),
+            quantity_row("F_z", total.force[2], "N"),
+            quantity_row("M_x", mx, "Nm"),
+            quantity_row("M_y", my, "Nm"),
+            quantity_row("M_z", mz, "Nm"),
+        ],
+    }
+}
+
+fn bolt_table(bolts: &[Bolt], loads: &[BoltLoad]) -> ResultTable {
+    let rows = bolts
+        .iter()
+        .zip(loads)
+        .map(|(bolt, load)| {
+            vec![
+                Cell::text(&bolt.name),
+                Cell::Number(bolt.x),
+                Cell::Number(bolt.z),
+                Cell::Number(load.axial),
+                Cell::Number(load.shear[0]),
+                Cell::Number(load.shear[1]),
+                Cell::Number(load.shear_magnitude()),
+            ]
+        })
+        .collect();
+    ResultTable {
+        title: "table.bolt_loads",
+        subject: String::new(),
+        columns: vec![
+            Column::text("col.bolt"),
+            Column::number("col.x", "mm", 1),
+            Column::number("col.z", "mm", 1),
+            Column::number("col.axial", "N", 1),
+            Column::number("col.shear_x", "N", 1),
+            Column::number("col.shear_z", "N", 1),
+            Column::number("col.shear", "N", 1),
+        ],
+        rows,
+    }
+}
+
+/// Row for the bolt with the largest value of `measure`.
+fn extreme_row(
+    symbol: &str,
+    bolts: &[Bolt],
+    loads: &[BoltLoad],
+    measure: fn(&BoltLoad) -> f64,
+) -> Option<Vec<Cell>> {
+    let (bolt, load) = bolts
+        .iter()
+        .zip(loads)
+        .max_by(|a, b| measure(a.1).total_cmp(&measure(b.1)))?;
+    Some(vec![
+        Cell::text(symbol),
+        Cell::text(&bolt.name),
+        Cell::Number(measure(load)),
+    ])
+}
+
+fn extremes_table(bolts: &[Bolt], loads: &[BoltLoad]) -> ResultTable {
+    let rows = [
+        extreme_row("F_A,max", bolts, loads, |load| load.axial),
+        extreme_row("F_q,max", bolts, loads, BoltLoad::shear_magnitude),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    ResultTable {
+        title: "table.extremes",
+        subject: String::new(),
+        columns: vec![
+            Column::text("col.quantity"),
+            Column::text("col.bolt"),
+            Column::number("col.value", "N", 1),
+        ],
+        rows,
+    }
+}

@@ -1,0 +1,73 @@
+// MCalc - crates/mcalc-app/src/ui/input_loads.rs
+// Input table of the external loads.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use eframe::egui::{self, Ui};
+use mcalc_core::model::Load;
+
+use super::cells;
+use crate::i18n::tr;
+
+/// Moments are stored in N mm and edited in N m.
+const NMM_PER_NM: f64 = 1000.0;
+
+fn new_load(loads: &[Load]) -> Load {
+    Load {
+        name: format!("L{}", loads.len() + 1),
+        point: [0.0; 3],
+        force: [0.0; 3],
+        moment: [0.0; 3],
+    }
+}
+
+fn row(ui: &mut Ui, load: &mut Load) -> bool {
+    cells::name(ui, &mut load.name);
+    for coordinate in &mut load.point {
+        cells::number(ui, coordinate);
+    }
+    for component in &mut load.force {
+        cells::number(ui, component);
+    }
+    for component in &mut load.moment {
+        cells::scaled_number(ui, component, NMM_PER_NM);
+    }
+    let removed = cells::remove_button(ui);
+    ui.end_row();
+    removed
+}
+
+pub fn show(ui: &mut Ui, loads: &mut Vec<Load>) {
+    cells::formula_weak(ui, tr("input.load_hint"));
+    let mut removed = None;
+    egui::Grid::new("loads").striped(true).show(ui, |ui| {
+        cells::head(
+            ui,
+            &[
+                tr("input.name").to_string(),
+                cells::with_unit("x", "mm"),
+                cells::with_unit("y", "mm"),
+                cells::with_unit("z", "mm"),
+                cells::with_unit("F_x", "N"),
+                cells::with_unit("F_y", "N"),
+                cells::with_unit("F_z", "N"),
+                cells::with_unit("M_x", "Nm"),
+                cells::with_unit("M_y", "Nm"),
+                cells::with_unit("M_z", "Nm"),
+            ],
+        );
+        for (index, load) in loads.iter_mut().enumerate() {
+            if row(ui, load) {
+                removed = Some(index);
+            }
+        }
+    });
+    cells::apply_removal(loads, removed);
+    if cells::add_button(ui) {
+        loads.push(new_load(loads));
+    }
+}

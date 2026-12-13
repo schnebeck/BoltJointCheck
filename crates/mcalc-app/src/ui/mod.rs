@@ -1,0 +1,61 @@
+// MCalc - crates/mcalc-app/src/ui/mod.rs
+// Parts of the user interface: input tables, joint views, result tables.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+pub mod bedded_choice;
+pub mod bolt_marks;
+pub mod bolt_places;
+pub mod camera;
+mod canvas;
+mod cells;
+mod eccentric_sketch;
+pub mod file_drop;
+pub mod files;
+pub mod input_adjoining;
+mod input_assembly;
+mod input_bodies;
+mod input_counterbore;
+mod input_countersink;
+mod input_eccentric;
+mod input_fastener;
+mod input_fasteners;
+pub mod input_fem;
+pub mod input_fem_solid;
+mod input_fittings;
+mod input_groove;
+pub mod input_issues;
+mod input_loading;
+mod input_loads;
+pub mod input_materials;
+mod input_oring;
+mod input_outer;
+pub mod input_patterns;
+pub mod inputs;
+pub mod list_choice;
+pub mod load_marks;
+pub mod marks;
+pub mod method_choice;
+pub mod moment_marks;
+pub mod navigation;
+pub mod number_field;
+mod pattern_form;
+mod pattern_preview;
+pub mod pattern_wizard;
+mod result_fem;
+pub mod results;
+pub mod scene;
+pub mod scene_adjoining;
+pub mod scene_bores;
+mod scene_groove;
+mod scene_head;
+pub mod seat_choice;
+pub mod solid;
+mod solid_paint;
+pub mod support_marks;
+pub mod type_choice;
+pub mod views;
