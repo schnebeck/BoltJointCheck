@@ -1414,8 +1414,8 @@ dependencies = [
 
 [[package]]
 name = "fem-contact"
-version = "0.2.0"
-source = "git+https://github.com/schnebeck/fem-contact?rev=903a6f77b1c13f8bfa28efa3b2301e3be72410f1#903a6f77b1c13f8bfa28efa3b2301e3be72410f1"
+version = "0.5.0"
+source = "git+https://github.com/schnebeck/fem-contact?tag=v0.5.0#4062d5644812d0fdb6ebadddee3333ae41e3f4b5"
 dependencies = [
  "faer",
  "num_cpus",
@@ -4198,7 +4198,7 @@ dependencies = [
 [[package]]
 name = "tet-mesher"
 version = "0.2.0"
-source = "git+https://github.com/schnebeck/tet-mesher?rev=df7a0f01096a60feb85bc28fa205cc8af9f931c9#df7a0f01096a60feb85bc28fa205cc8af9f931c9"
+source = "git+https://github.com/schnebeck/tet-mesher?tag=v0.2.0#df7a0f01096a60feb85bc28fa205cc8af9f931c9"
 dependencies = [
  "robust",
 ]

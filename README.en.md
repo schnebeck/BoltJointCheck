@@ -118,6 +118,8 @@ their own:
 - [fem-contact](https://github.com/schnebeck/fem-contact): linear elastic
   ten-node tetrahedra with frictional contact and a sparse Cholesky solver.
 
+MCalc uses tet-mesher 0.2.0 and fem-contact 0.5.0.
+
 ## License
 
 GPL-3.0-or-later, see `LICENSES/GPL-3.0-or-later.txt`.
