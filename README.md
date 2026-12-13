@@ -7,6 +7,21 @@ Die Verbindung wird in Tabellen beschrieben und gezeichnet. Nach der
 Bestätigung der Geometrie laufen die gewählten Berechnungen, die Ergebnisse
 erscheinen als Tabellen.
 
+![Kreisflansch mit acht Schrauben unter Biegung: links die Eingabetabellen, rechts die 3D-Ansicht mit den Axialkräften der Schrauben und darunter die Ergebnisse](docs/screenshots/flange-circle.png)
+
+Links stehen die Eingaben: Körper, Werkstoffe, Schrauben und Lasten, jede
+Tabelle mit einer kurzen Erklärung darüber. Rechts zeichnet das Programm die
+Verbindung mit. Nach „Geometrie bestätigen“ färbt es die Schrauben nach ihrer
+axialen Betriebskraft F_A und listet darunter die Ergebnisse. Das Bild zeigt das Beispiel
+`flange-circle.mcalc`: Das Biegemoment zieht die Schrauben auf der einen
+Seite und entlastet die gegenüberliegenden.
+
+![Zwei Platten mit vier Schrauben unter einer schrägen, außermittigen Kraft](docs/screenshots/bolt-pattern.png)
+
+Im Beispiel `bolt-pattern.mcalc` greift eine schräge Kraft neben dem
+Lochbild an. Die Ansicht zeigt den Lastpfeil, die Ergebnistabelle die Längs-
+und Querkräfte jeder Schraube und die höchstbelasteten Schrauben.
+
 ## Arbeitsweise
 
 1. **Körper**: verspannte Teile als Rechteck, Scheibe oder Ring mit Lage und
@@ -900,7 +915,6 @@ Wörterbuch des Systems.
 ## Normen
 
 Die VDI-Richtlinien und die Normen (unter anderem DIN 13-1, DIN ISO 965-1, DIN EN ISO 898-1, DIN EN ISO 3506-1, DIN EN ISO 4014, 4032, 4762, 7089, 8765 und DIN EN 20273) sind lizenzierte Dokumente und nicht Teil des Repositorys.
-Lokale Kopien liegen in `norms/`; der Ordner ist von Git ausgenommen.
 
 ## Lizenz
 

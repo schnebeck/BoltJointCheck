@@ -12,6 +12,21 @@ It runs on Linux and Windows as a single program file. Its user interface,
 results and PDF report are in German, the language of the guideline it
 follows.
 
+![Circular flange with eight bolts under bending: input tables on the left, the 3D view with the bolt forces and the results on the right](docs/screenshots/flange-circle.png)
+
+The left half of the window holds the input, one table each for the parts,
+materials, bolts and loads, with a short explanation above every table. The
+right half draws the joint as you type. Once you confirm the geometry, the
+bolts are coloured by their axial load F_A and the results appear below the
+view. Shown here is the sample `flange-circle.mcalc`, where the bending
+moment pulls on one side of the bolt circle and relieves the other.
+
+![Two plates with four bolts under an oblique, off-centre force](docs/screenshots/bolt-pattern.png)
+
+In the sample `bolt-pattern.mcalc` an oblique force acts beside the bolt
+pattern. The view shows the load arrow; the table lists the axial and
+transverse force of every bolt and names the most loaded ones.
+
 ## What it calculates
 
 - **Load distribution with rigid-body mechanics:** VDI 2230 Part 2,
