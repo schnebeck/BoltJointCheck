@@ -32,7 +32,7 @@ const REDO_SHIFTED: KeyboardShortcut =
 
 /// Buttons and keys that take changes of the input back and repeat them.
 /// While a text field has the keyboard, the keys belong to its own text.
-fn history(ui: &mut Ui, session: &mut Session) {
+fn history_keys(ui: &mut Ui, session: &mut Session) {
     let typing = ui.ctx().text_edit_focused();
     let pressed = |ui: &mut Ui, shortcut: &KeyboardShortcut| {
         !typing && ui.input_mut(|input| input.consume_shortcut(shortcut))
@@ -40,17 +40,37 @@ fn history(ui: &mut Ui, session: &mut Session) {
     // The shifted key comes first: it also matches the plain undo key.
     let redo_key = pressed(ui, &REDO_SHIFTED) || pressed(ui, &REDO);
     let undo_key = pressed(ui, &UNDO);
-    let undo = ui
-        .add_enabled(session.can_undo(), Button::new(tr("app.undo")))
-        .on_hover_text(tr("app.undo_hint"));
-    let redo = ui
-        .add_enabled(session.can_redo(), Button::new(tr("app.redo")))
-        .on_hover_text(tr("app.redo_hint"));
-    if undo.clicked() || undo_key {
+    if undo_key {
         session.undo();
-    } else if redo.clicked() || redo_key {
+    } else if redo_key {
         session.redo();
     }
+}
+
+/// Edit menu: undo, redo and clearing the whole input.
+fn edit_menu(ui: &mut Ui, session: &mut Session) {
+    ui.menu_button(tr("menu.edit"), |ui| {
+        let undo = ui
+            .add_enabled(session.can_undo(), Button::new(tr("app.undo")))
+            .on_hover_text(tr("app.undo_hint"));
+        let redo = ui
+            .add_enabled(session.can_redo(), Button::new(tr("app.redo")))
+            .on_hover_text(tr("app.redo_hint"));
+        ui.separator();
+        let clear = ui
+            .button(tr("app.clear"))
+            .on_hover_text(tr("app.clear_hint"));
+        if undo.clicked() {
+            session.undo();
+        } else if redo.clicked() {
+            session.redo();
+        } else if clear.clicked() {
+            session.joint = Joint::default();
+        }
+        if undo.clicked() || redo.clicked() || clear.clicked() {
+            ui.close();
+        }
+    });
 }
 
 #[derive(Default)]
@@ -80,13 +100,10 @@ impl McalcApp {
 fn command_bar(ui: &mut Ui, session: &mut Session) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
+        history_keys(ui, session);
         dialogs::file_menu(ui, session);
+        edit_menu(ui, session);
         files::samples(ui, session);
-        if ui.button(tr("app.clear")).clicked() {
-            session.joint = Joint::default();
-        }
-        ui.separator();
-        history(ui, session);
         ui.separator();
         dialogs::program_buttons(ui);
     });
@@ -118,6 +135,7 @@ fn panel_frame(ui: &Ui) -> egui::Frame {
 pub fn draw(ui: &mut Ui, session: &mut Session) {
     file_drop::handle(ui.ctx(), session);
     egui::Panel::top("commands").show(ui, |ui| command_bar(ui, session));
+    egui::Panel::bottom("status").show(ui, |ui| status::line(ui, session));
     egui::Panel::left("inputs")
         .resizable(true)
         .default_size(INPUT_WIDTH)
@@ -131,7 +149,6 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
     if session.fem.waits() {
         ui.ctx().request_repaint_after(POLL_INTERVAL);
     }
-    egui::Panel::bottom("status").show(ui, |ui| status::line(ui, session));
     egui::Panel::bottom("results")
         .resizable(true)
         .default_size(RESULT_HEIGHT)

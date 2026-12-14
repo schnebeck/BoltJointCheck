@@ -14,7 +14,7 @@ use mcalc_fem::accel;
 use crate::fem_progress::step_line;
 use crate::fem_run::State;
 use crate::i18n::{fill, tr};
-use crate::session::Session;
+use crate::session::{Notice, Session};
 use crate::ui::files;
 
 /// Height that the button below the view takes, in points.
@@ -24,12 +24,27 @@ const ACTION_SIZE: Vec2 = Vec2::new(320.0, 32.0);
 /// Button below the view that checks the input and runs the calculations.
 pub fn action(ui: &mut Ui, session: &mut Session) {
     ui.add_space(6.0);
+    let running = session.fem.waits();
+    let (text, hint) = match running {
+        true => ("action.cancel", "action.cancel_hint"),
+        false => ("action.run", "action.run_hint"),
+    };
     ui.vertical_centered(|ui| {
-        let text = RichText::new(tr("action.run")).strong();
+        let label = RichText::new(tr(text)).strong();
         let pressed = ui
-            .add_sized(ACTION_SIZE, Button::new(text))
-            .on_hover_text(tr("action.run_hint"));
-        if pressed.clicked() {
+            .add_sized(ACTION_SIZE, Button::new(label))
+            .on_hover_text(tr(hint));
+        if !pressed.clicked() {
+            return;
+        }
+        if running {
+            session.fem.cancel();
+            let text = tr("action.cancelled").to_string();
+            session.notice = Some(Notice {
+                text,
+                failed: false,
+            });
+        } else {
             session.confirm();
         }
     });

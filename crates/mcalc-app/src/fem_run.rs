@@ -199,6 +199,12 @@ impl FemRun {
         true
     }
 
+    /// Stops the running calculation; its joint stays without a result.
+    pub fn cancel(&mut self) {
+        self.wanted = None;
+        self.halt();
+    }
+
     /// Drops what does not belong to `joint`.
     pub fn sync(&mut self, joint: &Joint) {
         let enabled = self.enabled;

@@ -11,7 +11,8 @@
 title = "MCalc – Mehrschraubenverbindungen"
 confirmed = "Verbindung geprüft"
 unconfirmed = "Eingaben geändert, noch nicht geprüft"
-clear = "Alles leeren"
+clear = "Alles löschen"
+clear_hint = "Setzt alle Eingaben auf ein leeres Projekt zurück; Rückgängig holt sie wieder."
 undo = "Rückgängig"
 redo = "Wiederholen"
 undo_hint = "Letzte Änderung der Eingaben zurücknehmen (Strg+Z)"
@@ -19,12 +20,16 @@ redo_hint = "Zurückgenommene Änderung wiederholen (Strg+Y oder Strg+Umschalt+Z
 
 [menu]
 file = "Datei"
+edit = "Bearbeiten"
 settings = "Einstellungen"
 about = "Über MCalc"
 
 [action]
 run = "Verbindung prüfen und berechnen"
 run_hint = "Prüft die Eingaben und startet alle gewählten Berechnungen, die FE-Rechnung eingeschlossen, wenn sie eingeschaltet ist."
+cancel = "Berechnung abbrechen"
+cancel_hint = "Beendet die laufende FE-Rechnung; die Eingaben bleiben, wie sie sind."
+cancelled = "Berechnung abgebrochen."
 
 [status]
 unsaved = "Projekt noch nicht gespeichert"
