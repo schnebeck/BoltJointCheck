@@ -332,7 +332,7 @@ schaltet die Grafikkarte und die FP32-Zerlegung auf dem Prozessor (siehe
 Abschnitt FE-Kern); **Über MCalc** nennt Version, Prozessorkerne und
 die gefundene Grafikkarte.
 
-Das Menü **Beispiele** lädt die Projektdateien des Ordners `samples/`, die in
+Das Untermenü **Datei → Beispiele** lädt die Projektdateien des Ordners `samples/`, die in
 das Programm eingebaut sind: ein Schraubenfeld mit vier Schrauben, eine
 Schraubenreihe für den gebetteten Biegebalken, die Beispiele B1
 (Zentralschraube am Hydraulikkolben) und B2 (Scheibenkupplung) aus VDI 2230

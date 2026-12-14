@@ -103,7 +103,6 @@ fn command_bar(ui: &mut Ui, session: &mut Session) {
         history_keys(ui, session);
         dialogs::file_menu(ui, session);
         edit_menu(ui, session);
-        files::samples(ui, session);
         ui.separator();
         dialogs::program_buttons(ui);
     });

@@ -148,8 +148,8 @@ fn write_report(session: &mut Session) {
     note(session, text);
 }
 
-/// Menu of the samples that are part of the program.
-pub fn samples(ui: &mut Ui, session: &mut Session) {
+/// Submenu of the built-in sample projects.
+fn samples(ui: &mut Ui, session: &mut Session) {
     ui.menu_button(tr("file.samples"), |ui| {
         for sample in samples::ALL {
             if !ui.button(tr(sample.key)).clicked() {
@@ -172,6 +172,7 @@ pub fn entries(ui: &mut Ui, session: &mut Session) {
         ui.close();
         open(session);
     }
+    samples(ui, session);
     if ui.button(tr("file.save")).clicked() {
         ui.close();
         match session.file.clone() {
