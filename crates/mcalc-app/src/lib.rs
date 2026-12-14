@@ -7,6 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+pub mod acceleration;
 pub mod app;
 pub mod bolt_loads;
 pub mod examples;

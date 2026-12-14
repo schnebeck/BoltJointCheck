@@ -1,0 +1,98 @@
+// MCalc - crates/mcalc-app/src/ui/status.rs
+// Status line below the view and the results, and the button that calculates.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Opus 5.5
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use eframe::egui::{Button, RichText, Ui, Vec2};
+use mcalc_core::validate::Severity;
+
+use crate::fem_progress::step_line;
+use crate::fem_run::State;
+use crate::i18n::{fill, tr};
+use crate::session::Session;
+use crate::ui::{dialogs, files};
+
+/// Height that the button below the view takes, in points.
+pub const ACTION_HEIGHT: f32 = 44.0;
+const ACTION_SIZE: Vec2 = Vec2::new(320.0, 32.0);
+
+/// Button below the view that checks the input and runs the calculations.
+pub fn action(ui: &mut Ui, session: &mut Session) {
+    ui.add_space(6.0);
+    ui.vertical_centered(|ui| {
+        let text = RichText::new(tr("action.run")).strong();
+        let pressed = ui
+            .add_sized(ACTION_SIZE, Button::new(text))
+            .on_hover_text(tr("action.run_hint"));
+        if pressed.clicked() {
+            session.confirm();
+        }
+    });
+}
+
+/// State of the input and of the calculations in words.
+fn state(session: &Session) -> String {
+    match session.fem.state() {
+        State::Running { seconds, progress } => {
+            let mut text = fill("status.running", &[&format!("{seconds:.0}")]);
+            if let Some(progress) = progress {
+                text = format!("{text}: {}", step_line(&progress));
+            }
+            text
+        }
+        State::Done(Err(_)) if session.is_confirmed() => tr("status.fem_failed").to_string(),
+        _ if session.is_confirmed() => tr("app.confirmed").to_string(),
+        _ => tr("app.unconfirmed").to_string(),
+    }
+}
+
+/// Number of errors and warnings of the last check.
+fn findings(session: &Session) -> String {
+    let Some(checked) = session.checked() else {
+        return tr("status.not_checked").to_string();
+    };
+    let errors = checked
+        .issues
+        .iter()
+        .filter(|issue| issue.kind.severity() == Severity::Error)
+        .count();
+    let warnings = checked.issues.len() - errors;
+    if checked.issues.is_empty() {
+        return tr("status.no_issues").to_string();
+    }
+    fill(
+        "status.issues",
+        &[&errors.to_string(), &warnings.to_string()],
+    )
+}
+
+/// The line: project file, state, findings, card and the last message.
+pub fn line(ui: &mut Ui, session: &Session) {
+    ui.horizontal_wrapped(|ui| {
+        let file = session.file.as_ref();
+        let file = file.map_or_else(
+            || tr("status.unsaved").to_string(),
+            |path| path.display().to_string(),
+        );
+        ui.label(file);
+        ui.separator();
+        let busy = matches!(session.fem.state(), State::Running { .. });
+        if busy {
+            ui.spinner();
+        }
+        ui.label(state(session));
+        ui.separator();
+        ui.label(findings(session));
+        ui.separator();
+        ui.weak(match session.acceleration.card {
+            true => dialogs::card_text(),
+            false => tr("status.processor").to_string(),
+        });
+        ui.separator();
+        files::notice(ui, session);
+    });
+}

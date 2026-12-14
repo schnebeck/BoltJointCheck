@@ -38,6 +38,10 @@ pub struct Preferences {
     /// heads and the settings of solid bolts. Faces and preload belong to
     /// the project and are not taken over.
     pub solver: Option<FemSetup>,
+    /// A graphics card may help the FE solver; none means yes.
+    pub card: Option<bool>,
+    /// The refined solves spread their products; none means yes.
+    pub parallel_products: Option<bool>,
 }
 
 impl Preferences {
@@ -48,6 +52,8 @@ impl Preferences {
             loads: session.shown.loads,
             bolt_loads: session.shown.bolt_loads,
             solver: Some(session.joint.fem),
+            card: Some(session.acceleration.card),
+            parallel_products: Some(session.acceleration.parallel),
         }
     }
 
@@ -60,6 +66,8 @@ impl Preferences {
         }
         session.shown.loads = self.loads;
         session.shown.bolt_loads = self.bolt_loads;
+        session.acceleration.card = self.card.unwrap_or(true);
+        session.acceleration.parallel = self.parallel_products.unwrap_or(true);
         if let (true, Some(kept)) = (solver, self.solver) {
             let fem = &mut session.joint.fem;
             fem.mesh = kept.mesh;

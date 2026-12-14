@@ -166,23 +166,29 @@ pub fn samples(ui: &mut Ui, session: &mut Session) {
     });
 }
 
-pub fn buttons(ui: &mut Ui, session: &mut Session) {
+/// Entries of the file menu; each closes the menu.
+pub fn entries(ui: &mut Ui, session: &mut Session) {
     if ui.button(tr("file.open")).clicked() {
+        ui.close();
         open(session);
     }
     if ui.button(tr("file.save")).clicked() {
+        ui.close();
         match session.file.clone() {
             Some(path) => save_to(session, &path),
             None => save_as(session),
         }
     }
     if ui.button(tr("file.save_as")).clicked() {
+        ui.close();
         save_as(session);
     }
+    ui.separator();
     let report = ui
         .add_enabled(session.is_confirmed(), Button::new(tr("file.report")))
         .on_disabled_hover_text(tr("file.report_blocked"));
     if report.clicked() {
+        ui.close();
         write_report(session);
     }
 }

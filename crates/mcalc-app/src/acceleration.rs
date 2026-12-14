@@ -1,0 +1,42 @@
+// MCalc - crates/mcalc-app/src/acceleration.rs
+// Switches of the solver acceleration that the settings offer.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Opus 5.5
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use mcalc_fem::accel;
+
+/// What the FE solver may use besides the processor's own factorisation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Acceleration {
+    /// A graphics card helps with the factorisation of large systems.
+    pub card: bool,
+    /// The refined solves spread their matrix-vector products.
+    pub parallel: bool,
+}
+
+impl Default for Acceleration {
+    fn default() -> Acceleration {
+        Acceleration {
+            card: true,
+            parallel: true,
+        }
+    }
+}
+
+impl Acceleration {
+    /// Hands the switches to the solver.
+    pub fn apply(self) {
+        accel::set_card(self.card);
+        accel::set_parallel_products(self.parallel);
+    }
+
+    /// Searches for a card in the background, so the window never waits
+    /// for the libraries of a graphics card.
+    pub fn search() {
+        std::thread::spawn(accel::found);
+    }
+}

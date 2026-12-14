@@ -10,14 +10,14 @@
 use std::path::Path;
 use std::time::Duration;
 
-use eframe::egui::{self, Button, Color32, Key, KeyboardShortcut, Modifiers, RichText, Ui};
+use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui, Vec2};
 use mcalc_core::model::Joint;
 
 use crate::bolt_loads;
 use crate::i18n::tr;
 use crate::preferences::Preferences;
 use crate::session::Session;
-use crate::ui::{file_drop, files, inputs, results, views};
+use crate::ui::{dialogs, file_drop, files, inputs, results, status, views};
 
 const INPUT_WIDTH: f32 = 860.0;
 /// Interval at which the window looks for the answer of a running calculation.
@@ -25,7 +25,6 @@ const POLL_INTERVAL: Duration = Duration::from_millis(250);
 const RESULT_HEIGHT: f32 = 430.0;
 /// Space below the last line of the input and result panels, in points.
 const PANEL_BOTTOM_MARGIN: i8 = 12;
-const CONFIRMED_COLOR: Color32 = Color32::from_rgb(60, 160, 90);
 const UNDO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Z);
 const REDO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Y);
 const REDO_SHIFTED: KeyboardShortcut =
@@ -72,6 +71,8 @@ impl McalcApp {
         if let Some(path) = file {
             files::open_path(&mut session, path);
         }
+        session.acceleration.apply();
+        crate::acceleration::Acceleration::search();
         Self { session }
     }
 }
@@ -79,6 +80,7 @@ impl McalcApp {
 fn command_bar(ui: &mut Ui, session: &mut Session) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
+        dialogs::file_menu(ui, session);
         files::samples(ui, session);
         if ui.button(tr("app.clear")).clicked() {
             session.joint = Joint::default();
@@ -86,20 +88,7 @@ fn command_bar(ui: &mut Ui, session: &mut Session) {
         ui.separator();
         history(ui, session);
         ui.separator();
-        files::buttons(ui, session);
-        ui.separator();
-        if ui
-            .button(RichText::new(tr("app.confirm")).strong())
-            .clicked()
-        {
-            session.confirm();
-        }
-        if session.is_confirmed() {
-            ui.colored_label(CONFIRMED_COLOR, tr("app.confirmed"));
-        } else {
-            ui.colored_label(ui.visuals().warn_fg_color, tr("app.unconfirmed"));
-        }
-        files::notice(ui, session);
+        dialogs::program_buttons(ui);
     });
     ui.add_space(4.0);
 }
@@ -142,6 +131,7 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
     if session.fem.waits() {
         ui.ctx().request_repaint_after(POLL_INTERVAL);
     }
+    egui::Panel::bottom("status").show(ui, |ui| status::line(ui, session));
     egui::Panel::bottom("results")
         .resizable(true)
         .default_size(RESULT_HEIGHT)
@@ -154,14 +144,22 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
             bolt_loads,
             held: session.fem.enabled,
         };
-        views::show(
-            ui,
-            &model,
-            &mut session.camera,
-            &mut session.navigation,
-            &mut session.shown,
-        )
+        let room = Vec2::new(
+            ui.available_width(),
+            ui.available_height() - status::ACTION_HEIGHT,
+        );
+        ui.allocate_ui(room, |ui| {
+            views::show(
+                ui,
+                &model,
+                &mut session.camera,
+                &mut session.navigation,
+                &mut session.shown,
+            )
+        });
+        status::action(ui, session);
     });
+    dialogs::show(ui, session);
     session.settle(editing(ui));
 }
 

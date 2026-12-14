@@ -17,6 +17,7 @@ use mcalc_core::project::{Project, ProjectError};
 use mcalc_core::table::ResultTable;
 use mcalc_core::validate::{blocks_fem, has_errors, validate, Issue};
 
+use crate::acceleration::Acceleration;
 use crate::fem_run::FemRun;
 use crate::history::History;
 use crate::samples::{self, Sample};
@@ -71,6 +72,8 @@ pub struct Session {
     /// Project file that holds the input, once it is saved or opened.
     pub file: Option<PathBuf>,
     pub notice: Option<Notice>,
+    /// What the FE solver may use besides the processor.
+    pub acceleration: Acceleration,
     history: History,
     checked: Option<Checked>,
 }
@@ -101,6 +104,7 @@ impl Default for Session {
             shown: Shown::default(),
             file: None,
             notice: None,
+            acceleration: Acceleration::default(),
             checked: None,
         }
     }

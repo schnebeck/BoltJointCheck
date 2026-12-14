@@ -83,7 +83,7 @@ pub mod weld_spot;
 
 pub use analysis::{analyse, Friction, Options};
 pub use fem_bolts::BoltMode;
-pub use fem_contact::{beam, element, friction};
+pub use fem_contact::{accel, beam, element, friction};
 pub use fem_contact::{solve, Coupling, Dof, Limits, Model, Solution};
 pub use finding::Finding;
 pub use joint_model::joint_model;
