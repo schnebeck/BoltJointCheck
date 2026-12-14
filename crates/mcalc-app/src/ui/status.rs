@@ -9,12 +9,13 @@
 
 use eframe::egui::{Button, RichText, Ui, Vec2};
 use mcalc_core::validate::Severity;
+use mcalc_fem::accel;
 
 use crate::fem_progress::step_line;
 use crate::fem_run::State;
 use crate::i18n::{fill, tr};
 use crate::session::Session;
-use crate::ui::{dialogs, files};
+use crate::ui::files;
 
 /// Height that the button below the view takes, in points.
 pub const ACTION_HEIGHT: f32 = 44.0;
@@ -50,11 +51,9 @@ fn state(session: &Session) -> String {
     }
 }
 
-/// Number of errors and warnings of the last check.
-fn findings(session: &Session) -> String {
-    let Some(checked) = session.checked() else {
-        return tr("status.not_checked").to_string();
-    };
+/// Number of errors and warnings of the last check, once there is one.
+fn findings(session: &Session) -> Option<String> {
+    let checked = session.checked()?;
     let errors = checked
         .issues
         .iter()
@@ -62,17 +61,24 @@ fn findings(session: &Session) -> String {
         .count();
     let warnings = checked.issues.len() - errors;
     if checked.issues.is_empty() {
-        return tr("status.no_issues").to_string();
+        return Some(tr("status.no_issues").to_string());
     }
-    fill(
-        "status.issues",
-        &[&errors.to_string(), &warnings.to_string()],
-    )
+    let counts = [errors.to_string(), warnings.to_string()];
+    Some(fill("status.issues", &[&counts[0], &counts[1]]))
+}
+
+/// The card that helps the solver, short.
+fn card(session: &Session) -> String {
+    match accel::known() {
+        None => tr("status.searching").to_string(),
+        Some(Some(name)) if session.acceleration.card => fill("status.card", &[&name]),
+        _ => tr("status.processor").to_string(),
+    }
 }
 
 /// The line: project file, state, findings, card and the last message.
 pub fn line(ui: &mut Ui, session: &Session) {
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         let file = session.file.as_ref();
         let file = file.map_or_else(
             || tr("status.unsaved").to_string(),
@@ -85,14 +91,15 @@ pub fn line(ui: &mut Ui, session: &Session) {
             ui.spinner();
         }
         ui.label(state(session));
+        if let Some(findings) = findings(session) {
+            ui.separator();
+            ui.label(findings);
+        }
         ui.separator();
-        ui.label(findings(session));
-        ui.separator();
-        ui.weak(match session.acceleration.card {
-            true => dialogs::card_text(),
-            false => tr("status.processor").to_string(),
-        });
-        ui.separator();
+        ui.weak(card(session));
+        if session.notice.is_some() {
+            ui.separator();
+        }
         files::notice(ui, session);
     });
 }

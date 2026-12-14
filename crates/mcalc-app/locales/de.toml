@@ -9,8 +9,8 @@
 
 [app]
 title = "MCalc – Mehrschraubenverbindungen"
-confirmed = "Geometrie bestätigt"
-unconfirmed = "Geometrie nicht bestätigt"
+confirmed = "Verbindung geprüft"
+unconfirmed = "Eingaben geändert, noch nicht geprüft"
 clear = "Alles leeren"
 undo = "Rückgängig"
 redo = "Wiederholen"
@@ -30,10 +30,10 @@ run_hint = "Prüft die Eingaben und startet alle gewählten Berechnungen, die FE
 unsaved = "Projekt noch nicht gespeichert"
 running = "Rechnet seit {0} s"
 fem_failed = "FE-Rechnung ohne Ergebnis"
-not_checked = "Noch nicht geprüft"
 no_issues = "Keine Modellfehler"
 issues = "{0} Modellfehler, {1} Hinweise"
 processor = "Rechnet auf dem Prozessor"
+card = "GPU: {0}"
 searching = "Grafikkarte wird gesucht …"
 
 [settings]
@@ -60,7 +60,7 @@ open = "Öffnen …"
 save = "Speichern"
 save_as = "Speichern unter …"
 report = "Als PDF-Protokoll exportieren …"
-report_blocked = "Das Protokoll setzt eine bestätigte Geometrie voraus."
+report_blocked = "Das Protokoll setzt eine geprüfte Verbindung voraus."
 filter_project = "MCalc-Projekt"
 filter_report = "PDF-Dokument"
 default_name = "Verbindung"
@@ -421,7 +421,7 @@ show_loads = "Lasten"
 show_loads_hint = "Kräfte als Pfeile am Angriffspunkt, Momente als Bögen um ihre Achse im Drehsinn des Moments: M_B um eine Achse in der Trennfuge, M_T um die Schraubenrichtung y. Bei der FE-Rechnung zeigen kurze Pfeile auf die gehaltene Fläche."
 show_bolt_loads = "Schraubenkräfte"
 show_bolt_loads_hint = "Axiale Last jeder Schraube als Pfeil am Kopf: Zug zeigt vom Kopf weg, Druck auf den Kopf. Die Farbe ordnet den Wert zwischen kleinster und größter Last ein."
-show_bolt_loads_later = "Die Schraubenkräfte erscheinen, sobald die Geometrie bestätigt und die Lastverteilung berechnet ist."
+show_bolt_loads_later = "Die Schraubenkräfte erscheinen, sobald die Verbindung geprüft und die Lastverteilung berechnet ist."
 force = "{0}: F = {1} N"
 bending = "M_B = {0} Nm"
 torsion = "M_T = {0} Nm"
@@ -538,7 +538,7 @@ mixed_fasteners = "Die Schraubenreihe enthält mehr als einen Schraubentyp. Das 
 
 [result]
 title = "Ergebnisse"
-pending = "Die Berechnungen laufen, sobald die Geometrie bestätigt ist."
+pending = "Die Berechnungen laufen, sobald „Verbindung prüfen und berechnen“ gedrückt ist."
 blocked = "Die Geometrie hat Fehler. Die Berechnungen laufen erst, wenn sie behoben sind."
 
 [calc]
@@ -774,7 +774,7 @@ fem_residual_clamp = "F_KR"
 fem_highest = "Nachweis"
 
 [fem]
-hint = "Die FE-Rechnung läuft im Hintergrund, sobald sie unter Berechnungen eingeschaltet und die Geometrie bestätigt ist. Die gehaltene Fläche ist unverschieblich oder, ohne Unterbinden der Querschnittsänderung, nur entlang ihrer Oberfläche gehalten; die Lasten greifen über eine starre Kopplung an der Fläche der Lasteinleitung an."
+hint = "Die FE-Rechnung läuft im Hintergrund, sobald sie unter Berechnungen eingeschaltet und die Verbindung geprüft ist. Die gehaltene Fläche ist unverschieblich oder, ohne Unterbinden der Querschnittsänderung, nur entlang ihrer Oberfläche gehalten; die Lasten greifen über eine starre Kopplung an der Fläche der Lasteinleitung an."
 support_body = "Gehaltener Körper"
 support_face = "Gehaltene Fläche"
 cross_section = "Querschnittsänderung der gehaltenen Fläche"
