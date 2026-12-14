@@ -16,6 +16,8 @@ pub struct Acceleration {
     pub card: bool,
     /// The refined solves spread their matrix-vector products.
     pub parallel: bool,
+    /// The processor computes large supernodes in single precision.
+    pub single: bool,
 }
 
 impl Default for Acceleration {
@@ -23,6 +25,7 @@ impl Default for Acceleration {
         Acceleration {
             card: true,
             parallel: true,
+            single: false,
         }
     }
 }
@@ -32,6 +35,7 @@ impl Acceleration {
     pub fn apply(self) {
         accel::set_card(self.card);
         accel::set_parallel_products(self.parallel);
+        accel::set_processor_single(self.single);
     }
 
     /// Searches for a card in the background, so the window never waits

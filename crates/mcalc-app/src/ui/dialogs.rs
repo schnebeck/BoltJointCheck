@@ -7,19 +7,22 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use eframe::egui::{self, Id, Ui};
+use eframe::egui::{self, Checkbox, Frame, Id, Pos2, Stroke, Ui, Vec2};
 use mcalc_fem::accel;
 
 use crate::i18n::{fill, tr};
 use crate::session::Session;
 use crate::ui::files;
 
-/// Which of the windows are open.
+/// Where the open windows hang: below the button that opened them.
 #[derive(Debug, Clone, Copy, Default)]
 struct Open {
-    settings: bool,
-    about: bool,
+    settings: Option<Pos2>,
+    about: Option<Pos2>,
 }
+
+/// Gap between a button and the window below it, in points.
+const GAP: f32 = 4.0;
 
 fn slot() -> Id {
     Id::unique("program_dialogs")
@@ -30,15 +33,20 @@ pub fn file_menu(ui: &mut Ui, session: &mut Session) {
     ui.menu_button(tr("menu.file"), |ui| files::entries(ui, session));
 }
 
+/// A click opens the window below the button, a second click closes it.
+fn toggle(ui: &mut Ui, text: &'static str, place: &mut Option<Pos2>) {
+    let button = ui.button(tr(text));
+    if button.clicked() {
+        let below = button.rect.left_bottom() + Vec2::new(0.0, GAP);
+        *place = if place.is_some() { None } else { Some(below) };
+    }
+}
+
 /// Buttons that open the settings and the window about the program.
 pub fn program_buttons(ui: &mut Ui) {
     let mut open: Open = ui.data(|data| data.get_temp(slot()).unwrap_or_default());
-    if ui.button(tr("menu.settings")).clicked() {
-        open.settings = true;
-    }
-    if ui.button(tr("menu.about")).clicked() {
-        open.about = true;
-    }
+    toggle(ui, "menu.settings", &mut open.settings);
+    toggle(ui, "menu.about", &mut open.about);
     ui.data_mut(|data| data.insert_temp(slot(), open));
 }
 
@@ -53,11 +61,15 @@ pub fn card_text() -> String {
 
 fn settings(ui: &mut Ui, session: &mut Session) {
     let before = session.acceleration;
-    let wide = ui.available_width().min(460.0);
-    ui.set_max_width(wide);
-    ui.checkbox(&mut session.acceleration.card, tr("settings.card"));
+    ui.set_max_width(WIDTH);
+    let found = matches!(accel::known(), Some(Some(_)));
+    let card = Checkbox::new(&mut session.acceleration.card, tr("settings.card"));
+    ui.add_enabled(found, card);
     ui.weak(tr("settings.card_hint"));
     ui.label(card_text());
+    ui.add_space(8.0);
+    ui.checkbox(&mut session.acceleration.single, tr("settings.single"));
+    ui.weak(tr("settings.single_hint"));
     ui.add_space(8.0);
     ui.checkbox(&mut session.acceleration.parallel, tr("settings.parallel"));
     ui.weak(tr("settings.parallel_hint"));
@@ -67,31 +79,61 @@ fn settings(ui: &mut Ui, session: &mut Session) {
 }
 
 fn about(ui: &mut Ui) {
+    ui.set_max_width(WIDTH);
     ui.heading(tr("app.title"));
     ui.label(fill("about.version", &[env!("CARGO_PKG_VERSION")]));
     ui.label(tr("about.purpose"));
     ui.separator();
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    ui.label(fill("about.threads", &[&threads.to_string()]));
+    let cores = num_cpus::get_physical();
+    ui.label(fill("about.cores", &[&cores.to_string()]));
     ui.label(card_text());
     ui.separator();
     ui.label(tr("about.license"));
     ui.label(tr("about.source"));
 }
 
+/// Widest text of the windows, in points.
+const WIDTH: f32 = 440.0;
+
+/// Frame that sets a window off from the main window: a line in the
+/// colour of selections and a deeper shadow.
+fn frame(ui: &Ui) -> Frame {
+    let visuals = ui.visuals();
+    let mut frame = Frame::window(ui.style()).stroke(Stroke::new(1.5, visuals.selection.bg_fill));
+    frame.shadow.spread = 6;
+    frame.shadow.blur = 24;
+    frame
+}
+
+fn window(title: &'static str, place: &mut Option<Pos2>, ui: &Ui) -> Option<egui::Window<'static>> {
+    let at = (*place)?;
+    let window = egui::Window::new(tr(title))
+        .fixed_pos(at)
+        .resizable(false)
+        .collapsible(false)
+        .frame(frame(ui));
+    Some(window)
+}
+
 /// Draws the open windows.
 pub fn show(ui: &mut Ui, session: &mut Session) {
     let mut open: Open = ui.data(|data| data.get_temp(slot()).unwrap_or_default());
     let context = ui.ctx().clone();
-    egui::Window::new(tr("settings.title"))
-        .open(&mut open.settings)
-        .resizable(false)
-        .collapsible(false)
-        .show(&context, |ui| settings(ui, session));
-    egui::Window::new(tr("about.title"))
-        .open(&mut open.about)
-        .resizable(false)
-        .collapsible(false)
-        .show(&context, about);
+    if let Some(window) = window("settings.title", &mut open.settings, ui) {
+        let mut shown = true;
+        window
+            .open(&mut shown)
+            .show(&context, |ui| settings(ui, session));
+        if !shown {
+            open.settings = None;
+        }
+    }
+    if let Some(window) = window("about.title", &mut open.about, ui) {
+        let mut shown = true;
+        window.open(&mut shown).show(&context, about);
+        if !shown {
+            open.about = None;
+        }
+    }
     ui.data_mut(|data| data.insert_temp(slot(), open));
 }

@@ -19,8 +19,8 @@ redo_hint = "Zurückgenommene Änderung wiederholen (Strg+Y oder Strg+Umschalt+Z
 
 [menu]
 file = "Datei"
-settings = "Einstellungen …"
-about = "Über MCalc …"
+settings = "Einstellungen"
+about = "Über MCalc"
 
 [action]
 run = "Verbindung prüfen und berechnen"
@@ -43,13 +43,15 @@ card_hint = "Große FE-Modelle, etwa ab einer Million Unbekannten, zerlegt eine 
 card_found = "Gefundene Grafikkarte: {0}"
 card_none = "Keine nutzbare Grafikkarte gefunden; es rechnet der Prozessor."
 parallel = "Parallele Matrix-Vektor-Produkte"
-parallel_hint = "Verteilt die Nachrechnung, die nach einer Zerlegung auf der Grafikkarte die volle Genauigkeit herstellt, auf alle Prozessorkerne."
+parallel_hint = "Verteilt die Nachrechnung, die nach einer Zerlegung in einfacher Genauigkeit (Grafikkarte oder FP32 auf dem Prozessor) die volle Genauigkeit herstellt, auf alle Prozessorkerne."
+single = "FP32-Zerlegung auf dem Prozessor"
+single_hint = "Rechnet die großen Blöcke der Zerlegung großer FE-Modelle auf dem Prozessor in einfacher Genauigkeit, die etwa doppelt so schnell ist. Eine Nachrechnung in doppelter Genauigkeit stellt das genaue Ergebnis wieder her; sie kostet einen Teil des Gewinns. Kleinere Modelle rechnen unverändert."
 
 [about]
 title = "Über MCalc"
 version = "Version {0}"
 purpose = "Berechnung von Mehrschraubenverbindungen nach VDI 2230 mit eigenem FE-Kern"
-threads = "Prozessor: {0} Threads verfügbar"
+cores = "Prozessor: {0} Kerne"
 license = "Lizenz: GNU General Public License 3.0 oder neuer"
 source = "Quelltext: github.com/schnebeck/MCalc"
 

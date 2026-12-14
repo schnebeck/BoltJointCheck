@@ -26,6 +26,7 @@ eframe = { version = "0.38", features = ["persistence"] }
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 dirs = "6"
+num_cpus = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 epaint_default_fonts = "0.38"
 printpdf = { version = "0.7", default-features = false }
