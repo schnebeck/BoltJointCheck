@@ -45,7 +45,7 @@ card_none = "Keine nutzbare Grafikkarte gefunden; es rechnet der Prozessor."
 parallel = "Parallele Matrix-Vektor-Produkte"
 parallel_hint = "Verteilt die Nachrechnung, die nach einer Zerlegung in einfacher Genauigkeit (Grafikkarte oder FP32 auf dem Prozessor) die volle Genauigkeit herstellt, auf alle Prozessorkerne."
 single = "FP32-Zerlegung auf dem Prozessor"
-single_hint = "Rechnet die großen Blöcke der Zerlegung großer FE-Modelle auf dem Prozessor in einfacher Genauigkeit, die etwa doppelt so schnell ist. Eine Nachrechnung in doppelter Genauigkeit stellt das genaue Ergebnis wieder her; sie kostet einen Teil des Gewinns. Kleinere Modelle rechnen unverändert."
+single_hint = "Rechnet die großen Blöcke der Zerlegung großer FE-Modelle auf dem Prozessor in einfacher Genauigkeit; die Zerlegung wird dadurch etwa ein Viertel schneller. Eine Nachrechnung in doppelter Genauigkeit stellt das genaue Ergebnis wieder her; sie kostet den größten Teil des Gewinns. Kleinere Modelle rechnen unverändert."
 
 [about]
 title = "Über MCalc"
