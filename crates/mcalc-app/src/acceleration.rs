@@ -24,7 +24,7 @@ impl Default for Acceleration {
     fn default() -> Acceleration {
         Acceleration {
             card: true,
-            parallel: true,
+            parallel: false,
             single: false,
         }
     }
