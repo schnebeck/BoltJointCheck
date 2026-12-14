@@ -11,7 +11,7 @@ erscheinen als Tabellen.
 
 Links stehen die Eingaben: Körper, Werkstoffe, Schrauben und Lasten, jede
 Tabelle mit einer kurzen Erklärung darüber. Rechts zeichnet das Programm die
-Verbindung mit. Nach „Geometrie bestätigen“ färbt es die Schrauben nach ihrer
+Verbindung mit. Nach „Verbindung prüfen und berechnen“ unter der Grafik färbt es die Schrauben nach ihrer
 axialen Betriebskraft F_A und listet darunter die Ergebnisse. Das Bild zeigt das Beispiel
 `flange-circle.mcalc`: Das Biegemoment zieht die Schrauben auf der einen
 Seite und entlastet die gegenüberliegenden.
@@ -279,8 +279,10 @@ und Querkräfte jeder Schraube und die höchstbelasteten Schrauben.
    Klemmkraft), ein vorgegebener Faktor n oder der Faktor nach VDI 2230
    Blatt 1, Tabelle 2, aus Verbindungstyp SV 1 bis SV 6, a_k und l_A mit
    linearer Interpolation.
-8. **Geometrie bestätigen**: Ohne Fehler laufen die gewählten Berechnungen.
-   Jede Änderung der Eingabe hebt die Bestätigung auf.
+8. **Verbindung prüfen und berechnen**: Der Knopf unter der 3D-Ansicht prüft
+   die Eingaben; ohne Fehler laufen die gewählten Berechnungen. Solange die
+   FE-Rechnung läuft, heißt er „Berechnung abbrechen“ und beendet sie. Jede
+   Änderung der Eingabe hebt die Prüfung auf.
 
 Die Eingaben werden laufend geprüft; die Befunde stehen unter der Tabelle,
 die sie betreffen, und nennen Element, Maße und Abhilfe. Geprüft werden unter
@@ -313,13 +315,22 @@ durch null, lässt den Wert unverändert, bleibt in der Fehlerfarbe stehen und
 nennt den Grund im Tooltip. Felder für Anzahlen nehmen nur Ausdrücke mit
 ganzzahligem Ergebnis.
 
-**Rückgängig** und **Wiederholen** (Strg+Z, Strg+Y oder Strg+Umschalt+Z)
+**Rückgängig** und **Wiederholen** im Menü **Bearbeiten** (Strg+Z, Strg+Y oder Strg+Umschalt+Z)
 gelten für alle Eingaben: Werte, Auswahlfelder, hinzugefügte und gelöschte
 Zeilen und geladene Beispiele. Das Tippen in einem Feld bildet einen
 Schritt; es bleiben 200 Schritte. Solange ein Textfeld die
 Tastatur hat, wirken die Tasten auf dessen Text. Das Öffnen einer Datei beginnt
 die Schrittfolge von vorn, damit kein Schritt die Eingabe einer anderen Datei
-unter den Namen der geöffneten legt.
+unter den Namen der geöffneten legt. „Alles löschen“ im selben Menü setzt die
+Eingaben auf ein leeres Projekt zurück; auch das nimmt Rückgängig zurück.
+
+Das Menü **Datei** öffnet und speichert Projekte und exportiert das
+PDF-Protokoll. Die Statuszeile am unteren Fensterrand zeigt die Projektdatei,
+ob die Verbindung geprüft ist oder wie weit die FE-Rechnung ist, die Zahl der
+Modellfehler und Hinweise und ob eine Grafikkarte mitrechnet. **Einstellungen**
+schaltet die Grafikkarte und die FP32-Zerlegung auf dem Prozessor (siehe
+Abschnitt FE-Kern); **Über MCalc** nennt Version, Prozessorkerne und
+die gefundene Grafikkarte.
 
 Das Menü **Beispiele** lädt die Projektdateien des Ordners `samples/`, die in
 das Programm eingebaut sind: ein Schraubenfeld mit vier Schrauben, eine
@@ -440,7 +451,7 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   und Mutter, `head_height` in mm und `divisions` für die Elemente am
   Umfang. Ohne den Abschnitt gelten die Vorgaben; gespeichert wird nur,
   was von ihnen abweicht.
-- **PDF-Protokoll**: Nach der Bestätigung der Geometrie schreibt das Programm
+- **PDF-Protokoll**: Nach der Prüfung der Verbindung schreibt das Programm
   ein Protokoll im Format A4 mit Draufsicht, allen Eingaben, dem Ergebnis der
   Geometrieprüfung und den Ergebnistabellen jeder Berechnung. Die
   Schraubentypen stehen nebeneinander in einer Tabelle mit einer Spalte je
@@ -550,6 +561,24 @@ Rechenaufwand am Flansch mit 8 × M6, Release-Build, 8 Threads:
 | Volumenschraube d_3 | grob | 43 066 | 5 / 10 | 11 s |
 | Kette nach Blatt 1 | fein | 78 830 | 7 / 12 | 62 s |
 | Volumenschraube d_3 | fein | 125 694 | 5 / 10 | 63 s |
+
+Große Modelle ab etwa einer Million Unbekannten verbringen die meiste Zeit in der
+Zerlegung der Steifigkeitsmatrix. Findet MCalc eine AMD-Grafikkarte mit ROCm
+beziehungsweise HIP SDK oder eine NVIDIA-Karte mit CUDA, rechnet sie die großen
+Blöcke in einfacher Genauigkeit; eine Nachrechnung in doppelter Genauigkeit
+stellt das genaue Ergebnis wieder her. Auf Rechnern ohne Karte kann die Option
+„FP32-Zerlegung auf dem Prozessor“ dasselbe auf dem Prozessor tun. Ein Rohrflansch
+mit 1,05 Millionen Unbekannten und 14 Kontaktrunden, Gesamtzeit:
+
+| Threads | Prozessor | FP32 auf dem Prozessor | Grafikkarte Radeon AI PRO R9700 |
+| --- | --- | --- | --- |
+| 2 | 791 s | 500 s | 274 s |
+| 4 | 449 s | 323 s | 235–253 s |
+| 8 | 283 s | 251–265 s | 264–297 s |
+
+Die Schraubenkräfte stimmen in allen Varianten in jeder ausgegebenen Stelle
+überein. Den größten Gewinn haben Rechner mit wenigen Kernen; mit acht schnellen
+Kernen rechnet der Prozessor fast so schnell wie die Karte.
 
 Die Volumenschraube braucht 60 bis 70 % mehr Knoten. Die Kontaktpaare der Trennfuge kommen mit ihr in ebenso vielen oder weniger Runden zur Ruhe; auf dem groben Netz rechnet sie ein Drittel länger, auf dem feinen kaum länger als die Kette.
 
@@ -899,7 +928,7 @@ Fenster. `sh install.sh --remove` nimmt alles wieder heraus.
 | Pfad | Inhalt |
 | --- | --- |
 | `crates/mcalc-core` | Modell der Verbindung, Geometrieprüfung, Berechnungen, Ergebnistabellen; ohne Oberfläche |
-| `crates/mcalc-fem` | FE-Kern: Vernetzer für den Körperstapel mit Netzprüfung, Verbindungsmodell mit Kontakt und Schrauben, Abbruch der Runden bei ruhenden Ergebnissen, Lager und Ergebnisse; von der Oberfläche unabhängig. Den Raum füllt die Bibliothek [tet-mesher](https://github.com/schnebeck/tet-mesher) mit Tetraedern, Zehn-Knoten-Tetraeder, Kontaktrunden und dünnbesetzten Cholesky-Löser liefert die Bibliothek [fem-contact](https://github.com/schnebeck/fem-contact); MCalc nutzt tet-mesher 0.3.0 und fem-contact 0.5.0 |
+| `crates/mcalc-fem` | FE-Kern: Vernetzer für den Körperstapel mit Netzprüfung, Verbindungsmodell mit Kontakt und Schrauben, Abbruch der Runden bei ruhenden Ergebnissen, Lager und Ergebnisse; von der Oberfläche unabhängig. Den Raum füllt die Bibliothek [tet-mesher](https://github.com/schnebeck/tet-mesher) mit Tetraedern, Zehn-Knoten-Tetraeder, Kontaktrunden und dünnbesetzten Cholesky-Löser liefert die Bibliothek [fem-contact](https://github.com/schnebeck/fem-contact); MCalc nutzt tet-mesher 0.3.0 und fem-contact 0.6.0 |
 | `crates/mcalc-app` | Oberfläche mit egui: Eingabetabellen, 3D-Ansicht, Ergebnistabellen, Dateibefehle, PDF-Protokoll |
 | `crates/mcalc-app/locales` | Texte der Oberfläche |
 | `crates/mcalc-setup` | Einrichtungsprogramm für Windows |

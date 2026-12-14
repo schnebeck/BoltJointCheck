@@ -70,9 +70,6 @@ fn settings(ui: &mut Ui, session: &mut Session) {
     ui.add_space(8.0);
     ui.checkbox(&mut session.acceleration.single, tr("settings.single"));
     ui.weak(tr("settings.single_hint"));
-    ui.add_space(8.0);
-    ui.checkbox(&mut session.acceleration.parallel, tr("settings.parallel"));
-    ui.weak(tr("settings.parallel_hint"));
     if session.acceleration != before {
         session.acceleration.apply();
     }

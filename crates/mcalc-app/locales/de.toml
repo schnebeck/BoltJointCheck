@@ -47,8 +47,6 @@ card = "GPU-Beschleunigung"
 card_hint = "Große FE-Modelle, etwa ab einer Million Unbekannten, zerlegt eine AMD- oder NVIDIA-Grafikkarte mit, wenn deren Bibliotheken installiert sind (ROCm oder HIP SDK, CUDA). Die Ergebnisse bleiben gleich, die Karte spart Rechenzeit. Kleinere Modelle rechnet weiter der Prozessor."
 card_found = "Gefundene Grafikkarte: {0}"
 card_none = "Keine nutzbare Grafikkarte gefunden; es rechnet der Prozessor."
-parallel = "Parallele Matrix-Vektor-Produkte"
-parallel_hint = "Verteilt die Nachrechnung, die nach einer Zerlegung in einfacher Genauigkeit (Grafikkarte oder FP32 auf dem Prozessor) die volle Genauigkeit herstellt, auf alle Prozessorkerne."
 single = "FP32-Zerlegung auf dem Prozessor"
 single_hint = "Rechnet die großen Blöcke der Zerlegung großer FE-Modelle auf dem Prozessor in einfacher Genauigkeit; die Zerlegung wird dadurch etwa ein Viertel schneller. Eine Nachrechnung in doppelter Genauigkeit stellt das genaue Ergebnis wieder her; sie kostet den größten Teil des Gewinns. Kleinere Modelle rechnen unverändert."
 

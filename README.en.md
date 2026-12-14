@@ -16,7 +16,8 @@ follows.
 
 The left half of the window holds the input, one table each for the parts,
 materials, bolts and loads, with a short explanation above every table. The
-right half draws the joint as you type. Once you confirm the geometry, the
+right half draws the joint as you type. Once you press “Verbindung prüfen und
+berechnen” (check and calculate) below the view, the
 bolts are coloured by their axial load F_A and the results appear below the
 view. Shown here is the sample `flange-circle.mcalc`, where the bending
 moment pulls on one side of the bolt circle and relieves the other.
@@ -99,6 +100,21 @@ examples and a flange with eight bolts under a bending moment. Open one with
 `mcalc samples/flange-circle.mcalc` or through the file menu. Every input
 field explains itself in the program.
 
+The menus hold the file commands (open, save, export the PDF report) and the
+edit commands (undo, redo, clear everything). A status line along the bottom
+shows the project file, whether the joint is checked or how far the FE run has
+got, the number of model errors and whether a graphics card helps. While the FE
+run works, the button below the view cancels it.
+
+Large FE models, around a million unknowns, spend most of their time in the
+factorisation. MCalc hands its large blocks to an AMD card (ROCm or HIP SDK) or
+an NVIDIA card (CUDA) when it finds one, in single precision, and refines every
+solution back to double precision; the settings can also run those blocks in
+single precision on the processor. A flange with 1.05 million unknowns took
+791 s on two processor threads, 500 s with single precision on the processor
+and 274 s with a Radeon AI PRO R9700; with eight threads the processor alone
+needs 283 s and the card hardly helps. Bolt forces agree in every printed digit.
+
 ## Layout
 
 | Path | Contents |
@@ -118,7 +134,7 @@ their own:
 - [fem-contact](https://github.com/schnebeck/fem-contact): linear elastic
   ten-node tetrahedra with frictional contact and a sparse Cholesky solver.
 
-MCalc uses tet-mesher 0.3.0 and fem-contact 0.5.0.
+MCalc uses tet-mesher 0.3.0 and fem-contact 0.6.0.
 
 ## License
 

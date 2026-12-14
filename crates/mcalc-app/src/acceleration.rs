@@ -14,8 +14,6 @@ use mcalc_fem::accel;
 pub struct Acceleration {
     /// A graphics card helps with the factorisation of large systems.
     pub card: bool,
-    /// The refined solves spread their matrix-vector products.
-    pub parallel: bool,
     /// The processor computes large supernodes in single precision.
     pub single: bool,
 }
@@ -24,7 +22,6 @@ impl Default for Acceleration {
     fn default() -> Acceleration {
         Acceleration {
             card: true,
-            parallel: false,
             single: false,
         }
     }
@@ -34,7 +31,6 @@ impl Acceleration {
     /// Hands the switches to the solver.
     pub fn apply(self) {
         accel::set_card(self.card);
-        accel::set_parallel_products(self.parallel);
         accel::set_processor_single(self.single);
     }
 

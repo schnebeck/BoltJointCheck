@@ -40,8 +40,6 @@ pub struct Preferences {
     pub solver: Option<FemSetup>,
     /// A graphics card may help the FE solver; none means yes.
     pub card: Option<bool>,
-    /// The refined solves spread their products; none means no.
-    pub parallel_products: Option<bool>,
     /// The processor computes large blocks in single precision; none means no.
     pub processor_single: Option<bool>,
 }
@@ -55,7 +53,6 @@ impl Preferences {
             bolt_loads: session.shown.bolt_loads,
             solver: Some(session.joint.fem),
             card: Some(session.acceleration.card),
-            parallel_products: Some(session.acceleration.parallel),
             processor_single: Some(session.acceleration.single),
         }
     }
@@ -70,7 +67,6 @@ impl Preferences {
         session.shown.loads = self.loads;
         session.shown.bolt_loads = self.bolt_loads;
         session.acceleration.card = self.card.unwrap_or(true);
-        session.acceleration.parallel = self.parallel_products.unwrap_or(false);
         session.acceleration.single = self.processor_single.unwrap_or(false);
         if let (true, Some(kept)) = (solver, self.solver) {
             let fem = &mut session.joint.fem;
