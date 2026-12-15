@@ -21,7 +21,7 @@ use mcalc_core::validate::{Issue, Section};
 
 use super::input_fastener::EmbeddingGuide;
 use super::{
-    bolt_line, cells, input_counterbore, input_countersink, input_eccentric, input_fastener,
+    bolt_line, hint, input_counterbore, input_countersink, input_eccentric, input_fastener,
     input_fittings, input_issues, input_outer,
 };
 use crate::i18n::tr;
@@ -79,7 +79,7 @@ fn details(ui: &mut Ui, joint: &mut Joint, index: usize) {
         .collect();
     let eccentric = input_eccentric::View::of(joint, index);
     let fastener = &mut joint.fasteners[index];
-    cells::formula_weak(ui, tr("input.fasteners_hint"));
+    hint::keyed(ui, "input.fasteners_hint");
     input_fastener::show(ui, fastener, &guides);
     input_outer::show(ui, fastener, &outer);
     if fastener.head_kind == HeadKind::Countersunk {
@@ -88,7 +88,7 @@ fn details(ui: &mut Ui, joint: &mut Joint, index: usize) {
         fastener.countersunk = None;
         input_counterbore::show(ui, fastener);
     }
-    cells::formula_weak(ui, tr("input.fittings_hint"));
+    hint::keyed(ui, "input.fittings_hint");
     input_fittings::show(ui, fastener, through, limits);
     input_eccentric::show(ui, fastener, &eccentric);
 }

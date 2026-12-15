@@ -10,7 +10,9 @@ erscheinen als Tabellen.
 ![Kreisflansch mit acht Schrauben unter Biegung: links die Eingabetabellen, rechts die 3D-Ansicht mit den Axialkräften der Schrauben und darunter die Ergebnisse](docs/screenshots/flange-circle.png)
 
 Links stehen die Eingaben: Körper, Werkstoffe, Schrauben und Lasten, jede
-Tabelle mit einer kurzen Erklärung darüber. Rechts zeichnet das Programm die
+Tabelle mit einer kurzen Erklärung darüber. Das kleine (i) davor blendet
+sie aus und wieder ein; ausgeblendet bleibt sie auch nach einem Neustart.
+Rechts zeichnet das Programm die
 Verbindung mit. Nach „Verbindung prüfen und berechnen“ unter der Grafik färbt es die Schrauben nach ihrer
 axialen Betriebskraft F_A und listet darunter die Ergebnisse. Das Bild zeigt das Beispiel
 `flange-circle.mcalc`: Das Biegemoment zieht die Schrauben auf der einen

@@ -13,7 +13,7 @@ use mcalc_core::fem::{BodyFace, BoltModel, CrossSection, Face, HeadCoupling, Mes
 use mcalc_core::model::{Body, Joint};
 
 use super::input_assembly::{hinted_choice, hinted_row};
-use super::{canvas, cells, list_choice};
+use super::{canvas, cells, hint, list_choice};
 use crate::fem_messages::mesh_text;
 use crate::i18n::tr;
 
@@ -150,7 +150,7 @@ fn coupling_row(ui: &mut Ui, coupling: &mut HeadCoupling) {
 }
 
 pub fn show(ui: &mut Ui, joint: &mut Joint) {
-    cells::formula_weak(ui, tr("fem.hint"));
+    hint::keyed(ui, "fem.hint");
     let usual = usual_preload(joint);
     let head = super::input_fem_solid::standard_head(joint);
     let bodies = &joint.bodies;

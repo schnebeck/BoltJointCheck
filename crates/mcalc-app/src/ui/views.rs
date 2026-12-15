@@ -17,7 +17,7 @@ use mcalc_core::model::Joint;
 use super::camera::{Camera, Preset, Projection};
 use super::navigation::{self, Navigation};
 use super::scene::{self, Scene};
-use super::{bolt_marks, canvas, load_marks, solid_paint, support_marks};
+use super::{bolt_marks, canvas, hint, load_marks, solid_paint, support_marks};
 use crate::bolt_loads::BoltLoads;
 use crate::i18n::tr;
 
@@ -82,8 +82,8 @@ fn toolbar(ui: &mut Ui, camera: &mut Camera, navigation: &mut Navigation) {
         for scheme in Navigation::ALL {
             ui.selectable_value(navigation, scheme, tr(scheme.key()));
         }
-        ui.weak(tr(navigation.hint_key()));
     });
+    hint::keyed(ui, navigation.hint_key());
 }
 
 /// Names of the bolts beside their heads.

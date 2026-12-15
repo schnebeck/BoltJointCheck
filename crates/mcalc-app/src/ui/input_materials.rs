@@ -12,7 +12,7 @@ use mcalc_core::data::materials;
 use mcalc_core::material::Material;
 use mcalc_core::model::Body;
 
-use super::{canvas, cells, list_choice};
+use super::{canvas, cells, hint, list_choice};
 use crate::i18n::{fill, tr};
 
 const LIST_HEIGHT: f32 = 320.0;
@@ -117,7 +117,7 @@ fn hinted_head(ui: &mut Ui) {
 }
 
 pub fn show(ui: &mut Ui, bodies: &mut [Body]) {
-    cells::formula_weak(ui, tr("input.material_hint"));
+    hint::keyed(ui, "input.material_hint");
     let all: Vec<(String, Material)> = bodies
         .iter()
         .map(|body| (body.name.clone(), body.material.clone()))

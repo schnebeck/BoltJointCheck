@@ -13,7 +13,7 @@ use mcalc_core::model::{Joint, Layout, LayoutKind, Pattern};
 use mcalc_core::validate::Issue;
 
 use super::pattern_columns::{cell, layout_values, BOLT_COLUMN};
-use super::{bolt_choice, cells, input_fasteners, list_choice, pattern_wizard};
+use super::{bolt_choice, cells, hint, input_fasteners, list_choice, pattern_wizard};
 use crate::i18n::tr;
 use crate::texts::layout_name;
 
@@ -147,7 +147,7 @@ fn heads(ui: &mut Ui) {
 /// The table of the patterns, each with the bolt it defines below it.
 /// `issues` are the findings of the joint as the frame starts.
 pub fn show(ui: &mut Ui, joint: &mut Joint, issues: &[Issue]) {
-    cells::formula_weak(ui, tr("input.bolt_hint"));
+    hint::keyed(ui, "input.bolt_hint");
     heads(ui);
     let mut removed = None;
     for index in 0..joint.patterns.len() {

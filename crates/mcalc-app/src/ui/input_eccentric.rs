@@ -21,7 +21,7 @@ use mcalc_core::eccentric::Eccentric;
 use mcalc_core::fastener::Fastener;
 use mcalc_core::model::Joint;
 
-use super::{cells, eccentric_sketch};
+use super::{cells, eccentric_sketch, hint};
 use crate::i18n::tr;
 use crate::texts::plain_number;
 
@@ -200,7 +200,7 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, view: &View) {
         return;
     };
     ui.indent("eccentric", |ui| {
-        cells::formula_weak(ui, tr("eccentric.intro"));
+        hint::keyed(ui, "eccentric.intro");
         eccentric_sketch::show(ui, values, view.found, hole);
         egui::Grid::new("eccentric").striped(true).show(ui, |ui| {
             distances(ui, values, view, size);
@@ -208,7 +208,7 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, view: &View) {
         egui::CollapsingHeader::new(tr("eccentric.guideline"))
             .id_salt("eccentric_guideline_head")
             .show(ui, |ui| {
-                cells::formula_weak(ui, tr("eccentric.guideline_intro"));
+                hint::keyed(ui, "eccentric.guideline_intro");
                 guideline_values(ui, values, view);
             });
     });

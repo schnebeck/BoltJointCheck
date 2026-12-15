@@ -26,7 +26,7 @@ const STEP_BUTTON: egui::Vec2 = egui::vec2(18.0, 16.0);
 const STEP_MARK: egui::Vec2 = egui::vec2(4.5, 3.5);
 
 /// The text laid out with its subscripts and superscripts.
-fn formula_job(ui: &Ui, text: &str, color: Color32) -> LayoutJob {
+pub(super) fn formula_job(ui: &Ui, text: &str, color: Color32) -> LayoutJob {
     let font = TextStyle::Body.resolve(ui.style());
     let mut job = LayoutJob::default();
     for run in markup::runs(text) {

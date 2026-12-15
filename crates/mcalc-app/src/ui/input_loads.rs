@@ -10,7 +10,7 @@
 use eframe::egui::{self, Ui};
 use mcalc_core::model::Load;
 
-use super::cells;
+use super::{cells, hint};
 use crate::i18n::tr;
 
 /// Moments are stored in N mm and edited in N m.
@@ -42,7 +42,7 @@ fn row(ui: &mut Ui, load: &mut Load) -> bool {
 }
 
 pub fn show(ui: &mut Ui, loads: &mut Vec<Load>) {
-    cells::formula_weak(ui, tr("input.load_hint"));
+    hint::keyed(ui, "input.load_hint");
     let mut removed = None;
     egui::Grid::new("loads").striped(true).show(ui, |ui| {
         cells::head(

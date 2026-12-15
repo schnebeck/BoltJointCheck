@@ -15,7 +15,7 @@ use eframe::egui::{self, Ui};
 use mcalc_core::adjoining::Adjoining;
 use mcalc_core::model::{Body, Joint, ShapeKind};
 
-use super::{canvas, cells};
+use super::{canvas, cells, hint};
 use crate::i18n::tr;
 
 /// Share of the smaller extent that a new structure takes as its wall.
@@ -89,7 +89,7 @@ pub fn show(ui: &mut Ui, joint: &mut Joint) {
     }
     ui.add_space(6.0);
     cells::formula_strong(ui, tr("input.adjoining"));
-    cells::formula_weak(ui, tr("input.adjoining_hint"));
+    hint::keyed(ui, "input.adjoining_hint");
     egui::Grid::new("adjoining").striped(true).show(ui, |ui| {
         cells::head(
             ui,

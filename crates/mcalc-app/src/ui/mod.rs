@@ -19,6 +19,7 @@ pub mod dialogs;
 mod eccentric_sketch;
 pub mod file_drop;
 pub mod files;
+mod hint;
 pub mod input_adjoining;
 mod input_assembly;
 mod input_bodies;

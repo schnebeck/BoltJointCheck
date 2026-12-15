@@ -1218,3 +1218,6 @@ face = "keine"
 counterbore = "zylindrisch"
 countersink = "Kegel"
 hint = "Senkung für den Kopf: wie der Kopf im obersten Körper sitzt. Keine: Sechskant- oder Zylinderkopf liegt auf der Oberseite. Zylindrische Senkung: Der Kopf liegt am Grund einer zylindrischen Bohrung, die Klemmlänge wird um deren Tiefe kürzer; voreingestellt sind Tiefe 0,7 · d_W und Durchmesser 1,2 · d_W (d_W: Auflagedurchmesser des Kopfs). Kegel: Senkschraube nach DIN EN ISO 10642 in einer 90°-Senkung nach DIN 74-1, Form F; die Lastverteilung rechnet dann die FE-Rechnung. Die Senkung gehört zur Schraube; Lochbilder, die diese Schraube nutzen, haben dieselbe Senkung. Die Maße der Senkung stehen unter „Weitere Angaben“."
+
+[hint]
+hide = "Erklärung ausblenden. Ausgeblendet erscheint sie, solange der Zeiger auf dem Zeichen ruht."

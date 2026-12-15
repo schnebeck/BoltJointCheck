@@ -19,7 +19,7 @@ use mcalc_core::groove::Groove;
 use mcalc_core::model::{Body, Joint};
 use mcalc_core::oring::{ORing, RingForce};
 
-use super::{canvas, cells, input_oring};
+use super::{canvas, cells, hint, input_oring};
 use crate::i18n::tr;
 
 /// The switch of the body row; `last` tells the last body of the stack.
@@ -75,7 +75,7 @@ pub fn show(ui: &mut Ui, joint: &mut Joint) {
     }
     ui.add_space(6.0);
     cells::formula_strong(ui, tr("input.groove"));
-    cells::formula_weak(ui, tr("input.groove_hint"));
+    hint::keyed(ui, "input.groove_hint");
     egui::Grid::new("grooves").striped(true).show(ui, |ui| {
         let heads = [
             ("input.body", ""),

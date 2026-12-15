@@ -14,7 +14,7 @@ use eframe::egui::{self, Ui};
 use mcalc_core::fastener::Fastener;
 use mcalc_core::model::Bolt;
 
-use super::cells;
+use super::{cells, hint};
 use crate::i18n::{fill, tr};
 use crate::texts::{plain_number, thread_name};
 
@@ -53,7 +53,7 @@ pub fn show(ui: &mut Ui, bolts: &[Bolt], fasteners: &[Fastener]) {
         .id_salt("bolt_places")
         .default_open(true)
         .show(ui, |ui| {
-            cells::formula_weak(ui, tr("input.bolt_places_hint"));
+            hint::keyed(ui, "input.bolt_places_hint");
             egui::ScrollArea::vertical()
                 .id_salt("bolt_places_list")
                 .max_height(LIST_HEIGHT)

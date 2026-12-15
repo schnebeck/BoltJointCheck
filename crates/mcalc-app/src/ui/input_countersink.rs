@@ -18,7 +18,7 @@ use mcalc_core::fastener::Fastener;
 use mcalc_core::seat::countersink_for;
 
 use super::input_assembly::{coarse, row};
-use super::{cells, norm_marks};
+use super::{hint, norm_marks};
 use crate::i18n::tr;
 use crate::texts::plain_number;
 
@@ -38,7 +38,7 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
     let Some(head) = &mut fastener.countersunk else {
         return;
     };
-    cells::formula_weak(ui, tr("assembly.countersink_hint"));
+    hint::keyed(ui, "assembly.countersink_hint");
     ui.indent("countersink", |ui| {
         egui::Grid::new("countersink").striped(true).show(ui, |ui| {
             let length = UNIT_LENGTH;
