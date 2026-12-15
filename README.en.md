@@ -20,7 +20,8 @@ a click on the small (i) beside the title hides the text, and the text stays
 hidden until the next click, also after a restart. The right half draws the joint as you type. Once you press “Verbindung prüfen und
 berechnen” (check and calculate) below the view, the
 bolts are coloured by their axial load F_A and the results appear below the
-view. Shown here is the sample `flange-circle.mcalc`, where the bending
+view, headed by a green “Nachweis erfüllt” (verification passed) or a red
+“Nachweis nicht erfüllt” that names the failing checks. Shown here is the sample `flange-circle.mcalc`, where the bending
 moment pulls on one side of the bolt circle and relieves the other.
 
 ![Two plates with four bolts under an oblique, off-centre force](docs/screenshots/bolt-pattern.png)

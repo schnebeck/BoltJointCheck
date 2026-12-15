@@ -9,7 +9,7 @@
 
 use eframe::egui::{self, Ui};
 
-use super::{cells, input_issues, result_fem};
+use super::{cells, input_issues, result_fem, result_verdict};
 use mcalc_core::table::{Cell, ResultTable};
 use mcalc_core::validate::Issue;
 
@@ -66,9 +66,12 @@ pub(super) fn table(ui: &mut Ui, id: (usize, usize), table: &ResultTable) {
             ui.end_row();
             for (row_index, row) in table.rows.iter().enumerate() {
                 for ((cell, texts), column) in row.iter().zip(&columns).zip(&table.columns) {
-                    let shown = match cell {
-                        Cell::Number(_) => ui.monospace(&texts[row_index]),
-                        Cell::Text(_) | Cell::Label(_) => cells::formula(ui, &texts[row_index]),
+                    let text = &texts[row_index];
+                    let verdict = result_verdict::color(ui.visuals(), cell);
+                    let shown = match (cell, verdict) {
+                        (_, Some(color)) => ui.colored_label(color, text),
+                        (Cell::Number(_), None) => ui.monospace(text),
+                        (Cell::Text(_) | Cell::Label(_), None) => cells::formula(ui, text),
                     };
                     cells::explained(shown, glossary::of_entry(column, cell));
                 }
@@ -110,6 +113,9 @@ pub fn show(ui: &mut Ui, session: &Session) {
                 ui.weak(tr("result.pending"));
                 return;
             };
+            if checked.is_confirmed() {
+                result_verdict::show(ui, session, checked);
+            }
             issues(ui, &checked.issues);
             if !checked.is_confirmed() {
                 ui.label(tr("result.blocked"));

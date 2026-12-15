@@ -53,6 +53,7 @@ mod pattern_form;
 mod pattern_preview;
 pub mod pattern_wizard;
 mod result_fem;
+mod result_verdict;
 pub mod results;
 pub mod scene;
 pub mod scene_adjoining;

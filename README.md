@@ -14,7 +14,10 @@ Tabelle mit einer kurzen Erklärung darüber. Das kleine (i) neben der
 Überschrift blendet sie aus und wieder ein; ausgeblendet bleibt sie auch nach einem Neustart.
 Rechts zeichnet das Programm die
 Verbindung mit. Nach „Verbindung prüfen und berechnen“ unter der Grafik färbt es die Schrauben nach ihrer
-axialen Betriebskraft F_A und listet darunter die Ergebnisse. Das Bild zeigt das Beispiel
+axialen Betriebskraft F_A und listet darunter die Ergebnisse. Über ihnen
+steht grün „Nachweis erfüllt“ oder rot „Nachweis nicht erfüllt“ mit den
+Prüfungen, die nicht bestehen; in den Tabellen sind „erfüllt“ und „nicht
+erfüllt“ ebenso gefärbt. Das Bild zeigt das Beispiel
 `flange-circle.mcalc`: Das Biegemoment zieht die Schrauben auf der einen
 Seite und entlastet die gegenüberliegenden.
 
