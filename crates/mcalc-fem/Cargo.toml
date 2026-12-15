@@ -17,7 +17,7 @@ authors.workspace = true
 
 [dependencies]
 mcalc-core = { path = "../mcalc-core" }
-fem-contact = { git = "https://github.com/schnebeck/fem-contact", tag = "v0.6.1" }
+fem-contact = { git = "https://github.com/schnebeck/fem-contact", tag = "v0.6.2" }
 tet-mesher = { git = "https://github.com/schnebeck/tet-mesher", tag = "v0.3.0" }
 spade = "2"
 rayon = "1"

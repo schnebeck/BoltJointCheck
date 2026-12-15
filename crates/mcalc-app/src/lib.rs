@@ -31,6 +31,7 @@ pub mod preferences;
 pub mod report;
 pub mod samples;
 pub mod session;
+pub mod speed;
 pub mod texts;
 pub mod ui;
 

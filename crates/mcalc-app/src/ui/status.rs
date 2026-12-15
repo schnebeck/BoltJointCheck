@@ -15,7 +15,7 @@ use crate::fem_progress::step_line;
 use crate::fem_run::State;
 use crate::i18n::{fill, tr};
 use crate::session::{Notice, Session};
-use crate::ui::files;
+use crate::ui::{files, speed_panel};
 
 /// Height that the button below the view takes, in points.
 pub const ACTION_HEIGHT: f32 = 44.0;
@@ -112,6 +112,11 @@ pub fn line(ui: &mut Ui, session: &Session) {
         }
         ui.separator();
         ui.weak(card(session));
+        if let Some(progress) = speed_panel::progress(&session.speed.stage) {
+            ui.separator();
+            ui.spinner();
+            ui.label(progress);
+        }
         if session.notice.is_some() {
             ui.separator();
         }

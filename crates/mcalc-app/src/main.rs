@@ -11,7 +11,17 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 fn main() -> eframe::Result {
-    if mcalc_app::examples::requested(std::env::args_os()) {
+    let arguments: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    if let Some(switches) = mcalc_app::speed::child::requested(&arguments) {
+        std::process::exit(mcalc_app::speed::child::run(switches));
+    }
+    if arguments
+        .iter()
+        .any(|word| word == mcalc_app::speed::headless::FLAG)
+    {
+        std::process::exit(mcalc_app::speed::headless::blocking());
+    }
+    if mcalc_app::examples::requested(arguments) {
         std::process::exit(mcalc_app::examples::write_known());
     }
     mcalc_app::run()

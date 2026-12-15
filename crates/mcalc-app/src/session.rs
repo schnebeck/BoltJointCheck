@@ -21,6 +21,7 @@ use crate::acceleration::Acceleration;
 use crate::fem_run::FemRun;
 use crate::history::History;
 use crate::samples::{self, Sample};
+use crate::speed::test::SpeedTest;
 use crate::ui::camera::Camera;
 use crate::ui::navigation::Navigation;
 use crate::ui::views::Shown;
@@ -74,6 +75,8 @@ pub struct Session {
     pub notice: Option<Notice>,
     /// What the FE solver may use besides the processor.
     pub acceleration: Acceleration,
+    /// The speed test of the solver settings.
+    pub speed: SpeedTest,
     history: History,
     checked: Option<Checked>,
 }
@@ -105,6 +108,7 @@ impl Default for Session {
             file: None,
             notice: None,
             acceleration: Acceleration::default(),
+            speed: SpeedTest::default(),
             checked: None,
         }
     }

@@ -12,7 +12,7 @@ use mcalc_fem::accel;
 
 use crate::i18n::{fill, tr};
 use crate::session::Session;
-use crate::ui::files;
+use crate::ui::{files, speed_panel};
 
 /// Where the open windows hang: below the button that opened them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -73,6 +73,8 @@ fn settings(ui: &mut Ui, session: &mut Session) {
     if session.acceleration != before {
         session.acceleration.apply();
     }
+    ui.separator();
+    speed_panel::show(ui, session);
 }
 
 fn about(ui: &mut Ui) {

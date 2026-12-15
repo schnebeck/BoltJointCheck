@@ -39,11 +39,14 @@ where
     arguments.into_iter().any(|argument| argument == FLAG)
 }
 
+/// Folder of the program in the user's documents.
+pub fn program_folder() -> Option<PathBuf> {
+    Some(dirs::document_dir()?.join(PROGRAM_FOLDER))
+}
+
 /// Folder of the sample files: `MCalc/<samples>` in the user's documents.
 pub fn folder() -> Option<PathBuf> {
-    let documents = dirs::document_dir()?;
-    let folder = documents.join(PROGRAM_FOLDER).join(tr("file.samples"));
-    Some(folder)
+    Some(program_folder()?.join(tr("file.samples")))
 }
 
 /// The folder of the sample files when it exists, as start of the open dialog.

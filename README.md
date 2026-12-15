@@ -328,8 +328,8 @@ Das Menü **Datei** öffnet und speichert Projekte und exportiert das
 PDF-Protokoll. Die Statuszeile am unteren Fensterrand zeigt die Projektdatei,
 ob die Verbindung geprüft ist oder wie weit die FE-Rechnung ist, die Zahl der
 Modellfehler und Hinweise und ob eine Grafikkarte mitrechnet. **Einstellungen**
-schaltet die Grafikkarte und die FP32-Zerlegung auf dem Prozessor (siehe
-Abschnitt FE-Kern); **Über MCalc** nennt Version, Prozessorkerne und
+schaltet die Grafikkarte und die FP32-Zerlegung auf dem Prozessor und startet den
+Leistungstest (siehe Abschnitt FE-Kern); **Über MCalc** nennt Version, Prozessorkerne und
 die gefundene Grafikkarte.
 
 Das Untermenü **Datei → Beispiele** lädt die Projektdateien des Ordners `samples/`, die in
@@ -578,7 +578,31 @@ mit 1,05 Millionen Unbekannten und 14 Kontaktrunden, Gesamtzeit:
 
 Die Schraubenkräfte stimmen in allen Varianten in jeder ausgegebenen Stelle
 überein. Den größten Gewinn haben Rechner mit wenigen Kernen; mit acht schnellen
-Kernen rechnet der Prozessor fast so schnell wie die Karte.
+Kernen rechnet der Prozessor fast so schnell wie die Karte. Auf einem Ryzen 7
+5800X3D mit acht Threads brauchte dasselbe Modell 369 s, mit FP32-Zerlegung 335 s
+und mit einer Radeon RX 7600 XT 346 s. Weil die FP32-Zerlegung auf jedem
+gemessenen Rechner schneller war und dieselben Ergebnisse liefert, ist sie
+voreingestellt.
+
+Welche Einstellung ein Rechner am besten nutzt, misst der **Leistungstest** in den
+Einstellungen. Er rechnet das Beispiel „Flanschdeckel mit Kreismuster“ mit
+Volumenschraube und feinem Netz, rund 370 000 Unbekannte, zweimal auf dem
+Prozessor: einmal zum Aufwärmen und einmal als Grundwert des Rechners. Bis zu
+dieser Größe greifen FP32-Zerlegung und Karte nicht ein; alle Beispiele rechnen
+mit jeder Einstellung bitgleich und gleich schnell. Die Wahl entscheidet daher
+dasselbe Beispiel mit feinerem Netz fern der Schrauben, rund 730 000 Unbekannte
+und 9 GB Arbeitsspeicher; auf Rechnern mit weniger als 12 GB entfällt es. Jeder
+Lauf hat einen eigenen Prozess: der Prozessor in doppelter
+Genauigkeit ist die Referenz, dazu kommen die FP32-Zerlegung und, wenn eine Karte
+gefunden ist, die Karte mit und ohne FP32-Zerlegung sowie mit halb so vielen
+Threads.
+Nach höchstens 55 Minuten legt er einen Textbericht in den Ordner `MCalc` der
+Dokumente. Der Bericht nennt Betriebssystem, Prozessor, Arbeitsspeicher und
+Grafikkarten mit Treiber, jede bei der Kartensuche versuchte Bibliothek mit der
+Antwort des Systems, die Zeiten jedes Laufs, die Abweichung der
+Schraubenergebnisse von der Referenz und die schnellste Einstellung mit gleichen
+Ergebnissen; diese lässt sich in den Einstellungen mit einem Klick übernehmen.
+`mcalc --speed-test` startet denselben Test ohne Fenster.
 
 Die Volumenschraube braucht 60 bis 70 % mehr Knoten. Die Kontaktpaare der Trennfuge kommen mit ihr in ebenso vielen oder weniger Runden zur Ruhe; auf dem groben Netz rechnet sie ein Drittel länger, auf dem feinen kaum länger als die Kette.
 
@@ -928,7 +952,7 @@ Fenster. `sh install.sh --remove` nimmt alles wieder heraus.
 | Pfad | Inhalt |
 | --- | --- |
 | `crates/mcalc-core` | Modell der Verbindung, Geometrieprüfung, Berechnungen, Ergebnistabellen; ohne Oberfläche |
-| `crates/mcalc-fem` | FE-Kern: Vernetzer für den Körperstapel mit Netzprüfung, Verbindungsmodell mit Kontakt und Schrauben, Abbruch der Runden bei ruhenden Ergebnissen, Lager und Ergebnisse; von der Oberfläche unabhängig. Den Raum füllt die Bibliothek [tet-mesher](https://github.com/schnebeck/tet-mesher) mit Tetraedern, Zehn-Knoten-Tetraeder, Kontaktrunden und dünnbesetzten Cholesky-Löser liefert die Bibliothek [fem-contact](https://github.com/schnebeck/fem-contact); MCalc nutzt tet-mesher 0.3.0 und fem-contact 0.6.1 |
+| `crates/mcalc-fem` | FE-Kern: Vernetzer für den Körperstapel mit Netzprüfung, Verbindungsmodell mit Kontakt und Schrauben, Abbruch der Runden bei ruhenden Ergebnissen, Lager und Ergebnisse; von der Oberfläche unabhängig. Den Raum füllt die Bibliothek [tet-mesher](https://github.com/schnebeck/tet-mesher) mit Tetraedern, Zehn-Knoten-Tetraeder, Kontaktrunden und dünnbesetzten Cholesky-Löser liefert die Bibliothek [fem-contact](https://github.com/schnebeck/fem-contact); MCalc nutzt tet-mesher 0.3.0 und fem-contact 0.6.2 |
 | `crates/mcalc-app` | Oberfläche mit egui: Eingabetabellen, 3D-Ansicht, Ergebnistabellen, Dateibefehle, PDF-Protokoll |
 | `crates/mcalc-app/locales` | Texte der Oberfläche |
 | `crates/mcalc-setup` | Einrichtungsprogramm für Windows |

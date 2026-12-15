@@ -145,7 +145,7 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
     if session.sync() | session.fem.poll() {
         ui.ctx().request_repaint();
     }
-    if session.fem.waits() {
+    if session.fem.waits() || session.speed.poll() {
         ui.ctx().request_repaint_after(POLL_INTERVAL);
     }
     egui::Panel::bottom("results")

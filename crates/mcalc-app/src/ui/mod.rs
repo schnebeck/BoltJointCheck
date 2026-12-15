@@ -57,6 +57,7 @@ mod scene_head;
 pub mod seat_choice;
 pub mod solid;
 mod solid_paint;
+pub mod speed_panel;
 pub mod status;
 pub mod support_marks;
 pub mod type_choice;

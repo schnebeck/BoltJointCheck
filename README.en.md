@@ -104,7 +104,8 @@ The menus hold the file commands (open, save, export the PDF report) and the
 edit commands (undo, redo, clear everything). A status line along the bottom
 shows the project file, whether the joint is checked or how far the FE run has
 got, the number of model errors and whether a graphics card helps. While the FE
-run works, the button below the view cancels it.
+run works, the button below the view cancels it. The settings switch the card and
+single precision on the processor and start the speed test.
 
 Large FE models, around a million unknowns, spend most of their time in the
 factorisation. MCalc hands its large blocks to an AMD card (ROCm or HIP SDK) or
@@ -114,6 +115,24 @@ single precision on the processor. A flange with 1.05 million unknowns took
 791 s on two processor threads, 500 s with single precision on the processor
 and 274 s with a Radeon AI PRO R9700; with eight threads the processor alone
 needs 283 s and the card hardly helps. Bolt forces agree in every printed digit.
+Single precision on the processor was faster on every machine measured, so it is
+on by default.
+
+The speed test in the settings finds the best setting for a machine. It
+calculates the flange sample with the solid bolt and the fine mesh, about 370 000
+unknowns, twice on the processor, to warm up and as the base of the machine. Up
+to this size neither single precision nor the card acts; every sample gives the
+same bits in the same time with each setting. The choice therefore rests on the
+same sample with a finer mesh away from the bolts, about 730 000 unknowns in
+9 GB of memory, left out on machines with less than 12 GB; every run has a
+process of its own: the processor in double precision as
+reference, single precision on the processor and, with a card, the card with
+and without single precision and with half the threads. After at most 55 minutes it writes a text report into the folder
+`MCalc` of the documents: system, processor, memory and graphics cards with their
+drivers, every library tried in the search for a card with the system's answer,
+the time of each run, the deviation of the bolt results from the reference and
+the fastest setting with equal results, which one click takes over.
+`mcalc --speed-test` runs the same test without the window.
 
 ## Layout
 
@@ -134,7 +153,7 @@ their own:
 - [fem-contact](https://github.com/schnebeck/fem-contact): linear elastic
   ten-node tetrahedra with frictional contact and a sparse Cholesky solver.
 
-MCalc uses tet-mesher 0.3.0 and fem-contact 0.6.1.
+MCalc uses tet-mesher 0.3.0 and fem-contact 0.6.2.
 
 ## License
 
