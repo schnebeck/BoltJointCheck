@@ -10,7 +10,7 @@
 use eframe::egui::{self, Ui};
 use mcalc_core::assembly::{Assembly, JointKind};
 
-use super::{cells, hint, list_choice};
+use super::{cells, list_choice};
 use crate::i18n::tr;
 use crate::texts::joint_kind_text;
 
@@ -79,7 +79,6 @@ pub(super) fn fine(ui: &mut Ui, key: &'static str, value: &mut f64) {
 
 /// The values that hold for every bolting point of the joint.
 pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
-    hint::keyed(ui, "input.assembly_hint");
     egui::Grid::new("assembly").striped(true).show(ui, |ui| {
         choice(
             ui,

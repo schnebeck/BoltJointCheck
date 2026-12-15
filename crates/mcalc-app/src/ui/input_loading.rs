@@ -11,8 +11,8 @@ use eframe::egui::{self, Ui};
 use mcalc_core::assembly::Assembly;
 use mcalc_core::introduction::{Introduction, LoadCase};
 
+use super::cells;
 use super::input_assembly::{choice, coarse, fine};
-use super::{cells, hint};
 use crate::i18n::{fill, tr};
 use crate::texts::{format_number, introduction_text, plain_number, IntroductionMode};
 
@@ -74,7 +74,6 @@ fn details(ui: &mut Ui, introduction: &mut Introduction, height: f64) {
 }
 
 pub fn show(ui: &mut Ui, assembly: &mut Assembly, height: f64) {
-    hint::keyed(ui, "input.loading_hint");
     egui::Grid::new("loading").striped(true).show(ui, |ui| {
         coarse(ui, "assembly.clamp_load", "N", &mut assembly.clamp_load);
         let mut mode = IntroductionMode::of(&assembly.introduction);

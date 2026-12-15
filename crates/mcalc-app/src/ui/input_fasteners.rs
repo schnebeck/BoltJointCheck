@@ -11,7 +11,7 @@
 //! the remaining fields, which open on demand, and the findings of the
 //! bolt. A pattern that uses a bolt from above shows nothing of it.
 
-use eframe::egui::{self, Ui};
+use eframe::egui::{self, Rect, Ui};
 use mcalc_core::assembly::HeadKind;
 use mcalc_core::bolt_share::owns;
 use mcalc_core::data::embedding::{guide, Loading, Roughness};
@@ -26,6 +26,14 @@ use super::{
 };
 use crate::i18n::tr;
 use crate::texts::size_name;
+
+/// Room inside the frame of a bolt.
+const CARD_MARGIN: f32 = 6.0;
+/// Room between the row and the card, bridged by the stem.
+const STEM_GAP: f32 = 6.0;
+const STEM_WIDTH: f32 = 1.5;
+/// How far the frame of a bolt reaches beyond the right edge of its box.
+const CARD_OVERHANG: f32 = 8.0;
 
 /// A type that is named after its size takes the name of the size it
 /// changes to, unless another type has that name.
@@ -94,9 +102,38 @@ fn details(ui: &mut Ui, joint: &mut Joint, index: usize) {
     input_eccentric::show(ui, fastener, &eccentric);
 }
 
+/// Colour of the edge of a bolt card and of its stem: the colour of a
+/// selection, so that card and box read as one.
+fn card_line(ui: &Ui) -> egui::Color32 {
+    ui.visuals().selection.bg_fill
+}
+
+/// The frame of a bolt: an outlined card on a faint ground.
+fn card_frame(ui: &Ui) -> egui::Frame {
+    let visuals = ui.visuals();
+    egui::Frame::group(ui.style())
+        .fill(visuals.faint_bg_color)
+        .stroke((1.0, card_line(ui)))
+        .inner_margin(CARD_MARGIN)
+}
+
+/// The stem from the bottom of the box at `place` down to the top edge of
+/// the card.
+fn stem(ui: &Ui, place: Rect, card: Rect) {
+    if !place.is_positive() {
+        return;
+    }
+    let x = place.center().x;
+    let color = card_line(ui);
+    let points = [egui::pos2(x, place.bottom()), egui::pos2(x, card.top())];
+    ui.painter()
+        .line_segment(points, egui::Stroke::new(STEM_WIDTH, color));
+}
+
 /// The bolt of the pattern `pattern`, if the pattern defines it. `issues`
-/// are the findings of the joint as the frame starts.
-pub fn show(ui: &mut Ui, joint: &mut Joint, pattern: usize, issues: &[Issue]) {
+/// are the findings of the joint as the frame starts. The frame of the bolt
+/// reaches to the box at `place` that defines it, and a stem joins them.
+pub fn show(ui: &mut Ui, joint: &mut Joint, pattern: usize, issues: &[Issue], place: Rect) {
     if !owns(joint, pattern) {
         return;
     }
@@ -109,13 +146,18 @@ pub fn show(ui: &mut Ui, joint: &mut Joint, pattern: usize, issues: &[Issue]) {
     // The bolts of all patterns hold the same fields; the index tells them apart.
     ui.push_id(("bolt", index), |ui| {
         ui.indent("bolt", |ui| {
-            bolt_line::show(ui, &mut joint.fasteners[index]);
-            egui::CollapsingHeader::new(tr("bolt.details"))
-                .id_salt("details")
-                .show(ui, |ui| details(ui, joint, index));
-            for issue in own_findings(issues, &name) {
-                input_issues::line(ui, issue);
-            }
+            ui.add_space(STEM_GAP);
+            let card = card_frame(ui).show(ui, |ui| {
+                ui.set_min_width(place.right() + CARD_OVERHANG - ui.max_rect().left());
+                bolt_line::show(ui, &mut joint.fasteners[index]);
+                egui::CollapsingHeader::new(tr("bolt.details"))
+                    .id_salt("details")
+                    .show(ui, |ui| details(ui, joint, index));
+                for issue in own_findings(issues, &name) {
+                    input_issues::line(ui, issue);
+                }
+            });
+            stem(ui, place, card.response.rect);
         });
     });
     follow_size(&mut joint.fasteners, index, size);

@@ -64,7 +64,7 @@ pub fn show(ui: &mut Ui, joint: &Joint, row: usize, bolt: &mut DraftBolt) {
     let name = name.map(|pattern| pattern.name.clone());
     ui.horizontal(|ui| {
         cells::formula(ui, tr("bolt.wizard"));
-        match bolt_choice::pick(ui, defined, name.as_deref()) {
+        match bolt_choice::pick(ui, defined, name.as_deref()).1 {
             Some(true) => *bolt = for_row_own(joint, bolt),
             Some(false) => {
                 if let Some(source) = source {

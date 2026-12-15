@@ -17,7 +17,7 @@ use mcalc_core::model::Joint;
 use mcalc_core::validate::{validate, Section};
 
 use super::{
-    bedded_choice, bolt_places, input_assembly, input_bodies, input_fem, input_issues,
+    bedded_choice, bolt_places, hint, input_assembly, input_bodies, input_fem, input_issues,
     input_loading, input_loads, input_materials, input_patterns, method_choice, pattern_wizard,
 };
 use crate::i18n::tr;
@@ -27,6 +27,19 @@ fn section(ui: &mut Ui, title: &'static str, add_contents: impl FnOnce(&mut Ui))
     egui::CollapsingHeader::new(egui::RichText::new(title).heading())
         .default_open(true)
         .show(ui, add_contents);
+    ui.add_space(6.0);
+}
+
+/// A section that starts with the explanation `key`; its mark stands
+/// beside the title.
+fn explained(ui: &mut Ui, title: &'static str, key: &'static str, add: impl FnOnce(&mut Ui)) {
+    let shown = egui::CollapsingHeader::new(egui::RichText::new(title).heading())
+        .default_open(true)
+        .show(ui, |ui| {
+            hint::title_text(ui, key);
+            add(ui);
+        });
+    hint::title_mark(ui, &shown.header_response, key);
     ui.add_space(6.0);
 }
 
@@ -63,31 +76,31 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
             let joint = &mut session.joint;
             // The findings describe the input as the frame starts.
             let issues = validate(joint);
-            section(ui, tr("input.bodies"), |ui| {
+            explained(ui, tr("input.bodies"), "input.body_hint", |ui| {
                 input_bodies::show(ui, joint);
                 input_issues::show(ui, &issues, Section::Bodies);
             });
-            section(ui, tr("input.materials"), |ui| {
+            explained(ui, tr("input.materials"), "input.material_hint", |ui| {
                 input_materials::show(ui, &mut joint.bodies);
             });
-            section(ui, tr("input.bolts"), |ui| {
+            explained(ui, tr("input.bolts"), "input.bolt_hint", |ui| {
                 input_patterns::show(ui, joint, &issues);
                 pattern_wizard::show(ui, joint);
                 bolt_places::show(ui, &joint.bolts(), &joint.fasteners);
                 input_issues::show(ui, &issues, Section::Bolts);
             });
-            section(ui, tr("input.loads"), |ui| {
+            explained(ui, tr("input.loads"), "input.load_hint", |ui| {
                 input_loads::show(ui, &mut joint.loads);
                 input_issues::show(ui, &issues, Section::Loads);
             });
-            section(ui, tr("input.assembly"), |ui| {
+            explained(ui, tr("input.assembly"), "input.assembly_hint", |ui| {
                 input_assembly::show(ui, &mut joint.assembly);
             });
-            section(ui, tr("input.loading"), |ui| {
+            explained(ui, tr("input.loading"), "input.loading_hint", |ui| {
                 let height = introduction_height(joint);
                 input_loading::show(ui, &mut joint.assembly, height);
             });
-            section(ui, tr("input.fem"), |ui| {
+            explained(ui, tr("input.fem"), "fem.hint", |ui| {
                 input_fem::show(ui, joint);
                 input_issues::show(ui, &issues, Section::Fem);
             });

@@ -10,8 +10,8 @@ erscheinen als Tabellen.
 ![Kreisflansch mit acht Schrauben unter Biegung: links die Eingabetabellen, rechts die 3D-Ansicht mit den Axialkräften der Schrauben und darunter die Ergebnisse](docs/screenshots/flange-circle.png)
 
 Links stehen die Eingaben: Körper, Werkstoffe, Schrauben und Lasten, jede
-Tabelle mit einer kurzen Erklärung darüber. Das kleine (i) davor blendet
-sie aus und wieder ein; ausgeblendet bleibt sie auch nach einem Neustart.
+Tabelle mit einer kurzen Erklärung darüber. Das kleine (i) neben der
+Überschrift blendet sie aus und wieder ein; ausgeblendet bleibt sie auch nach einem Neustart.
 Rechts zeichnet das Programm die
 Verbindung mit. Nach „Verbindung prüfen und berechnen“ unter der Grafik färbt es die Schrauben nach ihrer
 axialen Betriebskraft F_A und listet darunter die Ergebnisse. Das Bild zeigt das Beispiel
@@ -168,7 +168,7 @@ und Querkräfte jeder Schraube und die höchstbelasteten Schrauben.
    die Schraube der nächsten definierenden Zeile darüber und nennt sie
    („wie S1“), zeigt von ihr aber nichts weiter. Die erste Zeile
    definiert ihre Schraube immer. Unter einer definierenden Zeile stehen
-   Größe, Art (Sechskant nach DIN EN ISO 4014/4017, Zylinder nach
+   in einem Rahmen, der vom Häkchen ausgeht, Größe, Art (Sechskant nach DIN EN ISO 4014/4017, Zylinder nach
    DIN EN ISO 4762, Senkkopf nach DIN EN ISO 10642), Festigkeitsklasse und
    Länge l, dahinter „Normwerte übernehmen“; „Weitere Angaben“ öffnet
    darunter Steigung, Senkung und die übrigen Werte. Jede

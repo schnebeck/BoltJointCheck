@@ -11,7 +11,7 @@ use eframe::egui::{self, Ui};
 use mcalc_core::material::Material;
 use mcalc_core::model::{Body, Joint, ShapeKind};
 
-use super::{canvas, cells, hint, input_adjoining, input_groove, list_choice};
+use super::{canvas, cells, input_adjoining, input_groove, list_choice};
 use crate::i18n::tr;
 use crate::texts::shape_name;
 
@@ -116,7 +116,6 @@ fn apply(joint: &mut Joint, index: usize, wish: Wish) {
 }
 
 pub fn show(ui: &mut Ui, joint: &mut Joint) {
-    hint::keyed(ui, "input.body_hint");
     let count = joint.bodies.len();
     let mut wanted = None;
     egui::Grid::new("bodies").striped(true).show(ui, |ui| {
