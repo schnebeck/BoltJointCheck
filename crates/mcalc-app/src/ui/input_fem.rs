@@ -13,7 +13,7 @@ use mcalc_core::fem::{BodyFace, BoltModel, CrossSection, Face, HeadCoupling, Mes
 use mcalc_core::model::{Body, Joint};
 
 use super::input_assembly::{hinted_choice, hinted_row};
-use super::{cells, list_choice};
+use super::{canvas, cells, list_choice};
 use crate::fem_messages::mesh_text;
 use crate::i18n::tr;
 
@@ -37,9 +37,13 @@ fn body_choice(ui: &mut Ui, keys: [&'static str; 2], bodies: &[Body], current: &
     hinted_row(ui, keys[0], keys[1], "", |ui| {
         let name = |index: usize| bodies.get(index).map_or("", |body| body.name.as_str());
         let all = 0..bodies.len();
-        if let Some(picked) = list_choice::pick(ui, keys[0], CHOICE_WIDTH, *current, all, name) {
-            *current = picked;
-        }
+        ui.horizontal(|ui| {
+            canvas::body_swatch(ui, *current);
+            let picked = list_choice::pick(ui, keys[0], CHOICE_WIDTH, *current, all, name);
+            if let Some(picked) = picked {
+                *current = picked;
+            }
+        });
     });
 }
 

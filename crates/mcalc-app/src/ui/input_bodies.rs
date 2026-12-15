@@ -11,7 +11,7 @@ use eframe::egui::{self, Ui};
 use mcalc_core::material::Material;
 use mcalc_core::model::{Body, Joint, ShapeKind};
 
-use super::{cells, input_adjoining, input_groove, list_choice};
+use super::{canvas, cells, input_adjoining, input_groove, list_choice};
 use crate::i18n::tr;
 use crate::texts::shape_name;
 
@@ -82,7 +82,10 @@ fn move_buttons(ui: &mut Ui, index: usize, count: usize) -> Option<Wish> {
 }
 
 fn row(ui: &mut Ui, index: usize, count: usize, body: &mut Body) -> Option<Wish> {
-    cells::name(ui, &mut body.name);
+    ui.horizontal(|ui| {
+        canvas::body_swatch(ui, index);
+        cells::name(ui, &mut body.name);
+    });
     shape_cell(ui, index, &mut body.shape);
     cells::number(ui, &mut body.size_a);
     // A disc has one size only.

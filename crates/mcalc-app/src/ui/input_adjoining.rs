@@ -15,7 +15,7 @@ use eframe::egui::{self, Ui};
 use mcalc_core::adjoining::Adjoining;
 use mcalc_core::model::{Body, Joint, ShapeKind};
 
-use super::cells;
+use super::{canvas, cells};
 use crate::i18n::tr;
 
 /// Share of the smaller extent that a new structure takes as its wall.
@@ -53,13 +53,16 @@ pub fn switch(ui: &mut Ui, body: &mut Body) {
     }
 }
 
-fn row(ui: &mut Ui, body: &mut Body) {
+fn row(ui: &mut Ui, index: usize, body: &mut Body) {
     let shape = body.shape;
     let name = body.name.clone();
     let Some(part) = body.adjoining.as_mut() else {
         return;
     };
-    cells::formula(ui, &name);
+    ui.horizontal(|ui| {
+        canvas::body_swatch(ui, index);
+        cells::formula(ui, &name);
+    });
     cells::number(ui, &mut part.size_a);
     ui.add_enabled_ui(shape == ShapeKind::Rectangle, |ui| {
         cells::number(ui, &mut part.size_b);
@@ -100,8 +103,8 @@ pub fn show(ui: &mut Ui, joint: &mut Joint) {
                 cells::with_unit(tr("input.adjoining_wall"), "mm"),
             ],
         );
-        for body in joint.bodies.iter_mut() {
-            row(ui, body);
+        for (index, body) in joint.bodies.iter_mut().enumerate() {
+            row(ui, index, body);
         }
     });
 }

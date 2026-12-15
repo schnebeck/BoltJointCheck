@@ -19,7 +19,7 @@ use mcalc_core::groove::Groove;
 use mcalc_core::model::{Body, Joint};
 use mcalc_core::oring::{ORing, RingForce};
 
-use super::{cells, input_oring};
+use super::{canvas, cells, input_oring};
 use crate::i18n::tr;
 
 /// The switch of the body row; `last` tells the last body of the stack.
@@ -35,12 +35,15 @@ pub fn switch(ui: &mut Ui, body: &mut Body, last: bool) {
     });
 }
 
-fn row(ui: &mut Ui, body: &mut Body) {
+fn row(ui: &mut Ui, index: usize, body: &mut Body) {
     let name = body.name.clone();
     let Some(groove) = body.groove.as_mut() else {
         return;
     };
-    cells::formula(ui, &name);
+    ui.horizontal(|ui| {
+        canvas::body_swatch(ui, index);
+        cells::formula(ui, &name);
+    });
     let mut ringed = groove.ring.is_some();
     let switch = ui.checkbox(&mut ringed, "");
     if switch.on_hover_text(tr("input.groove_ring_hint")).changed() {
@@ -94,8 +97,8 @@ pub fn show(ui: &mut Ui, joint: &mut Joint) {
             }
         }
         ui.end_row();
-        for body in joint.bodies.iter_mut() {
-            row(ui, body);
+        for (index, body) in joint.bodies.iter_mut().enumerate() {
+            row(ui, index, body);
         }
     });
     input_oring::show(ui, joint);

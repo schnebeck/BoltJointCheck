@@ -12,7 +12,7 @@ use mcalc_core::data::materials;
 use mcalc_core::material::Material;
 use mcalc_core::model::Body;
 
-use super::{cells, list_choice};
+use super::{canvas, cells, list_choice};
 use crate::i18n::{fill, tr};
 
 const LIST_HEIGHT: f32 = 320.0;
@@ -60,8 +60,8 @@ fn take_menu(ui: &mut Ui, others: &[(String, Material)]) -> Option<Material> {
     taken
 }
 
-fn row(ui: &mut Ui, body: &mut Body, others: &[(String, Material)]) {
-    ui.label(&body.name);
+fn row(ui: &mut Ui, index: usize, body: &mut Body, others: &[(String, Material)]) {
+    canvas::body_label(ui, index, &body.name);
     let material = &mut body.material;
     cells::name(ui, &mut material.name);
     cells::number(ui, &mut material.modulus);
@@ -128,7 +128,7 @@ pub fn show(ui: &mut Ui, bodies: &mut [Body]) {
             // The other bodies offer their values.
             let mut others = all.clone();
             others.remove(index);
-            row(ui, body, &others);
+            row(ui, index, body, &others);
         }
     });
 }
