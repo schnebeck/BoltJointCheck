@@ -111,12 +111,14 @@ Large FE models, around a million unknowns, spend most of their time in the
 factorisation. MCalc hands its large blocks to an AMD card (ROCm or HIP SDK) or
 an NVIDIA card (CUDA) when it finds one, in single precision, and refines every
 solution back to double precision; the settings can also run those blocks in
-single precision on the processor. A flange with 1.05 million unknowns took
-791 s on two processor threads, 500 s with single precision on the processor
-and 274 s with a Radeon AI PRO R9700; with eight threads the processor alone
-needs 283 s and the card hardly helps. Bolt forces agree in every printed digit.
-Single precision on the processor was faster on every machine measured, so it is
-on by default.
+single precision on the processor. With fem-contact 0.6.2 a flange with 1.05
+million unknowns took 797 s on two processor threads, 532 s with single
+precision on the processor and 311 s with a Radeon AI PRO R9700; with eight
+threads the processor alone needs 286 s, single precision 278 s and the card
+316 s. All results agree in every printed digit. At 726 000 unknowns the
+processor alone was fastest on both machines tried, since the refinement costs
+more there than single precision saves; single precision is therefore off by
+default, and the speed test shows what a machine gains.
 
 The speed test in the settings finds the best setting for a machine. It
 calculates the flange sample with the solid bolt and the fine mesh, about 370 000

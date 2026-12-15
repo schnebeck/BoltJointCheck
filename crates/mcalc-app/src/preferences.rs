@@ -40,7 +40,7 @@ pub struct Preferences {
     pub solver: Option<FemSetup>,
     /// A graphics card may help the FE solver; none means yes.
     pub card: Option<bool>,
-    /// The processor computes large blocks in single precision; none means yes.
+    /// The processor computes large blocks in single precision; none means no.
     pub processor_single: Option<bool>,
     /// Threads of the solver; none takes one per physical core.
     pub threads: Option<usize>,
@@ -70,7 +70,7 @@ impl Preferences {
         session.shown.loads = self.loads;
         session.shown.bolt_loads = self.bolt_loads;
         session.acceleration.card = self.card.unwrap_or(true);
-        session.acceleration.single = self.processor_single.unwrap_or(true);
+        session.acceleration.single = self.processor_single.unwrap_or(false);
         session.acceleration.threads = self.threads.filter(|&count| count > 0);
         if let (true, Some(kept)) = (solver, self.solver) {
             let fem = &mut session.joint.fem;

@@ -566,23 +566,25 @@ Große Modelle ab etwa einer Million Unbekannten verbringen die meiste Zeit in d
 Zerlegung der Steifigkeitsmatrix. Findet MCalc eine AMD-Grafikkarte mit ROCm
 beziehungsweise HIP SDK oder eine NVIDIA-Karte mit CUDA, rechnet sie die großen
 Blöcke in einfacher Genauigkeit; eine Nachrechnung in doppelter Genauigkeit
-stellt das genaue Ergebnis wieder her. Auf Rechnern ohne Karte kann die Option
-„FP32-Zerlegung auf dem Prozessor“ dasselbe auf dem Prozessor tun. Ein Rohrflansch
-mit 1,05 Millionen Unbekannten und 14 Kontaktrunden, Gesamtzeit:
+stellt das genaue Ergebnis wieder her. Die Option „FP32-Zerlegung auf dem
+Prozessor“ tut dasselbe auf dem Prozessor. Ein Rohrflansch mit 1,05 Millionen
+Unbekannten und 14 Kontaktrunden, Gesamtzeit mit fem-contact 0.6.2:
 
 | Threads | Prozessor | FP32 auf dem Prozessor | Grafikkarte Radeon AI PRO R9700 |
 | --- | --- | --- | --- |
-| 2 | 791 s | 500 s | 274 s |
-| 4 | 449 s | 323 s | 235–253 s |
-| 8 | 283 s | 251–265 s | 264–297 s |
+| 2 | 797 s | 532 s | 311 s |
+| 4 | 450 s | 348 s | 310 s |
+| 8 | 286 s | 278 s | 316 s |
 
-Die Schraubenkräfte stimmen in allen Varianten in jeder ausgegebenen Stelle
-überein. Den größten Gewinn haben Rechner mit wenigen Kernen; mit acht schnellen
-Kernen rechnet der Prozessor fast so schnell wie die Karte. Auf einem Ryzen 7
-5800X3D mit acht Threads brauchte dasselbe Modell 369 s, mit FP32-Zerlegung 335 s
-und mit einer Radeon RX 7600 XT 346 s. Weil die FP32-Zerlegung auf jedem
-gemessenen Rechner schneller war und dieselben Ergebnisse liefert, ist sie
-voreingestellt.
+Alle Ergebnisse stimmen in allen Varianten in jeder ausgegebenen Stelle überein.
+Den größten Gewinn haben Rechner mit wenigen Kernen; mit acht schnellen Kernen
+ist der Prozessor allein so schnell wie mit FP32-Zerlegung und schneller als mit
+der Karte. Bei 726 000 Unbekannten war der Prozessor allein auf beiden
+Testrechnern am schnellsten: auf dem Ryzen 7 5800XT 135 s, mit FP32-Zerlegung
+156 s, mit der Radeon AI PRO R9700 166 s; auf einem Ryzen 7 5800X3D 193 s, 210 s
+und mit einer Radeon RX 7600 XT 237 s. Die Nachrechnung kostet dort mehr, als die
+einfache Genauigkeit spart. Die FP32-Zerlegung ist deshalb nicht voreingestellt;
+was ein Rechner gewinnt, zeigt der Leistungstest.
 
 Welche Einstellung ein Rechner am besten nutzt, misst der **Leistungstest** in den
 Einstellungen. Er rechnet das Beispiel „Flanschdeckel mit Kreismuster“ mit

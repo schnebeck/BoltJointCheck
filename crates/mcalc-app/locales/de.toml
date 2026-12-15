@@ -44,11 +44,11 @@ searching = "Grafikkarte wird gesucht …"
 [settings]
 title = "Einstellungen"
 card = "GPU-Beschleunigung"
-card_hint = "Große FE-Modelle, etwa ab einer Million Unbekannten, zerlegt eine AMD- oder NVIDIA-Grafikkarte mit, wenn deren Bibliotheken installiert sind (ROCm oder HIP SDK, CUDA). Die Ergebnisse bleiben gleich, die Karte spart Rechenzeit. Kleinere Modelle rechnet weiter der Prozessor."
+card_hint = "Große FE-Modelle, etwa ab einer Million Unbekannten, zerlegt eine AMD- oder NVIDIA-Grafikkarte mit, wenn deren Bibliotheken installiert sind (ROCm oder HIP SDK, CUDA). Die Ergebnisse bleiben gleich. Ob die Karte Rechenzeit spart, hängt von Karte und Prozessor ab; neben acht schnellen Kernen kann sie auch bremsen. Das zeigt der Leistungstest. Kleinere Modelle rechnet weiter der Prozessor."
 card_found = "Gefundene Grafikkarte: {0}"
 card_none = "Keine nutzbare Grafikkarte gefunden; es rechnet der Prozessor."
 single = "FP32-Zerlegung auf dem Prozessor"
-single_hint = "Rechnet die großen Blöcke der Zerlegung großer FE-Modelle auf dem Prozessor in einfacher Genauigkeit; eine Nachrechnung in doppelter Genauigkeit stellt das genaue Ergebnis wieder her. Große Modelle werden dadurch etwa 10 bis 35 Prozent schneller, Rechner mit wenigen Kernen gewinnen am meisten. Kleinere Modelle rechnen unverändert."
+single_hint = "Rechnet die großen Blöcke der Zerlegung großer FE-Modelle auf dem Prozessor in einfacher Genauigkeit; eine Nachrechnung in doppelter Genauigkeit stellt das genaue Ergebnis wieder her. Das lohnt bei sehr großen Modellen und auf Rechnern mit wenigen Kernen; auf Rechnern mit vielen Kernen kann die Nachrechnung den Gewinn aufzehren. Welche Einstellung dieser Rechner am besten nutzt, zeigt der Leistungstest. Modelle unter etwa 600 000 Unbekannten rechnen unverändert."
 
 [speed]
 title = "Leistungstest"
