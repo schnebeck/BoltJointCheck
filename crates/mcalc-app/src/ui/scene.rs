@@ -13,6 +13,7 @@
 //! on top; a through-bolt joint also shows the nut below the stack.
 
 use mcalc_core::assembly::HeadKind;
+use mcalc_core::data::{fastener::head_height, heads, parts};
 use mcalc_core::fastener::Fastener;
 use mcalc_core::fittings::Washer;
 use mcalc_core::geometry::{body_bounds, stack_layers};
@@ -26,10 +27,11 @@ use super::{
 const ROUND_SIDES: usize = 40;
 const SHANK_SIDES: usize = 14;
 const HEXAGON_SIDES: usize = 6;
-/// Heights of head and nut in bolt diameters.
+/// Heights of head and nut in bolt diameters for a size that the product
+/// standards do not list.
 const HEAD_HEIGHT: f64 = 0.65;
 const NUT_HEIGHT: f64 = 0.8;
-/// Head diameter in bolt diameters while no bearing diameter is given.
+/// Head width in bolt diameters while no width is known.
 const HEAD_FALLBACK: f64 = 1.5;
 /// Ratio of the width across corners to the width across flats of a hexagon.
 const ACROSS_CORNERS: f64 = 1.1547;
@@ -82,7 +84,8 @@ fn body(body: &Body, layer: [f64; 2], fill: Tint) -> Solid {
     }
 }
 
-/// Head or nut with the bearing diameter `given` between two heights.
+/// Head or nut of the width `given`, across flats for a hexagon, between
+/// two heights.
 fn fitting(bolt: &Bolt, given: f64, hexagon: bool, heights: [f64; 2]) -> Solid {
     let width = if given > bolt.diameter {
         given
@@ -129,14 +132,22 @@ fn bolt(joint: &Joint, bolt: &Bolt, stack: [f64; 2]) -> (Vec<Solid>, BoltMark) {
     let sunk = fastener.counterbore.map_or(0.0, |bore| bore.depth);
     let seat = stack[1] - sunk;
     let flat_low = seat + thickness(fastener.washer_head.as_ref());
-    let flat = [flat_low, flat_low + HEAD_HEIGHT * bolt.diameter];
+    let d = bolt.diameter;
+    let head_kind = fastener.head_kind;
+    let flat = [
+        flat_low,
+        flat_low + head_height(head_kind, d).unwrap_or(HEAD_HEIGHT * d),
+    ];
     // The nominal length of a countersunk head counts from its top face.
     let (head, [head_low, head_top], length_start) =
         match scene_head::countersunk(bolt, fastener, stack[1], BOLT_TINT) {
             Some((solid, heights)) => (solid, heights, heights[1]),
             None => {
-                let hexagon = fastener.head_kind == HeadKind::Hexagon;
-                let solid = fitting(bolt, fastener.head_diameter, hexagon, flat);
+                let hexagon = head_kind == HeadKind::Hexagon;
+                // The bearing face never stands out of the head.
+                let standard = heads::head_width(head_kind, d).unwrap_or(0.0);
+                let width = standard.max(fastener.head_diameter);
+                let solid = fitting(bolt, width, hexagon, flat);
                 (solid, flat, flat_low)
             }
         };
@@ -157,8 +168,9 @@ fn bolt(joint: &Joint, bolt: &Bolt, stack: [f64; 2]) -> (Vec<Solid>, BoltMark) {
         solids.push(washer(bolt, item, [nut_high, stack[0]]));
     }
     if kind.has_nut() {
-        let nut_low = nut_high - NUT_HEIGHT * bolt.diameter;
-        let width = fastener.nut.bearing_diameter;
+        let height = parts::nut(d).map_or(NUT_HEIGHT * d, |[_, height]| height);
+        let nut_low = nut_high - height;
+        let width = heads::across_flats(d).unwrap_or(fastener.nut.bearing_diameter);
         solids.push(fitting(bolt, width, true, [nut_low, nut_high]));
     }
     let mark = BoltMark {
