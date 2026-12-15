@@ -12,33 +12,33 @@ use super::sheet::{Sheet, PAGE_HEIGHT, PAGE_WIDTH};
 use super::sketch::Sketch;
 use crate::i18n::fill;
 
-const MARGIN: f32 = 18.0;
+pub(super) const MARGIN: f32 = 18.0;
 /// Lower edge of the text area; the footer lies below it.
 const BOTTOM: f32 = PAGE_HEIGHT - 20.0;
 const FOOTER_TOP: f32 = PAGE_HEIGHT - 13.0;
-const USABLE: f32 = PAGE_WIDTH - 2.0 * MARGIN;
+pub(super) const USABLE: f32 = PAGE_WIDTH - 2.0 * MARGIN;
 const TITLE_SIZE: f32 = 17.0;
-const HEADING_SIZE: f32 = 12.5;
-const TEXT_SIZE: f32 = 9.5;
+pub(super) const HEADING_SIZE: f32 = 12.5;
+pub(super) const TEXT_SIZE: f32 = 9.5;
 const TABLE_SIZE: f32 = 9.0;
 const FOOTER_SIZE: f32 = 8.0;
 const COLUMN_GAP: f32 = 4.5;
-const BLOCK_GAP: f32 = 3.0;
+pub(super) const BLOCK_GAP: f32 = 3.0;
 const SKETCH_HEIGHT: f32 = 62.0;
 const RULE: f32 = 0.5;
 const RULE_SHADE: f32 = 0.45;
 /// Rows that stay together with the head of a table at the foot of a page.
 const HEAD_ROWS: f32 = 4.0;
 
-struct Flow<'a> {
-    sheet: &'a mut Sheet,
+pub(super) struct Flow<'a> {
+    pub(super) sheet: &'a mut Sheet,
     /// Upper edge of the next line on the last page.
-    top: f32,
+    pub(super) top: f32,
 }
 
 impl Flow<'_> {
     /// Starts a page unless `height` still fits on the last one.
-    fn reserve(&mut self, height: f32) {
+    pub(super) fn reserve(&mut self, height: f32) {
         if self.top + height > BOTTOM {
             self.sheet.add_page();
             self.top = MARGIN;
@@ -57,7 +57,7 @@ impl Flow<'_> {
     }
 
     /// Text broken between words at the width of the page.
-    fn paragraph(&mut self, text: &str, size: f32) {
+    pub(super) fn paragraph(&mut self, text: &str, size: f32) {
         let mut line = String::new();
         for word in text.split_whitespace() {
             let longer = if line.is_empty() {
@@ -192,6 +192,7 @@ pub fn flow(sheet: &mut Sheet, blocks: &[Block]) {
             }
             Block::Table(table) => flow.table(table),
             Block::Sketch(sketch) => flow.sketch(sketch),
+            Block::Verdict(found) => flow.verdict(found),
         }
     }
 }

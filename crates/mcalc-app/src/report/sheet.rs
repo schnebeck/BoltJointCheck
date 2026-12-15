@@ -16,7 +16,7 @@ use std::io::Cursor;
 use printpdf::lopdf;
 use printpdf::{
     Color, CustomPdfConformance, Greyscale, IndirectFontRef, Line, Mm, PdfConformance, PdfDocument,
-    PdfDocumentReference, PdfLayerReference, Point,
+    PdfDocumentReference, PdfLayerReference, Point, Rgb,
 };
 use ttf_parser::Face;
 
@@ -139,6 +139,31 @@ impl Sheet {
     /// Writes text on the last page.
     pub fn text(&self, text: &str, size: f32, left: f32, top: f32) {
         self.text_on(self.pages.len() - 1, text, size, left, top);
+    }
+
+    /// Sets the colour of the text and the lines that follow on the last
+    /// page, as red, green and blue from 0 to 1; none is black.
+    pub fn colour(&self, rgb: Option<[f32; 3]>) {
+        let layer = &self.pages[self.pages.len() - 1];
+        let colour = match rgb {
+            Some([red, green, blue]) => Color::Rgb(Rgb::new(red, green, blue, None)),
+            None => Color::Greyscale(Greyscale::new(0.0, None)),
+        };
+        layer.set_fill_color(colour.clone());
+        layer.set_outline_color(colour);
+    }
+
+    /// Draws a line through the points on the last page in the colour
+    /// that `colour` set.
+    pub fn stroke_coloured(&self, points: &[[f32; 2]], thickness: f32) {
+        let layer = &self.pages[self.pages.len() - 1];
+        layer.set_outline_thickness(thickness);
+        let corner =
+            |point: &[f32; 2]| (Point::new(Mm(point[0]), Mm(PAGE_HEIGHT - point[1])), false);
+        layer.add_line(Line {
+            points: points.iter().map(corner).collect(),
+            is_closed: true,
+        });
     }
 
     /// Draws a line through the points on the last page. `shade` runs from 0,

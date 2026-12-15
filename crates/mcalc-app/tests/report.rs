@@ -13,6 +13,7 @@ use mcalc_app::i18n::{self, tr};
 use mcalc_app::report::{self, Block, Meta, ReportError};
 use mcalc_app::samples;
 use mcalc_app::session::Session;
+use mcalc_app::verdict::{Outcome, Verdict};
 use mcalc_core::calc::CalcKind;
 use mcalc_core::fittings::Washer;
 use mcalc_core::model::Joint;
@@ -228,4 +229,41 @@ fn session_saves_and_opens_its_input() {
     assert!(opened.open(&missing).is_err());
     assert_eq!(opened.joint, saved.joint);
     std::fs::remove_dir_all(&folder).expect("cleanup");
+}
+
+/// The first block after title, file and date.
+fn verdict_of(session: &Session) -> Verdict {
+    let blocks = report::blocks(session, &meta()).expect("blocks");
+    let first_heading = blocks
+        .iter()
+        .position(|block| matches!(block, Block::Heading(_)))
+        .expect("heading");
+    let found = blocks[..first_heading]
+        .iter()
+        .find_map(|block| match block {
+            Block::Verdict(found) => Some(found.clone()),
+            _ => None,
+        });
+    found.expect("verdict above the inputs")
+}
+
+#[test]
+fn report_starts_with_the_verdict() {
+    let found = verdict_of(&confirmed());
+    assert_eq!(found.outcome, Outcome::Passed, "{}", found.headline);
+    assert!(found.lines.is_empty());
+}
+
+#[test]
+fn failed_verdict_names_the_failing_rows() {
+    let mut session = Session::default();
+    // A clamp load that no bolt of the joint can hold.
+    session.joint.assembly.clamp_load = 1.0e7;
+    session.confirm();
+    let found = verdict_of(&session);
+    assert_eq!(found.outcome, Outcome::Failed, "{}", found.headline);
+    assert!(!found.lines.is_empty());
+    for line in &found.lines {
+        assert!(line.contains(" – "), "{line}");
+    }
 }

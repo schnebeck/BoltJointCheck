@@ -17,6 +17,7 @@ use crate::markup;
 use crate::messages::{failure_text, issue_text};
 use crate::session::{CalcRun, Session};
 use crate::texts::{cell_text, column_head, table_title};
+use crate::verdict::{self, Verdict};
 
 /// Facts about the report that the session does not hold.
 pub struct Meta {
@@ -40,6 +41,8 @@ pub enum Block {
     Text(String),
     Table(TextTable),
     Sketch(Sketch),
+    /// The overall verdict in a frame.
+    Verdict(Verdict),
 }
 
 pub(super) fn result_table(table: &ResultTable) -> TextTable {
@@ -83,8 +86,9 @@ pub fn blocks(session: &Session, meta: &Meta) -> Option<Vec<Block>> {
         Block::Title(tr("report.title").to_string()),
         Block::Text(fill("report.file", &[&file])),
         Block::Text(fill("report.date", &[&meta.date])),
-        Block::Heading(tr("report.inputs").to_string()),
     ];
+    blocks.extend(verdict::of(session, checked).map(Block::Verdict));
+    blocks.push(Block::Heading(tr("report.inputs").to_string()));
     blocks.extend(sketch::top_view(&session.joint).map(Block::Sketch));
     blocks.extend(inputs::tables(&session.joint).into_iter().map(Block::Table));
     blocks.push(Block::Heading(tr("check.title").to_string()));
