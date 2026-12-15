@@ -33,8 +33,20 @@ fn section(ui: &mut Ui, title: &'static str, add_contents: impl FnOnce(&mut Ui))
 /// A section that starts with the explanation `key`; its mark stands
 /// beside the title.
 fn explained(ui: &mut Ui, title: &'static str, key: &'static str, add: impl FnOnce(&mut Ui)) {
+    explained_open(ui, title, key, None, add);
+}
+
+/// An explained section whose state `open` sets when it is given.
+fn explained_open(
+    ui: &mut Ui,
+    title: &'static str,
+    key: &'static str,
+    open: Option<bool>,
+    add: impl FnOnce(&mut Ui),
+) {
     let shown = egui::CollapsingHeader::new(egui::RichText::new(title).heading())
         .default_open(true)
+        .open(open)
         .show(ui, |ui| {
             hint::text(ui, key);
             add(ui);
@@ -58,6 +70,19 @@ fn calculations(ui: &mut Ui, joint: &Joint, selections: &mut [Selection], fem: &
         if selection.kind == CalcKind::SingleBolt {
             ui.checkbox(&mut selection.enabled, tr(selection.kind.key()));
         }
+    }
+}
+
+/// The FE section stays closed while the FE calculation is not chosen and
+/// opens once when it is chosen; in between the user opens and closes it.
+fn fem_open(ui: &mut Ui, chosen: bool) -> Option<bool> {
+    let id = egui::Id::unique("fem_section_chosen");
+    let before = ui.data_mut(|data| data.get_temp::<bool>(id));
+    ui.data_mut(|data| data.insert_temp(id, chosen));
+    match (before, chosen) {
+        (_, false) => Some(false),
+        (Some(false), true) => Some(true),
+        _ => None,
     }
 }
 
@@ -89,23 +114,27 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
                 bolt_places::show(ui, &joint.bolts(), &joint.fasteners);
                 input_issues::show(ui, &issues, Section::Bolts);
             });
+            explained(ui, tr("input.assembly"), "input.assembly_hint", |ui| {
+                input_assembly::show(ui, &mut joint.assembly);
+            });
             explained(ui, tr("input.loads"), "input.load_hint", |ui| {
                 input_loads::show(ui, &mut joint.loads);
                 input_issues::show(ui, &issues, Section::Loads);
-            });
-            explained(ui, tr("input.assembly"), "input.assembly_hint", |ui| {
-                input_assembly::show(ui, &mut joint.assembly);
             });
             explained(ui, tr("input.loading"), "input.loading_hint", |ui| {
                 let height = introduction_height(joint);
                 input_loading::show(ui, &mut joint.assembly, height);
             });
-            explained(ui, tr("input.fem"), "fem.hint", |ui| {
-                input_fem::show(ui, joint);
-                input_issues::show(ui, &issues, Section::Fem);
-            });
             section(ui, tr("input.calcs"), |ui| {
                 calculations(ui, joint, &mut session.selections, &mut session.fem.enabled);
+            });
+            let chosen = session.fem.enabled;
+            let open = fem_open(ui, chosen);
+            ui.add_enabled_ui(chosen, |ui| {
+                explained_open(ui, tr("input.fem"), "fem.hint", open, |ui| {
+                    input_fem::show(ui, joint);
+                    input_issues::show(ui, &issues, Section::Fem);
+                });
             });
         });
 }
