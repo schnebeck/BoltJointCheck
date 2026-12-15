@@ -9,15 +9,15 @@
 
 //! Size, head with its standard, property class and length of the bolt
 //! stay in view, followed by the button that takes the sizes of the
-//! standards over. Pitch and seat follow the standard as well and open with
-//! the remaining values. Every change shows in the drawing at once.
+//! standards over. Pitch and seat follow the standard as well and open as
+//! rows of the remaining values. Every change shows in the drawing at once.
 
 use eframe::egui::{self, Ui};
 use mcalc_core::assembly::{HeadKind, StrengthClass};
 use mcalc_core::fastener::Fastener;
 use mcalc_core::seat::{set_seat, Seat};
 
-use super::{cells, input_fastener, list_choice, seat_choice};
+use super::{cells, input_fastener, list_choice};
 use crate::i18n::tr;
 
 const KIND_WIDTH: f32 = 150.0;
@@ -91,17 +91,5 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
         cells::number(ui, &mut fastener.bolt_length);
         ui.label("mm");
         standard_button(ui, fastener);
-    });
-}
-
-/// Pitch and seat of the bolt, at the head of its remaining values.
-pub fn pitch_and_seat(ui: &mut Ui, fastener: &mut Fastener) {
-    ui.horizontal_wrapped(|ui| {
-        label(ui, "bolt.pitch", "bolt.pitch_hint");
-        input_fastener::pitch_choice(ui, fastener);
-        label(ui, "bolt.seat", "seat.hint");
-        if let Some(seat) = seat_choice::pick(ui, Seat::of(fastener)) {
-            set_seat(fastener, seat);
-        }
     });
 }

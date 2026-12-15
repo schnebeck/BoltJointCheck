@@ -7,13 +7,13 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! An explanation starts shown, the mark before it. A click on the mark
-//! hides the text, a second click shows it again; while hidden, the text
-//! appears as long as the pointer rests on the mark. The explanation at the
-//! head of an input section keeps its mark beside the title, so a hidden
-//! one takes no line. The state belongs to the explanation, not to the
-//! place: an explanation that stands under every bolt is hidden under all
-//! of them at once, and the state outlasts a restart of the program.
+//! An explanation starts shown, its mark at the end of the line before it:
+//! a title, a header or a switch. A click on the mark hides the text, a
+//! second click shows it again; while hidden, the text appears as long as
+//! the pointer rests on the mark, and the explanation takes no line of its
+//! own. The state belongs to the explanation, not to the place: one that
+//! stands under every bolt is hidden under all of them at once, and the
+//! state outlasts a restart of the program.
 
 use eframe::egui::{self, Align2, FontId, Id, Rect, Response, Sense, Stroke, Ui, Vec2};
 
@@ -78,36 +78,19 @@ fn text_block(ui: &mut Ui, text: &str) {
     ui.add(egui::Label::new(job).wrap());
 }
 
-/// The explanation `text` behind its mark. `key` names the explanation and
-/// keeps its state; explanations with the same key share it.
-pub fn show(ui: &mut Ui, key: &str, text: &str) {
-    let visible = shown(ui, key);
-    ui.horizontal_top(|ui| {
-        let (rect, _) = ui.allocate_exact_size(Vec2::splat(MARK_SIZE), Sense::hover());
-        mark_at(ui, rect, key, text);
-        if visible {
-            ui.vertical(|ui| text_block(ui, text));
-        }
-    });
-}
-
-/// The explanation with the text of `key`.
-pub fn keyed(ui: &mut Ui, key: &'static str) {
-    show(ui, key, tr(key));
-}
-
-/// The mark of the explanation `key` beside the title `header`.
-pub fn title_mark(ui: &mut Ui, header: &Response, key: &'static str) {
+/// The mark of the explanation `key` at the end of the line of `anchor`.
+/// It takes no room of the layout.
+pub fn mark_after(ui: &mut Ui, anchor: &Response, key: &'static str) {
     let center = egui::pos2(
-        header.rect.right() + TITLE_GAP + MARK_SIZE / 2.0,
-        header.rect.center().y,
+        anchor.rect.right() + TITLE_GAP + MARK_SIZE / 2.0,
+        anchor.rect.center().y,
     );
     let rect = Rect::from_center_size(center, Vec2::splat(MARK_SIZE));
     mark_at(ui, rect, key, tr(key));
 }
 
 /// The text of the explanation `key` without its mark, if it is shown.
-pub fn title_text(ui: &mut Ui, key: &'static str) {
+pub fn text(ui: &mut Ui, key: &'static str) {
     if shown(ui, key) {
         text_block(ui, tr(key));
     }

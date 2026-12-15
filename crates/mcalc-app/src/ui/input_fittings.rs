@@ -12,7 +12,7 @@ use mcalc_core::fastener::Fastener;
 use mcalc_core::fittings::{NutClass, Turned, Washer};
 
 use super::input_assembly::{choice, coarse};
-use super::{cells, norm_marks};
+use super::{cells, hint, norm_marks};
 use crate::i18n::tr;
 use crate::texts::turned_text;
 
@@ -141,7 +141,9 @@ fn washer(
 pub fn show(ui: &mut Ui, fastener: &mut Fastener, through: bool, limits: [f64; 2]) {
     let twin = fastener.with_standard_sizes();
     let twin = twin.as_ref();
-    cells::formula_strong(ui, tr("input.fittings"));
+    let title = cells::formula_strong(ui, tr("input.fittings"));
+    hint::mark_after(ui, &title, "input.fittings_hint");
+    hint::text(ui, "input.fittings_hint");
     if through {
         nut(ui, fastener, twin);
     } else {

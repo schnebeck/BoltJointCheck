@@ -74,8 +74,9 @@ pub fn show(ui: &mut Ui, joint: &mut Joint) {
         groove.fit();
     }
     ui.add_space(6.0);
-    cells::formula_strong(ui, tr("input.groove"));
-    hint::keyed(ui, "input.groove_hint");
+    let title = cells::formula_strong(ui, tr("input.groove"));
+    hint::mark_after(ui, &title, "input.groove_hint");
+    hint::text(ui, "input.groove_hint");
     egui::Grid::new("grooves").striped(true).show(ui, |ui| {
         let heads = [
             ("input.body", ""),

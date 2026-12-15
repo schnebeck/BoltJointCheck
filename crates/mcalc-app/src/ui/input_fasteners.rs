@@ -87,8 +87,7 @@ fn details(ui: &mut Ui, joint: &mut Joint, index: usize) {
         .collect();
     let eccentric = input_eccentric::View::of(joint, index);
     let fastener = &mut joint.fasteners[index];
-    hint::keyed(ui, "input.fasteners_hint");
-    bolt_line::pitch_and_seat(ui, fastener);
+    hint::text(ui, "input.fasteners_hint");
     input_fastener::show(ui, fastener, &guides);
     input_outer::show(ui, fastener, &outer);
     if fastener.head_kind == HeadKind::Countersunk {
@@ -97,7 +96,6 @@ fn details(ui: &mut Ui, joint: &mut Joint, index: usize) {
         fastener.countersunk = None;
         input_counterbore::show(ui, fastener);
     }
-    hint::keyed(ui, "input.fittings_hint");
     input_fittings::show(ui, fastener, through, limits);
     input_eccentric::show(ui, fastener, &eccentric);
 }
@@ -150,9 +148,10 @@ pub fn show(ui: &mut Ui, joint: &mut Joint, pattern: usize, issues: &[Issue], pl
             let card = card_frame(ui).show(ui, |ui| {
                 ui.set_min_width(place.right() + CARD_OVERHANG - ui.max_rect().left());
                 bolt_line::show(ui, &mut joint.fasteners[index]);
-                egui::CollapsingHeader::new(tr("bolt.details"))
+                let shown = egui::CollapsingHeader::new(tr("bolt.details"))
                     .id_salt("details")
                     .show(ui, |ui| details(ui, joint, index));
+                hint::mark_after(ui, &shown.header_response, "input.fasteners_hint");
                 for issue in own_findings(issues, &name) {
                     input_issues::line(ui, issue);
                 }

@@ -49,11 +49,11 @@ pub fn row(bolt: &Bolt, fasteners: &[Fastener]) -> Vec<String> {
 pub fn show(ui: &mut Ui, bolts: &[Bolt], fasteners: &[Fastener]) {
     let count = bolts.len().to_string();
     let title = fill("input.bolt_places_count", &[&count]);
-    egui::CollapsingHeader::new(title)
+    let shown = egui::CollapsingHeader::new(title)
         .id_salt("bolt_places")
         .default_open(true)
         .show(ui, |ui| {
-            hint::keyed(ui, "input.bolt_places_hint");
+            hint::text(ui, "input.bolt_places_hint");
             egui::ScrollArea::vertical()
                 .id_salt("bolt_places_list")
                 .max_height(LIST_HEIGHT)
@@ -69,4 +69,5 @@ pub fn show(ui: &mut Ui, bolts: &[Bolt], fasteners: &[Fastener]) {
                     });
                 });
         });
+    hint::mark_after(ui, &shown.header_response, "input.bolt_places_hint");
 }

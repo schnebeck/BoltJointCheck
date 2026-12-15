@@ -36,10 +36,10 @@ fn explained(ui: &mut Ui, title: &'static str, key: &'static str, add: impl FnOn
     let shown = egui::CollapsingHeader::new(egui::RichText::new(title).heading())
         .default_open(true)
         .show(ui, |ui| {
-            hint::title_text(ui, key);
+            hint::text(ui, key);
             add(ui);
         });
-    hint::title_mark(ui, &shown.header_response, key);
+    hint::mark_after(ui, &shown.header_response, key);
     ui.add_space(6.0);
 }
 

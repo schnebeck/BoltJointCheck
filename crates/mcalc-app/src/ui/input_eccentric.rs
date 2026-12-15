@@ -191,7 +191,8 @@ fn guideline_values(ui: &mut Ui, values: &mut Eccentric, view: &View) {
 pub fn show(ui: &mut Ui, fastener: &mut Fastener, view: &View) {
     let mut on = fastener.eccentric.is_some();
     let check = ui.checkbox(&mut on, tr("eccentric.switch"));
-    if check.on_hover_text(tr("eccentric.switch_hint")).changed() {
+    let check = check.on_hover_text(tr("eccentric.switch_hint"));
+    if check.changed() {
         fastener.eccentric = on.then(Eccentric::default);
     }
     let size = fastener.outer_diameter;
@@ -199,17 +200,19 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, view: &View) {
     let Some(values) = &mut fastener.eccentric else {
         return;
     };
+    hint::mark_after(ui, &check, "eccentric.intro");
     ui.indent("eccentric", |ui| {
-        hint::keyed(ui, "eccentric.intro");
+        hint::text(ui, "eccentric.intro");
         eccentric_sketch::show(ui, values, view.found, hole);
         egui::Grid::new("eccentric").striped(true).show(ui, |ui| {
             distances(ui, values, view, size);
         });
-        egui::CollapsingHeader::new(tr("eccentric.guideline"))
+        let guideline = egui::CollapsingHeader::new(tr("eccentric.guideline"))
             .id_salt("eccentric_guideline_head")
             .show(ui, |ui| {
-                hint::keyed(ui, "eccentric.guideline_intro");
+                hint::text(ui, "eccentric.guideline_intro");
                 guideline_values(ui, values, view);
             });
+        hint::mark_after(ui, &guideline.header_response, "eccentric.guideline_intro");
     });
 }

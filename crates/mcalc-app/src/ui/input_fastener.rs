@@ -12,9 +12,10 @@ use mcalc_core::assembly::{HeadKind, StrengthClass};
 use mcalc_core::data::embedding::{Loading, Roughness};
 use mcalc_core::data::{strength, thread};
 use mcalc_core::fastener::Fastener;
+use mcalc_core::seat::{set_seat, Seat};
 
 use super::input_assembly::{coarse, fine, hinted_row, row};
-use super::{cells, list_choice, norm_marks};
+use super::{cells, list_choice, norm_marks, seat_choice};
 use crate::i18n::{fill, tr};
 use crate::texts::{loading_text, pitch_name, plain_number, roughness_text, size_name};
 
@@ -168,6 +169,14 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
     egui::Grid::new("fastener").striped(true).show(ui, |ui| {
         row(ui, "input.name", "", |ui| {
             cells::name(ui, &mut fastener.name)
+        });
+        hinted_row(ui, "bolt.pitch", "bolt.pitch_hint", "", |ui| {
+            pitch_choice(ui, fastener);
+        });
+        hinted_row(ui, "bolt.seat", "seat.hint", "", |ui| {
+            if let Some(seat) = seat_choice::pick(ui, Seat::of(fastener)) {
+                set_seat(fastener, seat);
+            }
         });
         sizes(ui, fastener, twin.as_ref());
         tightening(ui, fastener);

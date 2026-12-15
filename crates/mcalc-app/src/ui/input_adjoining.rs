@@ -88,8 +88,9 @@ pub fn show(ui: &mut Ui, joint: &mut Joint) {
         return;
     }
     ui.add_space(6.0);
-    cells::formula_strong(ui, tr("input.adjoining"));
-    hint::keyed(ui, "input.adjoining_hint");
+    let title = cells::formula_strong(ui, tr("input.adjoining"));
+    hint::mark_after(ui, &title, "input.adjoining_hint");
+    hint::text(ui, "input.adjoining_hint");
     egui::Grid::new("adjoining").striped(true).show(ui, |ui| {
         cells::head(
             ui,

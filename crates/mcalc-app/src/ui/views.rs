@@ -79,11 +79,15 @@ fn toolbar(ui: &mut Ui, camera: &mut Camera, navigation: &mut Navigation) {
             }
         }
         ui.separator();
+        let mut last = None;
         for scheme in Navigation::ALL {
-            ui.selectable_value(navigation, scheme, tr(scheme.key()));
+            last = Some(ui.selectable_value(navigation, scheme, tr(scheme.key())));
+        }
+        if let Some(last) = last {
+            hint::mark_after(ui, &last, navigation.hint_key());
         }
     });
-    hint::keyed(ui, navigation.hint_key());
+    hint::text(ui, navigation.hint_key());
 }
 
 /// Names of the bolts beside their heads.
