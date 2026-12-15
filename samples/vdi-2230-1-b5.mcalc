@@ -8,7 +8,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The interface runs from the bore radius 72 mm to the rim at 105 mm; the
-# bolt circle has the radius 87.5 mm, so the edges lie 15.5 mm (inside,
+# bolt circle has the diameter 175 mm, so the edges lie 15.5 mm (inside,
 # towards the load) and 17.5 mm (outside) from the bolt axis, and A_D and
 # I_BT follow from the ring segment of one bolt. The example sets
 # s_sym = -1.7 mm from its own substitutional sleeve, a = 24 mm from a
@@ -91,7 +91,7 @@ fastener = 0
 
 [joint.patterns.layout.circle]
 count = 15
-radius = 87.5
+diameter = 175.0
 angle = 0.0
 
 [[joint.loads]]

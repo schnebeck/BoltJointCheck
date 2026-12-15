@@ -129,7 +129,7 @@ pub fn joint(case: usize, dice: &mut Dice) -> Joint {
         _ => (
             Layout::Circle {
                 count: 3 + dice.pick(6),
-                radius: if ringed { reach } else { 0.6 * reach },
+                diameter: 2.0 * (if ringed { reach } else { 0.6 * reach }),
                 angle: dice.between(0.0, 90.0),
             },
             [0.0, 0.0],

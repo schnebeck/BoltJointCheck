@@ -51,7 +51,7 @@ fn thin_wall() -> Joint {
     let mut pattern = Pattern::single("S", 0.0, 0.0);
     pattern.layout = Layout::Circle {
         count: 8,
-        radius: CIRCLE,
+        diameter: 2.0 * CIRCLE,
         angle: 0.0,
     };
     joint.patterns = vec![pattern];

@@ -75,10 +75,13 @@ fn circle(joint: &Joint, kind: usize) -> Option<([f64; 2], f64, usize)> {
         .iter()
         .filter(|pattern| pattern.fastener == kind)
     {
-        let BoltLayout::Circle { count, radius, .. } = pattern.layout else {
+        let BoltLayout::Circle {
+            count, diameter, ..
+        } = pattern.layout
+        else {
             return None;
         };
-        let this = ([pattern.x, pattern.z], radius, count);
+        let this = ([pattern.x, pattern.z], diameter / 2.0, count);
         if found.is_some_and(|first| first != this) {
             return None;
         }

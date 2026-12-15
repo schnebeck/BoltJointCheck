@@ -122,7 +122,7 @@ fn flange() -> Joint {
     joint.patterns.truncate(1);
     joint.patterns[0].layout = Layout::Circle {
         count: 15,
-        radius: 80.0,
+        diameter: 160.0,
         angle: 0.0,
     };
     joint.patterns[0].x = 0.0;

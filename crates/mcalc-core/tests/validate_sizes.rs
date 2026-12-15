@@ -80,7 +80,7 @@ fn a_pattern_needs_a_count_and_a_spacing() {
     assert!(found(&joint, IssueKind::PatternCount).is_some());
     joint.patterns[0].layout = Layout::Circle {
         count: 6,
-        radius: 0.0,
+        diameter: 0.0,
         angle: 0.0,
     };
     assert!(found(&joint, IssueKind::PatternSpacing).is_some());

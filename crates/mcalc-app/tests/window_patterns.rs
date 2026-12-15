@@ -67,7 +67,7 @@ fn window_draws_every_layout_and_leaves_the_input_as_it_is() {
             "D",
             Layout::Circle {
                 count: 5,
-                radius: 30.0,
+                diameter: 60.0,
                 angle: 10.0,
             },
         ),

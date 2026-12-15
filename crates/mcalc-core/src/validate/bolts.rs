@@ -17,7 +17,9 @@ fn check_pattern(pattern: &Pattern, issues: &mut Vec<Issue>) {
     let (counts, spacings) = match pattern.layout {
         Layout::Single => (vec![1], vec![]),
         Layout::Line { count, spacing, .. } => (vec![count], vec![spacing]),
-        Layout::Circle { count, radius, .. } => (vec![count], vec![radius]),
+        Layout::Circle {
+            count, diameter, ..
+        } => (vec![count], vec![diameter]),
         Layout::Grid {
             count_x,
             count_z,

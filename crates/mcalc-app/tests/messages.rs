@@ -51,7 +51,7 @@ fn every_finding_of_a_broken_joint_has_a_complete_text() {
     joint.bodies[1].x = 900.0;
     joint.patterns[0].layout = Layout::Circle {
         count: 0,
-        radius: 0.0,
+        diameter: 0.0,
         angle: 0.0,
     };
     joint.patterns[1].fastener = 7;

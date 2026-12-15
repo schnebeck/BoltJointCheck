@@ -73,11 +73,11 @@ fn fields(ui: &mut Ui, pattern: &mut Pattern) {
         }
         Layout::Circle {
             count,
-            radius,
+            diameter,
             angle: first,
         } => {
             whole(ui, "wizard.count", count);
-            length(ui, "wizard.radius", radius);
+            length(ui, "wizard.diameter", diameter);
             angle(ui, "wizard.first_angle", first);
         }
     }

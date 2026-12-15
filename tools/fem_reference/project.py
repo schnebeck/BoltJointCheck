@@ -153,7 +153,7 @@ def circle_offsets(layout):
     count = min(layout["count"], COUNT_LIMIT)
     step = 360.0 / max(count, 1)
     angles = [math.radians(layout["angle"] + index * step) for index in range(count)]
-    radius = layout["radius"]
+    radius = layout["diameter"] / 2.0
     return [(radius * math.cos(angle), radius * math.sin(angle)) for angle in angles]
 
 

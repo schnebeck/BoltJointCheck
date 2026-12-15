@@ -41,7 +41,7 @@ fn single_bolts_on_a_line_at_equal_spacing_fit() {
 fn a_bolt_circle_does_not_fit() {
     let joint = laid_out(Layout::Circle {
         count: 6,
-        radius: 40.0,
+        diameter: 80.0,
         angle: 0.0,
     });
     assert_eq!(row_fit(&joint), RowFit::Circle);

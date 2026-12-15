@@ -151,7 +151,7 @@ fn pattern(dice: &mut Dice, index: usize, anchor: [f64; 2], hole: f64, reach: f6
         },
         _ => Layout::Circle {
             count: 3 + dice.pick(8),
-            radius: reach * dice.between(0.3, 1.0),
+            diameter: 2.0 * reach * dice.between(0.3, 1.0),
             angle,
         },
     };
@@ -206,7 +206,7 @@ pub fn draft(dice: &mut Dice) -> Joint {
             let count = 3 + dice.pick(8);
             row.layout = Layout::Circle {
                 count,
-                radius: middle,
+                diameter: 2.0 * middle,
                 angle: dice.between(0.0, 90.0),
             };
         }

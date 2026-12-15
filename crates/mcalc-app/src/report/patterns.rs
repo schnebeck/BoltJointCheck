@@ -14,7 +14,7 @@ use crate::i18n::tr;
 use crate::texts::{layout_name, plain_number as number};
 use crate::ui::{bolt_places, input_patterns, seat_choice};
 
-/// Texts of the five layout cells: count, spacing or radius, angle, second
+/// Texts of the five layout cells: count, spacing or diameter, angle, second
 /// count and second spacing.
 fn layout_cells(layout: &Layout) -> [String; 5] {
     let blank = String::new;
@@ -28,7 +28,7 @@ fn layout_cells(layout: &Layout) -> [String; 5] {
         }
         | Layout::Circle {
             count,
-            radius: length,
+            diameter: length,
             angle,
         } => [
             whole(count),

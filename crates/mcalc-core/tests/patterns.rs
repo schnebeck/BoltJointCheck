@@ -40,7 +40,7 @@ fn a_single_bolt_keeps_the_name_of_its_pattern() {
 fn a_circle_spreads_its_bolts_evenly_from_the_start_angle() {
     let bolts = pattern(Layout::Circle {
         count: 8,
-        radius: 90.0,
+        diameter: 180.0,
         angle: 0.0,
     })
     .bolts(&[]);
@@ -56,7 +56,7 @@ fn a_circle_spreads_its_bolts_evenly_from_the_start_angle() {
     assert_near(bolts[2].z, 85.0);
     let turned = pattern(Layout::Circle {
         count: 4,
-        radius: 20.0,
+        diameter: 40.0,
         angle: 90.0,
     })
     .bolts(&[]);
@@ -103,7 +103,7 @@ fn the_joint_lists_the_bolts_of_all_patterns_in_order() {
     let mut joint = Joint::example();
     joint.patterns.push(pattern(Layout::Circle {
         count: 3,
-        radius: 10.0,
+        diameter: 20.0,
         angle: 0.0,
     }));
     let names: Vec<String> = joint.bolts().into_iter().map(|bolt| bolt.name).collect();

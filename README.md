@@ -149,7 +149,7 @@ und Querkräfte jeder Schraube und die höchstbelasteten Schrauben.
 3. **Schrauben und Lochbilder**: jede Zeile ist eine Einzelschraube oder ein
    Muster. Linear: erste Schraube, Anzahl, Abstand und Richtungswinkel.
    Raster 2D: erste Schraube, Anzahl und Abstand längs x und längs z. Kreis:
-   Mittelpunkt, Anzahl, Radius und Winkel der ersten Schraube. Der
+   Mittelpunkt, Anzahl, Lochkreisdurchmesser und Winkel der ersten Schraube. Der
    **Lochbild-Assistent** legt ein Muster in einem eigenen Fenster an oder
    bearbeitet eine Zeile („…“): Musterwahl, beschriftete Felder und eine
    Draufsicht mit den Körpern, den übrigen Schrauben und den nummerierten

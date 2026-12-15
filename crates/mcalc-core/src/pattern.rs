@@ -36,11 +36,11 @@ pub enum Layout {
         spacing_x: f64,
         spacing_z: f64,
     },
-    /// `count` bolts evenly on a circle about the reference point, the
-    /// first one at `angle`.
+    /// `count` bolts evenly on a circle of the diameter `diameter` about the
+    /// reference point, the first one at `angle`.
     Circle {
         count: usize,
-        radius: f64,
+        diameter: f64,
         angle: f64,
     },
 }
@@ -102,9 +102,10 @@ impl Layout {
             }
             Layout::Circle {
                 count,
-                radius,
+                diameter,
                 angle,
             } => {
+                let radius = diameter / 2.0;
                 let count = count.min(COUNT_LIMIT);
                 let step = 360.0 / count.max(1) as f64;
                 (0..count)

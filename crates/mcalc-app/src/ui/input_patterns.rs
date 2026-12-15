@@ -49,9 +49,9 @@ pub(super) fn switched(layout: Layout, kind: LayoutKind) -> Layout {
         } => (count_x, spacing_x, 0.0),
         Layout::Circle {
             count,
-            radius,
+            diameter,
             angle,
-        } => (count, radius, angle),
+        } => (count, diameter, angle),
     };
     match kind {
         LayoutKind::Single => Layout::Single,
@@ -68,7 +68,7 @@ pub(super) fn switched(layout: Layout, kind: LayoutKind) -> Layout {
         },
         LayoutKind::Circle => Layout::Circle {
             count,
-            radius: length,
+            diameter: length,
             angle,
         },
     }
@@ -96,7 +96,7 @@ fn blank(ui: &mut Ui, cells: usize) {
     }
 }
 
-/// The five cells of the layout: count, spacing or radius, angle, second
+/// The five cells of the layout: count, spacing or diameter, angle, second
 /// count and second spacing. A layout leaves the cells it has no use for
 /// empty.
 fn layout_values(ui: &mut Ui, layout: &mut Layout) {
@@ -109,7 +109,7 @@ fn layout_values(ui: &mut Ui, layout: &mut Layout) {
         }
         | Layout::Circle {
             count,
-            radius: length,
+            diameter: length,
             angle,
         } => {
             cells::count(ui, count, COUNT_LIMIT);

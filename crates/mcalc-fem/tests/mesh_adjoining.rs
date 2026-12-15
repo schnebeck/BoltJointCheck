@@ -49,7 +49,7 @@ fn joint(shape: ShapeKind) -> Joint {
             [200.0, 80.0],
             Layout::Circle {
                 count: 8,
-                radius: 60.0,
+                diameter: 120.0,
                 angle: 0.0,
             },
         ),

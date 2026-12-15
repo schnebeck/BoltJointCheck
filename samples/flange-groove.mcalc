@@ -103,7 +103,7 @@ fastener = 0
 
 [joint.patterns.layout.circle]
 count = 8
-radius = 90.0
+diameter = 180.0
 angle = 0.0
 
 [[joint.loads]]

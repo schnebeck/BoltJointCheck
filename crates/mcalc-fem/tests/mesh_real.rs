@@ -57,7 +57,7 @@ fn thin_wall() -> Joint {
     ];
     let layout = Layout::Circle {
         count: 8,
-        radius: 100.0,
+        diameter: 200.0,
         angle: 0.0,
     };
     tapped(bodies, [8.0, 1.25, 9.0, 12.3], layout, [0.0, 0.0])
