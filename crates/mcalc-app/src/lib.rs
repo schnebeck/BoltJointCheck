@@ -13,6 +13,7 @@ pub mod bolt_loads;
 pub mod examples;
 pub mod expression;
 pub mod fem_basis;
+pub mod fem_compare;
 pub mod fem_findings;
 pub mod fem_messages;
 pub mod fem_progress;

@@ -10,12 +10,11 @@
 //! The tables use the type of the other calculations, so window and report
 //! show them alike.
 
-use mcalc_core::calc::rigid::distribute;
-use mcalc_core::calc::single::point::point;
 use mcalc_core::model::Joint;
 use mcalc_core::table::{Cell, Column, ResultTable};
 use mcalc_fem::result::{Analysis, InterfaceResult, Sliding, TypeResult};
 
+use crate::fem_compare;
 use crate::fem_verify::highest;
 
 /// Resiliences are shown in millionths of mm/N; the caret marks the exponent.
@@ -32,29 +31,13 @@ fn table(title: &'static str, columns: Vec<Column>, rows: Vec<Vec<Cell>>) -> Res
     }
 }
 
-/// Phi_K F_A of rigid body mechanics for every bolt, in the order of the
-/// joint; nothing where that calculation has no result.
-fn rigid_added(joint: &Joint) -> Option<Vec<f64>> {
-    let (_, loads) = distribute(joint).ok()?;
-    let bolts = joint.bolts();
-    let added = |index: usize| -> Option<f64> {
-        let found = point(joint, bolts.get(index)?.fastener).ok()?;
-        Some(found.resilience.load_factor * loads[index].axial)
-    };
-    (0..loads.len()).map(added).collect()
-}
-
 fn bolt_table(joint: &Joint, analysis: &Analysis) -> ResultTable {
-    let rigid = rigid_added(joint).filter(|added| added.len() == analysis.bolts.len());
     let mut columns = vec![
         Column::text("col.bolt"),
         Column::number("col.fem_preload", "N", 0),
         Column::number("col.fem_force", "N", 0),
         Column::number("col.fem_added", "N", 1),
     ];
-    if rigid.is_some() {
-        columns.push(Column::number("col.fem_rigid", "N", 1));
-    }
     columns.push(Column::number("col.fem_bending", "N mm", 1));
     columns.push(Column::number("col.fem_bending_mid", "N mm", 1));
     columns.push(Column::number("col.fem_bending_preload", "N mm", 1));
@@ -70,9 +53,6 @@ fn bolt_table(joint: &Joint, analysis: &Analysis) -> ResultTable {
             Cell::Number(bolt.force),
             Cell::Number(bolt.added),
         ];
-        if let Some(added) = &rigid {
-            cells.push(Cell::Number(added[index]));
-        }
         cells.push(Cell::Number(bolt.bending));
         cells.push(Cell::Number(bolt.bending_mid));
         cells.push(Cell::Number(bolt.bending_preload));
@@ -192,6 +172,7 @@ fn time_table(analysis: &Analysis) -> ResultTable {
 /// The tables of one result, in the order of window and report.
 pub fn tables(joint: &Joint, analysis: &Analysis) -> Vec<ResultTable> {
     let mut tables = vec![bolt_table(joint, analysis)];
+    tables.extend(fem_compare::table(joint, analysis));
     let faces = analysis.interfaces.iter();
     let slides = analysis.sliding == Sliding::Followed;
     tables.extend(faces.map(|face| interface_table(joint, face, slides)));

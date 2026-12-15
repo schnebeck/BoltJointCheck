@@ -31,6 +31,7 @@ fn analysis(sliding: f64, state: Sliding) -> Analysis {
         shear: 20.0,
         residual_clamp: 5000.0,
         plate_relief: 100.0,
+        interface_shear: 50.0,
     };
     let face = InterfaceResult {
         bodies: [0, 1],

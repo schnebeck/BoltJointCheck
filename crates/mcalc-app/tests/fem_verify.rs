@@ -40,6 +40,7 @@ fn typed(joint: &Joint, stop: &Stop) -> Result<Analysis, Finding> {
             shear: 0.0,
             residual_clamp: 5000.0,
             plate_relief: 100.0,
+            interface_shear: 50.0,
         }
     };
     analysis.bolts = joint.bolts().iter().enumerate().map(bolt).collect();

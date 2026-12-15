@@ -77,6 +77,7 @@ pub fn bolt_results(
             shear: raised[6].hypot(raised[8]),
             residual_clamp: clamp.map_or(f64::NAN, |clamp| clamp.residual),
             plate_relief: clamp.map_or(f64::NAN, |clamp| clamp.relief),
+            interface_shear: clamp.map_or(f64::NAN, |clamp| clamp.shear),
         }
     };
     bolts.iter().enumerate().map(result).collect()

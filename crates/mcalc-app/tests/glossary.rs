@@ -36,6 +36,7 @@ fn analysis(joint: &Joint) -> Analysis {
             shear: 20.0,
             residual_clamp: 5000.0,
             plate_relief: 100.0,
+            interface_shear: 50.0,
         }
     };
     let face = InterfaceResult {

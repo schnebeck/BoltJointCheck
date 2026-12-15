@@ -42,6 +42,9 @@ pub struct BoltResult {
     pub residual_clamp: f64,
     /// Change of the plate force F_PA at the bolt in N.
     pub plate_relief: f64,
+    /// Transverse force the interface carries at the bolt in N; see
+    /// `bolt_clamp`.
+    pub interface_shear: f64,
 }
 
 /// One interface under the working loads.

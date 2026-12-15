@@ -39,6 +39,7 @@ pub fn quick(joint: &Joint, _: &Stop) -> Result<Analysis, Finding> {
         shear: 20.0,
         residual_clamp: 5000.0,
         plate_relief: 100.0,
+        interface_shear: 50.0,
     };
     let face = InterfaceResult {
         bodies: [0, 1],

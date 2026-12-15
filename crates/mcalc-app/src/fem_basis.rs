@@ -12,6 +12,7 @@
 //! and nut hold to the parts and what the model leaves out. Each part is a
 //! short paragraph of its own; the notes of the result add the details.
 
+use mcalc_core::coverage::covered;
 use mcalc_core::fem::{BoltModel, HeadCoupling};
 use mcalc_core::fem_solid::{Bearing, ThreadDiameter};
 use mcalc_core::model::Joint;
@@ -72,6 +73,9 @@ pub fn paragraphs(joint: &Joint) -> Vec<String> {
             found.push(bearing(setup.solid.bearing).to_string());
             found.push(tr("basis.fem_solid_missing").to_string());
         }
+    }
+    if covered(joint) {
+        found.push(tr("basis.fem_compare").to_string());
     }
     found
 }
