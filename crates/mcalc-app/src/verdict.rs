@@ -7,8 +7,8 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Every verification row of the result tables ends in "erfüllt" or "nicht
-//! erfüllt". The verdict counts them over all calculations, the one with
+//! Every verification row of the result tables ends in the label
+//! `verdict.fulfilled` or `verdict.failed`. The verdict counts them over all calculations, the one with
 //! the loads of the finite element method included. It is passed when
 //! every row holds, failed with the failing rows named when one does not,
 //! and failed as well when a calculation broke off. Rows without a verdict,
@@ -69,8 +69,9 @@ impl Tally {
                     self.fulfilled += 1;
                 }
                 if row.contains(&Cell::Label(FAILED)) {
-                    self.failed
-                        .push(format!("{} – {}", naming(row), table_title(table)));
+                    let name = naming(row);
+                    let title = table_title(table);
+                    self.failed.push(fill("verdict.line", &[&name, &title]));
                 }
             }
         }

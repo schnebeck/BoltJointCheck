@@ -264,6 +264,6 @@ fn failed_verdict_names_the_failing_rows() {
     assert_eq!(found.outcome, Outcome::Failed, "{}", found.headline);
     assert!(!found.lines.is_empty());
     for line in &found.lines {
-        assert!(line.contains(" – "), "{line}");
+        assert!(line.contains(" \u{2013} "), "{line}");
     }
 }
