@@ -11,6 +11,7 @@ use std::fmt::Write;
 
 use super::report::{deviation, ending, label, Measured, ALLOWED};
 use super::Setup;
+use crate::build_info;
 use crate::i18n::{fill, tr};
 
 /// Most lines of the trace of one run in the report.
@@ -128,7 +129,7 @@ pub fn compose(
     let stamp = chrono::Local::now().format("%Y-%m-%d %H:%M");
     let _ = writeln!(text, "{}\n", tr("speed.report_title"));
     let _ = writeln!(text, "{}", fill("speed.report_date", &[&stamp.to_string()]));
-    let program = fill("speed.report_program", &[env!("CARGO_PKG_VERSION")]);
+    let program = fill("speed.report_program", &[&build_info::version()]);
     let _ = writeln!(text, "{program}");
     section(&mut text, "speed.report_machine", machine);
     section(&mut text, "speed.report_search", search);

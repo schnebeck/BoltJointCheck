@@ -16,6 +16,17 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 LIMIT="${MCALC_TIMEOUT:-1800}"
 WIN_TARGET="x86_64-pc-windows-gnu"
 
+# Commit and commit date of the tree, shown beside the version; a + after the
+# commit marks changes beyond it. A value set by the caller stays, so a copy of
+# the tree without its history can carry the one of the original.
+if [ -z "${MCALC_BUILD:-}" ] && git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+    MCALC_BUILD="$(git -C "$ROOT" log -1 --format='%h %cs')"
+    if ! git -C "$ROOT" diff --quiet HEAD --; then
+        MCALC_BUILD="${MCALC_BUILD/ /+ }"
+    fi
+fi
+export MCALC_BUILD="${MCALC_BUILD:-}"
+
 # Thread count, trace, settle, grade and keep switches of the FE kernel reach the container when they are set.
 in_container() {
     timeout "$LIMIT" docker run --rm --init \
@@ -29,6 +40,7 @@ in_container() {
         --env MCALC_TET_KEEP \
         --env MCALC_TET_CASES \
         --env SHOT_PROJECT \
+        --env MCALC_BUILD \
         --volume "$ROOT":/work \
         --workdir /work \
         "$IMAGE" "$@"

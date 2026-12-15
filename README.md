@@ -341,7 +341,9 @@ ob die Verbindung geprüft ist oder wie weit die FE-Rechnung ist, die Zahl der
 Modellfehler und Hinweise und ob eine Grafikkarte mitrechnet. **Einstellungen**
 schaltet die Grafikkarte und die FP32-Zerlegung auf dem Prozessor und startet den
 Leistungstest (siehe Abschnitt FE-Kern); **Über MCalc** nennt Version, Prozessorkerne und
-die gefundene Grafikkarte.
+die gefundene Grafikkarte. Hinter der Versionsnummer stehen der Commit und sein Datum, aus dem
+das Programm gebaut ist, ein + hinter dem Commit heißt: mit Änderungen darüber hinaus. Dieselbe
+Angabe steht in der Fußzeile jedes Protokolls.
 
 Das Untermenü **Datei → Beispiele** lädt die Projektdateien des Ordners `samples/`, die in
 das Programm eingebaut sind: ein Schraubenfeld mit vier Schrauben, eine

@@ -29,6 +29,7 @@ use std::path::Path;
 pub use content::{blocks, Block, Meta, TextTable};
 pub use sheet::printable;
 
+use crate::build_info;
 use crate::i18n::fill;
 use crate::session::Session;
 
@@ -43,7 +44,7 @@ pub enum ReportError {
 
 /// Program name with version, as printed in the report.
 pub fn program() -> String {
-    fill("report.program", &[env!("CARGO_PKG_VERSION")])
+    fill("report.program", &[&build_info::version()])
 }
 
 /// The report as bytes of a PDF document.

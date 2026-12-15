@@ -10,6 +10,7 @@
 use eframe::egui::{self, Checkbox, Frame, Id, Pos2, Stroke, Ui, Vec2};
 use mcalc_fem::accel;
 
+use crate::build_info;
 use crate::i18n::{fill, tr};
 use crate::session::Session;
 use crate::ui::{files, speed_panel};
@@ -80,7 +81,7 @@ fn settings(ui: &mut Ui, session: &mut Session) {
 fn about(ui: &mut Ui) {
     ui.set_max_width(WIDTH);
     ui.heading(tr("app.title"));
-    ui.label(fill("about.version", &[env!("CARGO_PKG_VERSION")]));
+    ui.label(fill("about.version", &[&build_info::version()]));
     ui.label(tr("about.purpose"));
     ui.separator();
     let cores = num_cpus::get_physical();

@@ -10,6 +10,7 @@
 pub mod acceleration;
 pub mod app;
 pub mod bolt_loads;
+pub mod build_info;
 pub mod examples;
 pub mod expression;
 pub mod fem_basis;
