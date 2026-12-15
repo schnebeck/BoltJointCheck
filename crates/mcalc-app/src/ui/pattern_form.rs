@@ -8,18 +8,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use eframe::egui::{self, Ui};
-use mcalc_core::fastener::Fastener;
 use mcalc_core::model::{Layout, LayoutKind, Pattern};
 use mcalc_core::pattern::COUNT_LIMIT;
 
+use super::cells;
 use super::input_patterns::switched;
-use super::{cells, type_choice};
 use crate::i18n::tr;
 use crate::texts::layout_name;
 
 const UNIT_LENGTH: &str = "mm";
-/// Salt of the choice of the fastener type; no table row has this index.
-const CHOICE_SALT: usize = usize::MAX;
 
 fn row(ui: &mut Ui, key: &'static str, unit: &str, add_field: impl FnOnce(&mut Ui)) {
     cells::formula(ui, tr(key));
@@ -84,7 +81,7 @@ fn fields(ui: &mut Ui, pattern: &mut Pattern) {
 }
 
 /// The choice of the layout and the fields of the pattern.
-pub fn show(ui: &mut Ui, pattern: &mut Pattern, fasteners: &[Fastener]) {
+pub fn show(ui: &mut Ui, pattern: &mut Pattern) {
     ui.horizontal(|ui| {
         let current = pattern.layout.kind();
         for kind in LayoutKind::ALL {
@@ -100,10 +97,5 @@ pub fn show(ui: &mut Ui, pattern: &mut Pattern, fasteners: &[Fastener]) {
             cells::name(ui, &mut pattern.name)
         });
         fields(ui, pattern);
-        row(ui, "input.fastener", "", |ui| {
-            let chosen = &mut pattern.fastener;
-            let width = type_choice::WIDTH;
-            type_choice::show(ui, CHOICE_SALT, width, chosen, fasteners, false);
-        });
     });
 }

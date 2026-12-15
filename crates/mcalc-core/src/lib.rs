@@ -16,6 +16,7 @@
 pub mod adjoining;
 pub mod assembly;
 mod body_order;
+pub mod bolt_share;
 pub mod calc;
 pub mod countersunk;
 pub mod coverage;

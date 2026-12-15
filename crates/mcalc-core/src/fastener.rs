@@ -79,6 +79,10 @@ pub struct Fastener {
     /// the hole diameter d_h (VDI 2230 Blatt 1, 5.5.6.3, Eq. (219)).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub fitted: bool,
+    /// The sizes of the standards were taken over. A field that the
+    /// standards fill and that differs from them since counts as changed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub standard: bool,
     /// Coefficient of thermal expansion alpha_S of the bolt in 10^-6 / K.
     #[serde(default = "bolt_expansion")]
     pub expansion: f64,
@@ -130,6 +134,7 @@ impl Fastener {
             washer_nut: None,
             eccentric: None,
             fitted: false,
+            standard: false,
             expansion: BOLT_EXPANSION,
             temperature: ROOM_TEMPERATURE,
         }
@@ -188,6 +193,7 @@ impl Fastener {
         };
         self.head_diameter = bearing;
         self.hole_diameter = hole;
+        self.standard = true;
         if self.head_kind == HeadKind::Countersunk {
             self.countersunk = Countersunk::standard(self.diameter);
             self.counterbore = None;
@@ -195,6 +201,13 @@ impl Fastener {
         }
         self.apply_standard_fittings();
         true
+    }
+
+    /// The type as `apply_standard_sizes` would leave it; none without a
+    /// table entry for its diameter and head.
+    pub fn with_standard_sizes(&self) -> Option<Fastener> {
+        let mut twin = self.clone();
+        twin.apply_standard_sizes().then_some(twin)
     }
 
     /// Takes the sizes of nut and washers for the nominal diameter from the

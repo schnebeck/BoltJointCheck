@@ -17,8 +17,8 @@ use eframe::egui::{self, Ui};
 use mcalc_core::fastener::Fastener;
 use mcalc_core::seat::countersink_for;
 
-use super::cells;
 use super::input_assembly::{coarse, row};
+use super::{cells, norm_marks};
 use crate::i18n::tr;
 use crate::texts::plain_number;
 
@@ -32,6 +32,9 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
         fastener.counterbore = None;
     }
     let bearing = fastener.cone().map(|cone| cone.bearing_diameter());
+    let twin = fastener.with_standard_sizes();
+    let standard = twin.as_ref().and_then(|twin| twin.countersunk);
+    let taken = fastener.standard;
     let Some(head) = &mut fastener.countersunk else {
         return;
     };
@@ -39,48 +42,46 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
     ui.indent("countersink", |ui| {
         egui::Grid::new("countersink").striped(true).show(ui, |ui| {
             let length = UNIT_LENGTH;
-            coarse(
-                ui,
-                "assembly.countersink_theoretical",
-                length,
-                &mut head.head_theoretical,
-            );
-            coarse(
-                ui,
-                "assembly.countersink_head_max",
-                length,
-                &mut head.head_max,
-            );
-            coarse(
-                ui,
-                "assembly.countersink_head_min",
-                length,
-                &mut head.head_min,
-            );
-            coarse(
-                ui,
-                "assembly.countersink_height",
-                length,
-                &mut head.head_height,
-            );
-            coarse(
-                ui,
-                "assembly.countersink_transition",
-                length,
-                &mut head.transition,
-            );
-            coarse(
-                ui,
-                "assembly.countersink_diameter",
-                length,
-                &mut head.sink_diameter,
-            );
-            coarse(
-                ui,
-                "assembly.countersink_depth",
-                length,
-                &mut head.sink_depth,
-            );
+            let fields: [(&'static str, &mut f64, Option<f64>); 7] = [
+                (
+                    "assembly.countersink_theoretical",
+                    &mut head.head_theoretical,
+                    standard.map(|sizes| sizes.head_theoretical),
+                ),
+                (
+                    "assembly.countersink_head_max",
+                    &mut head.head_max,
+                    standard.map(|sizes| sizes.head_max),
+                ),
+                (
+                    "assembly.countersink_head_min",
+                    &mut head.head_min,
+                    standard.map(|sizes| sizes.head_min),
+                ),
+                (
+                    "assembly.countersink_height",
+                    &mut head.head_height,
+                    standard.map(|sizes| sizes.head_height),
+                ),
+                (
+                    "assembly.countersink_transition",
+                    &mut head.transition,
+                    standard.map(|sizes| sizes.transition),
+                ),
+                (
+                    "assembly.countersink_diameter",
+                    &mut head.sink_diameter,
+                    standard.map(|sizes| sizes.sink_diameter),
+                ),
+                (
+                    "assembly.countersink_depth",
+                    &mut head.sink_depth,
+                    standard.map(|sizes| sizes.sink_depth),
+                ),
+            ];
+            for (key, value, sized) in fields {
+                norm_marks::row(ui, key, length, value, (sized, taken));
+            }
             let degree = tr("unit.degree");
             coarse(ui, "assembly.countersink_angle", degree, &mut head.angle);
             if let Some(bearing) = bearing {

@@ -147,9 +147,9 @@ fn open_wizard_is_drawn_and_leaves_the_table_until_it_is_confirmed() {
     let mut session = Session::default();
     let joint = session.joint.clone();
     frame(&context, &mut session);
-    pattern_wizard::open_new(&context, &session.joint.patterns);
+    pattern_wizard::open_new(&context, &session.joint);
     frame(&context, &mut session);
-    pattern_wizard::open_row(&context, 0, &session.joint.patterns[0]);
+    pattern_wizard::open_row(&context, &session.joint, 0);
     frame(&context, &mut session);
     frame(&context, &mut session);
     assert_eq!(session.joint, joint);

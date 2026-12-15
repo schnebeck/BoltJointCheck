@@ -11,8 +11,8 @@ use eframe::egui::{self, Ui};
 use mcalc_core::fastener::Fastener;
 use mcalc_core::fittings::{NutClass, Turned, Washer};
 
-use super::cells;
 use super::input_assembly::{choice, coarse};
+use super::{cells, norm_marks};
 use crate::i18n::tr;
 use crate::texts::turned_text;
 
@@ -22,7 +22,9 @@ const UNIT_STRESS: &str = "MPa";
 const INTERFACE_START: f64 = 1.5;
 
 /// Nut of a through-bolt joint and the part that is turned.
-fn nut(ui: &mut Ui, fastener: &mut Fastener) {
+fn nut(ui: &mut Ui, fastener: &mut Fastener, twin: Option<&Fastener>) {
+    let taken = fastener.standard;
+    let standard = twin.map(|twin| twin.nut.bearing_diameter);
     egui::Grid::new("nut").striped(true).show(ui, |ui| {
         choice(
             ui,
@@ -31,11 +33,13 @@ fn nut(ui: &mut Ui, fastener: &mut Fastener) {
             &NutClass::ALL,
             NutClass::designation,
         );
-        coarse(
+        let value = &mut fastener.nut.bearing_diameter;
+        norm_marks::row(
             ui,
             "assembly.nut_diameter",
             UNIT_LENGTH,
-            &mut fastener.nut.bearing_diameter,
+            value,
+            (standard, taken),
         );
         choice(
             ui,
@@ -69,7 +73,19 @@ fn tapped(ui: &mut Ui, fastener: &mut Fastener) {
 /// Checkbox that adds or removes the washer, and its sizes while it exists.
 /// A washer that is added takes the sizes of the standard for `diameter` and
 /// the limiting surface pressure `limit` of the clamped parts.
-fn washer(ui: &mut Ui, key: &'static str, washer: &mut Option<Washer>, diameter: f64, limit: f64) {
+/// The sizes of the standards for one washer and whether the type took them over.
+struct Normed<'a> {
+    washer: Option<&'a Washer>,
+    taken: bool,
+}
+
+fn washer(
+    ui: &mut Ui,
+    key: &'static str,
+    washer: &mut Option<Washer>,
+    [diameter, limit]: [f64; 2],
+    normed: Normed,
+) {
     let mut present = washer.is_some();
     if ui.checkbox(&mut present, tr(key)).changed() {
         *washer = present.then(|| Washer::for_size(diameter, limit));
@@ -79,13 +95,32 @@ fn washer(ui: &mut Ui, key: &'static str, washer: &mut Option<Washer>, diameter:
     };
     ui.indent(key, |ui| {
         egui::Grid::new(key).striped(true).show(ui, |ui| {
-            coarse(ui, "assembly.washer_inner", UNIT_LENGTH, &mut washer.inner);
-            coarse(ui, "assembly.washer_outer", UNIT_LENGTH, &mut washer.outer);
-            coarse(
+            let taken = normed.taken;
+            let inner = normed.washer.map(|twin| twin.inner);
+            let outer = normed.washer.map(|twin| twin.outer);
+            let thickness = normed.washer.map(|twin| twin.thickness);
+            let length = UNIT_LENGTH;
+            norm_marks::row(
+                ui,
+                "assembly.washer_inner",
+                length,
+                &mut washer.inner,
+                (inner, taken),
+            );
+            norm_marks::row(
+                ui,
+                "assembly.washer_outer",
+                length,
+                &mut washer.outer,
+                (outer, taken),
+            );
+            let value = &mut washer.thickness;
+            norm_marks::row(
                 ui,
                 "assembly.washer_thickness",
-                UNIT_LENGTH,
-                &mut washer.thickness,
+                length,
+                value,
+                (thickness, taken),
             );
             coarse(
                 ui,
@@ -104,17 +139,40 @@ fn washer(ui: &mut Ui, key: &'static str, washer: &mut Option<Washer>, diameter:
 /// of the bodies under the head and under the nut; a washer that is added
 /// starts with them.
 pub fn show(ui: &mut Ui, fastener: &mut Fastener, through: bool, limits: [f64; 2]) {
+    let twin = fastener.with_standard_sizes();
+    let twin = twin.as_ref();
     cells::formula_strong(ui, tr("input.fittings"));
     if through {
-        nut(ui, fastener);
+        nut(ui, fastener, twin);
     } else {
         tapped(ui, fastener);
     }
     let diameter = fastener.diameter;
+    let taken = fastener.standard;
+    let normed = Normed {
+        washer: twin.and_then(|twin| twin.washer_head.as_ref()),
+        taken,
+    };
     let head = &mut fastener.washer_head;
-    washer(ui, "assembly.washer_head", head, diameter, limits[0]);
+    washer(
+        ui,
+        "assembly.washer_head",
+        head,
+        [diameter, limits[0]],
+        normed,
+    );
     if through {
+        let normed = Normed {
+            washer: twin.and_then(|twin| twin.washer_nut.as_ref()),
+            taken,
+        };
         let nut = &mut fastener.washer_nut;
-        washer(ui, "assembly.washer_nut", nut, diameter, limits[1]);
+        washer(
+            ui,
+            "assembly.washer_nut",
+            nut,
+            [diameter, limits[1]],
+            normed,
+        );
     }
 }

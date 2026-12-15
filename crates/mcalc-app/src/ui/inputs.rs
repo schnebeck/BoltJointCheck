@@ -17,29 +17,17 @@ use mcalc_core::model::Joint;
 use mcalc_core::validate::{validate, Section};
 
 use super::{
-    bedded_choice, bolt_places, input_assembly, input_bodies, input_fasteners, input_fem,
-    input_issues, input_loading, input_loads, input_materials, input_patterns, method_choice,
-    pattern_wizard,
+    bedded_choice, bolt_places, input_assembly, input_bodies, input_fem, input_issues,
+    input_loading, input_loads, input_materials, input_patterns, method_choice, pattern_wizard,
 };
 use crate::i18n::tr;
 use crate::session::{Selection, Session};
 
-/// A section that also opens while `asked` is set.
-fn section_on_demand(
-    ui: &mut Ui,
-    title: &'static str,
-    asked: bool,
-    add_contents: impl FnOnce(&mut Ui),
-) {
+fn section(ui: &mut Ui, title: &'static str, add_contents: impl FnOnce(&mut Ui)) {
     egui::CollapsingHeader::new(egui::RichText::new(title).heading())
         .default_open(true)
-        .open(asked.then_some(true))
         .show(ui, add_contents);
     ui.add_space(6.0);
-}
-
-fn section(ui: &mut Ui, title: &'static str, add_contents: impl FnOnce(&mut Ui)) {
-    section_on_demand(ui, title, false, add_contents);
 }
 
 /// The method of the load distribution is one choice; the bolt row model
@@ -83,8 +71,8 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
                 input_materials::show(ui, &mut joint.bodies);
             });
             section(ui, tr("input.bolts"), |ui| {
-                input_patterns::show(ui, joint);
-                pattern_wizard::show(ui, &joint.bodies, &joint.fasteners, &mut joint.patterns);
+                input_patterns::show(ui, joint, &issues);
+                pattern_wizard::show(ui, joint);
                 bolt_places::show(ui, &joint.bolts(), &joint.fasteners);
                 input_issues::show(ui, &issues, Section::Bolts);
             });
@@ -94,10 +82,6 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
             });
             section(ui, tr("input.assembly"), |ui| {
                 input_assembly::show(ui, &mut joint.assembly);
-            });
-            let asked = input_fasteners::revealed(ui.ctx()).is_some();
-            section_on_demand(ui, tr("input.fasteners"), asked, |ui| {
-                input_fasteners::show(ui, joint, &issues);
             });
             section(ui, tr("input.loading"), |ui| {
                 let height = introduction_height(joint);

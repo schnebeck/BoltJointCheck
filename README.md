@@ -161,33 +161,33 @@ und Querkräfte jeder Schraube und die höchstbelasteten Schrauben.
    die Prüfungen, die Ansichten und das Protokoll. Die Liste steht als
    „Koordinaten der Schrauben“ unter der Tabelle und im Protokoll. Der
    Assistent löst eine Zeile auf Wunsch in Einzelschrauben auf, die sich
-   danach einzeln ändern lassen. Jede Zeile wählt ihren Schraubentyp: Die
-   Auswahl nennt die Typen der Verbindung mit ihrem Gewinde. Größe, Gewinde
-   und Festigkeit gehören zum Typ; der Eintrag „Größe und Gewinde ändern …“
-   am Ende der Auswahl öffnet das Formular des gewählten Typs. Die Spalte
-   „Senkung“ zeigt, wie der Kopf des Typs im obersten Körper
-   sitzt, und ändert es direkt: keine Senkung (Kopf auf der Fläche),
-   zylindrische Senkung oder Kegelsenkung mit Senkkopf. Die Senkung bleibt
-   eine Angabe des Typs, damit alle Schrauben eines Typs denselben Kopf und
-   dieselbe Bohrung haben: Nutzt nur diese Zeile den Typ, ändert sich der
-   Typ; nutzen ihn weitere Zeilen, wählt die Zeile einen vorhandenen Typ,
-   der sich nur in der Senkung unterscheidet, oder bekommt eine Kopie des
-   Typs mit der neuen Senkung. Die Senkung startet mit Tiefe 0,7 · d_W und
-   Durchmesser 1,2 · d_W, die Kegelsenkung mit den Maßen nach
-   DIN EN ISO 10642 und DIN 74-1; ein Senkkopf, der die Kegelsenkung
-   verlässt, wird auf der Fläche zum Sechskant-, in der zylindrischen
-   Senkung zum Zylinderkopf mit dem Auflagedurchmesser seiner Norm.
+   danach einzeln ändern lassen. In der Spalte „Schraube“ bekommt jede
+   Zeile eine eigene Schraube oder nutzt „wie S1“ die Schraube einer Zeile
+   darüber, die eine eigene hat; eine solche Zeile zeigt von der Schraube
+   nichts weiter. Unter einer Zeile mit eigener Schraube steht deren Zeile
+   mit Größe, Steigung, Art (Sechskant nach DIN EN ISO 4014/4017, Zylinder
+   nach DIN EN ISO 4762, Senkkopf nach DIN EN ISO 10642),
+   Festigkeitsklasse, Länge l und Senkung, dahinter „Normwerte
+   übernehmen“; „Weitere Angaben“ öffnet darunter die übrigen Werte. Jede
+   Änderung zeigt die 3D-Ansicht sofort. Die Senkung zeigt, wie der Kopf
+   im obersten Körper sitzt: keine Senkung (Kopf auf der Fläche),
+   zylindrische Senkung oder Kegelsenkung mit Senkkopf. Sie gehört zur
+   Schraube, Zeilen mit „wie S1“ haben dieselbe. Die Senkung startet mit
+   Tiefe 0,7 · d_W und Durchmesser 1,2 · d_W, die Kegelsenkung mit den
+   Maßen nach DIN EN ISO 10642 und DIN 74-1; ein Senkkopf, der die
+   Kegelsenkung verlässt, wird zum Sechskantkopf auf der Fläche mit dem
+   Auflagedurchmesser seiner Norm. Intern hält die Projektdatei die
+   Schrauben als Schraubentypen; die erste Zeile, die einen Typ nennt,
+   definiert ihn, und ein Typ, den keine Zeile mehr nennt, entfällt.
 4. **Lasten**: Kraft und Moment mit Angriffspunkt; y ist die Höhe über der
    Trennfuge.
 5. **Verbindung**: was für alle Verschraubungsstellen gilt: Verbindungsart
    (Durchsteck- oder Einschraubverbindung), Reibungszahl und Anzahl der
    Trennfugen, Lastverhältnis und die mitfedernde Höhe h_F des gebetteten
    Biegebalkens.
-6. **Schraubentypen**: Ein Typ fasst Gewinde, Schraube, Bohrung, Mutter und
-   Scheiben zusammen; die Verbindung hat einen oder mehrere Typen, und jedes
-   Lochbild nennt seinen Typ. „Als Kopie hinzufügen“ legt einen weiteren Typ
-   mit den Werten eines vorhandenen an. „Typ entfernen“ hängt die Lochbilder
-   des Typs an den ersten Typ; der letzte Typ bleibt bestehen. Je Typ:
+6. **Weitere Angaben zur Schraube**, aufklappbar unter jeder Zeile mit
+   eigener Schraube. Eine Schraube fasst Gewinde, Kopf, Bohrung, Mutter und
+   Scheiben zusammen. Je Schraube:
    - Gewinde: Größe (M1 bis M68) und Steigung. Zur Wahl stehen das
      Regelgewinde nach DIN 13-1 und die Feingewinde der Schrauben nach
      DIN EN ISO 8765, zum Beispiel M12×1,5 und M12×1,25.
@@ -227,11 +227,16 @@ und Querkräfte jeder Schraube und die höchstbelasteten Schrauben.
      „Nachgiebigkeiten und Kraftverhältnis“ und F_SA gelten für die Schraube
      mit der größten Axialkraft, die Tabelle „Ersatzaußendurchmesser je
      Schraube“ nennt D_A und Φ_K jeder Schraube. Ohne Haken gilt der
-     eingegebene D_A für alle Schrauben des Typs. Die Normmaße lassen sich aus den Tabellen übernehmen:
+     eingegebene D_A für alle Schrauben des Typs. „Normwerte übernehmen“ setzt aus den Tabellen:
      Kleinstmaß der Kopfauflage nach DIN EN ISO 4014 oder DIN EN ISO 4762,
      Senkkopf nach DIN EN ISO 10642 mit Senkung nach DIN 74-1, Form F,
      Durchgangsloch nach DIN EN 20273, Reihe mittel, Mutter nach
-     DIN EN ISO 4032, Scheiben nach DIN EN ISO 7089. Für den Setzbetrag
+     DIN EN ISO 4032, Scheiben nach DIN EN ISO 7089. Ein Feld, das diese
+     Tabellen füllen, ist grün, solange es den Normwert für Größe und Art
+     der Schraube hat, und gelb, wenn es nach dem Übernehmen davon abweicht;
+     der Tooltip nennt den Normwert. Nach einem Wechsel von Größe oder Art
+     werden die übernommenen Felder deshalb gelb, bis die Normwerte erneut
+     übernommen sind. Für den Setzbetrag
      schlägt ein Menü die Richtwerte nach VDI 2230 Blatt 1, Tabelle 5, vor;
      es zählt die Auflagen und Trennfugen des Typs selbst.
    - Zylindrische Senkung für den Kopf im obersten Körper: Die Klemmlänge

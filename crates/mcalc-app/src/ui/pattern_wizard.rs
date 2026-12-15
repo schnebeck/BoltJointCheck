@@ -8,10 +8,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use eframe::egui::{self, Color32, Context, Id, Stroke, Ui};
-use mcalc_core::fastener::Fastener;
-use mcalc_core::model::{Body, Layout, LayoutKind, Pattern};
+use mcalc_core::model::{Joint, Layout, LayoutKind, Pattern};
 
 use super::input_patterns::{new_pattern, switched};
+use super::wizard_bolt::{self, DraftBolt};
 use super::{pattern_form, pattern_preview};
 use crate::i18n::{fill, tr};
 
@@ -24,6 +24,7 @@ const FRAME_WIDTH: f32 = 1.5;
 struct Draft {
     pattern: Pattern,
     target: Option<usize>,
+    bolt: DraftBolt,
 }
 
 fn slot() -> Id {
@@ -47,25 +48,31 @@ pub fn start(patterns: &[Pattern]) -> Pattern {
 }
 
 /// Opens the wizard for a pattern that becomes a new row.
-pub fn open_new(context: &Context, patterns: &[Pattern]) {
-    let pattern = start(patterns);
+pub fn open_new(context: &Context, joint: &Joint) {
+    let pattern = start(&joint.patterns);
+    let bolt = wizard_bolt::for_new(joint);
     store(
         context,
         Draft {
             pattern,
             target: None,
+            bolt,
         },
     );
 }
 
 /// Opens the wizard for the pattern of the row `index`.
-pub fn open_row(context: &Context, index: usize, pattern: &Pattern) {
-    let pattern = pattern.clone();
+pub fn open_row(context: &Context, joint: &Joint, index: usize) {
+    let Some(pattern) = joint.patterns.get(index).cloned() else {
+        return;
+    };
+    let bolt = wizard_bolt::for_row(joint, index);
     store(
         context,
         Draft {
             pattern,
             target: Some(index),
+            bolt,
         },
     );
 }
@@ -86,15 +93,29 @@ pub fn dissolve(patterns: &mut Vec<Pattern>, index: usize) {
     }
 }
 
-/// Draws the wizard while it is open. A confirmed pattern goes into
-/// `patterns`; it names one of the types in `fasteners`.
-pub fn show(ui: &mut Ui, bodies: &[Body], fasteners: &[Fastener], patterns: &mut Vec<Pattern>) {
+/// Puts the pattern of the draft with its bolt into the joint; the result
+/// is the index of its row.
+fn confirm(joint: &mut Joint, draft: Draft) -> usize {
+    let defined = wizard_bolt::defined(joint, draft.target);
+    let index = match draft.target {
+        Some(index) if index < joint.patterns.len() => index,
+        _ => joint.patterns.len(),
+    };
+    place(&mut joint.patterns, draft.pattern, draft.target);
+    wizard_bolt::apply(joint, index, draft.bolt, defined);
+    index
+}
+
+/// Draws the wizard while it is open. A confirmed pattern goes into the
+/// joint with its bolt.
+pub fn show(ui: &mut Ui, joint: &mut Joint) {
     let context = ui.ctx().clone();
     let stored: Option<Draft> = context.data(|data| data.get_temp(slot()));
     let Some(mut draft) = stored else {
         return;
     };
-    let others: Vec<Pattern> = patterns
+    let others: Vec<Pattern> = joint
+        .patterns
         .iter()
         .enumerate()
         .filter(|(index, _)| Some(*index) != draft.target)
@@ -113,12 +134,23 @@ pub fn show(ui: &mut Ui, bodies: &[Body], fasteners: &[Fastener], patterns: &mut
         .show(&context, |ui| {
             ui.heading(tr("wizard.title"));
             ui.separator();
+            let row = draft.target.unwrap_or(joint.patterns.len());
             ui.horizontal_top(|ui| {
-                ui.vertical(|ui| pattern_form::show(ui, &mut draft.pattern, fasteners));
                 ui.vertical(|ui| {
-                    let around = (bodies, fasteners, others.as_slice());
-                    pattern_preview::show(ui, around, &draft.pattern);
-                    let count = draft.pattern.bolts(fasteners).len().to_string();
+                    pattern_form::show(ui, &mut draft.pattern);
+                    ui.add_space(6.0);
+                    wizard_bolt::show(ui, joint, row, &mut draft.bolt);
+                });
+                ui.vertical(|ui| {
+                    let (fasteners, shown) =
+                        wizard_bolt::preview(joint, &draft.pattern, &draft.bolt);
+                    let around = (
+                        joint.bodies.as_slice(),
+                        fasteners.as_slice(),
+                        others.as_slice(),
+                    );
+                    pattern_preview::show(ui, around, &shown);
+                    let count = shown.bolts(&fasteners).len().to_string();
                     ui.weak(fill("wizard.preview", &[&count]));
                 });
             });
@@ -141,12 +173,11 @@ pub fn show(ui: &mut Ui, bodies: &[Body], fasteners: &[Fastener], patterns: &mut
     let cancelled = cancelled || modal.should_close();
     if dissolved {
         // The row takes the fields of the wizard first, then it is split.
-        let index = draft.target.unwrap_or(patterns.len());
-        place(patterns, draft.pattern, draft.target);
-        dissolve(patterns, index);
+        let index = confirm(joint, draft);
+        dissolve(&mut joint.patterns, index);
         close(&context);
     } else if confirmed {
-        place(patterns, draft.pattern, draft.target);
+        confirm(joint, draft);
         close(&context);
     } else if !cancelled {
         store(&context, draft);

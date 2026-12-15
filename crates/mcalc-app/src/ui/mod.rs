@@ -8,6 +8,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 pub mod bedded_choice;
+mod bolt_choice;
+mod bolt_line;
 pub mod bolt_marks;
 pub mod bolt_places;
 pub mod camera;
@@ -43,7 +45,9 @@ pub mod marks;
 pub mod method_choice;
 pub mod moment_marks;
 pub mod navigation;
+pub mod norm_marks;
 pub mod number_field;
+mod pattern_columns;
 mod pattern_form;
 mod pattern_preview;
 pub mod pattern_wizard;
@@ -62,3 +66,4 @@ pub mod status;
 pub mod support_marks;
 pub mod type_choice;
 pub mod views;
+mod wizard_bolt;
