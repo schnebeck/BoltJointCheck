@@ -13,12 +13,11 @@
 //! from below keep it as well.
 
 use eframe::egui::Ui;
-use mcalc_core::bolt_share::{owner, owns, prune, sources};
+use mcalc_core::bolt_share::{owner, owns, prune};
 use mcalc_core::fastener::Fastener;
 use mcalc_core::model::{Joint, Pattern};
 
-use super::bolt_choice::{self, Choice};
-use super::{bolt_line, cells, list_choice};
+use super::{bolt_choice, bolt_line, cells};
 use crate::i18n::tr;
 
 #[derive(Clone, Debug)]
@@ -53,23 +52,25 @@ pub fn for_row(joint: &Joint, index: usize) -> DraftBolt {
     }
 }
 
-/// The choice of the bolt and, for a bolt of its own, its line. `row` is
-/// the index the pattern has or gets.
+/// The box that defines the bolt and, for a bolt of its own, its line.
+/// `row` is the index the pattern has or gets.
 pub fn show(ui: &mut Ui, joint: &Joint, row: usize, bolt: &mut DraftBolt) {
-    let names: Vec<String> = joint.patterns.iter().map(|row| row.name.clone()).collect();
-    let current = match bolt {
-        DraftBolt::Own(_) => Choice::Own,
-        DraftBolt::Like(source) => Choice::Like(*source),
+    let defined = matches!(bolt, DraftBolt::Own(_));
+    let source = match bolt {
+        DraftBolt::Like(source) => Some(*source),
+        DraftBolt::Own(_) => bolt_choice::nearest(joint, row),
     };
-    let above = sources(joint, row).into_iter().map(Choice::Like);
-    let all: Vec<Choice> = std::iter::once(Choice::Own).chain(above).collect();
+    let name = source.and_then(|source| joint.patterns.get(source));
+    let name = name.map(|pattern| pattern.name.clone());
     ui.horizontal(|ui| {
-        cells::formula(ui, tr("bolt.column"));
-        let text = |choice| bolt_choice::text(&names, choice);
-        let picked = list_choice::pick(ui, "wizard_bolt", bolt_choice::WIDTH, current, all, text);
-        match picked {
-            Some(Choice::Own) => *bolt = for_row_own(joint, bolt),
-            Some(Choice::Like(source)) => *bolt = DraftBolt::Like(source),
+        cells::formula(ui, tr("bolt.wizard"));
+        match bolt_choice::pick(ui, defined, name.as_deref()) {
+            Some(true) => *bolt = for_row_own(joint, bolt),
+            Some(false) => {
+                if let Some(source) = source {
+                    *bolt = DraftBolt::Like(source);
+                }
+            }
             None => {}
         }
     });

@@ -7,9 +7,10 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Size, pitch, head with its standard, property class, length and seat
-//! of the bolt stay in view, followed by the button that takes the sizes of
-//! the standards over. Every change shows in the drawing at once.
+//! Size, head with its standard, property class and length of the bolt
+//! stay in view, followed by the button that takes the sizes of the
+//! standards over. Pitch and seat follow the standard as well and open with
+//! the remaining values. Every change shows in the drawing at once.
 
 use eframe::egui::{self, Ui};
 use mcalc_core::assembly::{HeadKind, StrengthClass};
@@ -66,8 +67,6 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
     ui.horizontal_wrapped(|ui| {
         label(ui, "bolt.size", "bolt.size_hint");
         input_fastener::size_choice(ui, fastener);
-        label(ui, "bolt.pitch", "bolt.pitch_hint");
-        input_fastener::pitch_choice(ui, fastener);
         label(ui, "bolt.kind", "bolt.kind_hint");
         let kinds = HeadKind::ALL;
         let kind = list_choice::pick(ui, "kind", KIND_WIDTH, fastener.head_kind, kinds, kind_text);
@@ -91,10 +90,18 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
         label(ui, "bolt.length", "bolt.length_hint");
         cells::number(ui, &mut fastener.bolt_length);
         ui.label("mm");
+        standard_button(ui, fastener);
+    });
+}
+
+/// Pitch and seat of the bolt, at the head of its remaining values.
+pub fn pitch_and_seat(ui: &mut Ui, fastener: &mut Fastener) {
+    ui.horizontal_wrapped(|ui| {
+        label(ui, "bolt.pitch", "bolt.pitch_hint");
+        input_fastener::pitch_choice(ui, fastener);
         label(ui, "bolt.seat", "seat.hint");
         if let Some(seat) = seat_choice::pick(ui, Seat::of(fastener)) {
             set_seat(fastener, seat);
         }
-        standard_button(ui, fastener);
     });
 }

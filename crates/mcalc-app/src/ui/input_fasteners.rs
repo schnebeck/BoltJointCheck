@@ -80,6 +80,7 @@ fn details(ui: &mut Ui, joint: &mut Joint, index: usize) {
     let eccentric = input_eccentric::View::of(joint, index);
     let fastener = &mut joint.fasteners[index];
     hint::keyed(ui, "input.fasteners_hint");
+    bolt_line::pitch_and_seat(ui, fastener);
     input_fastener::show(ui, fastener, &guides);
     input_outer::show(ui, fastener, &outer);
     if fastener.head_kind == HeadKind::Countersunk {

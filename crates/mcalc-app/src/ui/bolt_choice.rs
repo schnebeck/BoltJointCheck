@@ -1,5 +1,5 @@
 // MCalc - crates/mcalc-app/src/ui/bolt_choice.rs
-// Choice of the bolt of a pattern: its own or one defined above.
+// Choice of the bolt of a pattern: defined in its row or as above.
 //
 // Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // Generator: Claude Opus 5.5
@@ -7,63 +7,54 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A pattern defines its bolt itself or uses the bolt of a pattern above
-//! it that defines one; the list names that pattern and shows nothing of
-//! its bolt.
+//! A checked box defines the bolt below the row. An unchecked box uses the
+//! bolt of the nearest pattern above that defines one, and names it; the
+//! bolt itself is not shown again. The first row always defines its bolt.
 
+use eframe::egui::{self, Ui};
 use mcalc_core::bolt_share::{own, owner, share, sources};
 use mcalc_core::model::Joint;
 
-use super::list_choice;
 use crate::i18n::{fill, tr};
 
-pub const WIDTH: f32 = 130.0;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Choice {
-    Own,
-    /// The bolt of the pattern with this index.
-    Like(usize),
+/// The pattern above `index` whose bolt an unchecked box uses.
+pub fn nearest(joint: &Joint, index: usize) -> Option<usize> {
+    sources(joint, index).last().copied()
 }
 
-/// Text of a choice; `names` are the names of the patterns.
-pub fn text(names: &[String], choice: Choice) -> String {
-    match choice {
-        Choice::Own => tr("bolt.own").to_string(),
-        Choice::Like(source) => {
-            let name = names.get(source).map_or("", String::as_str);
-            fill("bolt.like", &[name])
+/// The box with the name of the used bolt beside it. `source` is the
+/// pattern whose bolt the row uses or would use; without one the box stays
+/// checked. Returns the new state after a click.
+pub fn pick(ui: &mut Ui, defined: bool, source: Option<&str>) -> Option<bool> {
+    let mut checked = defined;
+    let enabled = !defined || source.is_some();
+    let response = ui
+        .add_enabled(enabled, egui::Checkbox::without_text(&mut checked))
+        .on_hover_text(tr("bolt.defined_hint"))
+        .on_disabled_hover_text(tr("bolt.first_hint"));
+    if !defined {
+        if let Some(name) = source {
+            ui.weak(fill("bolt.like", &[name]));
         }
     }
+    (response.changed() && checked != defined).then_some(checked)
 }
 
-/// The current choice of the pattern `index`.
-pub fn current(joint: &Joint, index: usize) -> Choice {
-    match owner(joint, index) {
-        Some(source) if source != index => Choice::Like(source),
-        _ => Choice::Own,
-    }
-}
-
-/// The choices of the pattern `index`: its own bolt and the bolts above.
-pub fn options(joint: &Joint, index: usize) -> Vec<Choice> {
-    let above = sources(joint, index).into_iter().map(Choice::Like);
-    std::iter::once(Choice::Own).chain(above).collect()
-}
-
-/// The choice of the bolt in the row `index`; a pick changes the joint.
-pub fn show(ui: &mut eframe::egui::Ui, joint: &mut Joint, index: usize) {
-    let names: Vec<String> = joint.patterns.iter().map(|row| row.name.clone()).collect();
-    let current = current(joint, index);
-    let all = options(joint, index);
-    let salt = ("pattern_bolt", index);
-    let picked = list_choice::pick(ui, salt, WIDTH, current, all, |choice| text(&names, choice));
-    match picked {
-        Some(Choice::Own) => {
+/// The box of the row `index`; a click changes the joint.
+pub fn show(ui: &mut Ui, joint: &mut Joint, index: usize) {
+    let used = owner(joint, index).filter(|source| *source != index);
+    let defined = used.is_none();
+    let source = used.or_else(|| nearest(joint, index));
+    let name = source.and_then(|source| joint.patterns.get(source));
+    let name = name.map(|pattern| pattern.name.clone());
+    match pick(ui, defined, name.as_deref()) {
+        Some(true) => {
             own(joint, index);
         }
-        Some(Choice::Like(source)) => {
-            share(joint, index, source);
+        Some(false) => {
+            if let Some(source) = source {
+                share(joint, index, source);
+            }
         }
         None => {}
     }

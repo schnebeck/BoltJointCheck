@@ -163,14 +163,15 @@ und Querkräfte jeder Schraube und die höchstbelasteten Schrauben.
    die Prüfungen, die Ansichten und das Protokoll. Die Liste steht als
    „Koordinaten der Schrauben“ unter der Tabelle und im Protokoll. Der
    Assistent löst eine Zeile auf Wunsch in Einzelschrauben auf, die sich
-   danach einzeln ändern lassen. In der Spalte „Schraube“ bekommt jede
-   Zeile eine eigene Schraube oder nutzt „wie S1“ die Schraube einer Zeile
-   darüber, die eine eigene hat; eine solche Zeile zeigt von der Schraube
-   nichts weiter. Unter einer Zeile mit eigener Schraube steht deren Zeile
-   mit Größe, Steigung, Art (Sechskant nach DIN EN ISO 4014/4017, Zylinder
-   nach DIN EN ISO 4762, Senkkopf nach DIN EN ISO 10642),
-   Festigkeitsklasse, Länge l und Senkung, dahinter „Normwerte
-   übernehmen“; „Weitere Angaben“ öffnet darunter die übrigen Werte. Jede
+   danach einzeln ändern lassen. Mit Häkchen in der Spalte „definiert“
+   steht die Schraube einer Zeile unter ihr; ohne Häkchen nutzt die Zeile
+   die Schraube der nächsten definierenden Zeile darüber und nennt sie
+   („wie S1“), zeigt von ihr aber nichts weiter. Die erste Zeile
+   definiert ihre Schraube immer. Unter einer definierenden Zeile stehen
+   Größe, Art (Sechskant nach DIN EN ISO 4014/4017, Zylinder nach
+   DIN EN ISO 4762, Senkkopf nach DIN EN ISO 10642), Festigkeitsklasse und
+   Länge l, dahinter „Normwerte übernehmen“; „Weitere Angaben“ öffnet
+   darunter Steigung, Senkung und die übrigen Werte. Jede
    Änderung zeigt die 3D-Ansicht sofort. Die Senkung zeigt, wie der Kopf
    im obersten Körper sitzt: keine Senkung (Kopf auf der Fläche),
    zylindrische Senkung oder Kegelsenkung mit Senkkopf. Sie gehört zur

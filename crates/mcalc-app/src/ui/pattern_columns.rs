@@ -20,7 +20,7 @@ use super::cells;
 /// Widths of the columns of the table: name, layout, x, z, count, spacing
 /// or diameter, angle, second count, second spacing, bolt, edit, remove.
 const WIDTHS: [f32; 12] = [
-    70.0, 118.0, 48.0, 48.0, 44.0, 52.0, 52.0, 44.0, 48.0, 136.0, 22.0, 22.0,
+    70.0, 118.0, 48.0, 48.0, 44.0, 52.0, 52.0, 44.0, 48.0, 96.0, 22.0, 22.0,
 ];
 pub const BOLT_COLUMN: usize = 9;
 /// Index of the first of the five columns of the layout values.
