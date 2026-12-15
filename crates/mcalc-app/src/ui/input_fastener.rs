@@ -34,7 +34,8 @@ pub struct EmbeddingGuide {
     pub amount: f64,
 }
 
-/// Menu that sets the amount of embedding to a guide value.
+/// Menu that sets the amount of embedding to a guide value; it stands at
+/// the end of the row of the amount.
 fn embedding_guides(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
     ui.menu_button(tr("assembly.embedding_guide"), |ui| {
         for guide in guides {
@@ -117,7 +118,7 @@ fn sizes(ui: &mut Ui, fastener: &mut Fastener, twin: Option<&Fastener>) {
     );
 }
 
-fn tightening(ui: &mut Ui, fastener: &mut Fastener) {
+fn tightening(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
     let modulus = &mut fastener.modulus_bolt;
     coarse(ui, "assembly.modulus_bolt", UNIT_STRESS, modulus);
     fine(
@@ -129,9 +130,11 @@ fn tightening(ui: &mut Ui, fastener: &mut Fastener) {
     let factor = &mut fastener.tightening_factor;
     fine(ui, "assembly.tightening_factor", factor);
     fine(ui, "assembly.utilization", &mut fastener.utilization);
-    row(ui, "assembly.embedding", tr("unit.micrometre"), |ui| {
-        cells::scaled_number(ui, &mut fastener.embedding, MM_PER_MICROMETRE);
-    });
+    cells::formula(ui, tr("assembly.embedding"));
+    cells::scaled_number(ui, &mut fastener.embedding, MM_PER_MICROMETRE);
+    cells::formula(ui, tr("unit.micrometre"));
+    embedding_guides(ui, fastener, guides);
+    ui.end_row();
 }
 
 /// Operating temperature and thermal expansion of the bolt.
@@ -165,7 +168,6 @@ pub(super) fn set_strength(fastener: &mut Fastener, class: StrengthClass) {
 /// the embedding for this type.
 pub fn show(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
     let twin = fastener.with_standard_sizes();
-    embedding_guides(ui, fastener, guides);
     egui::Grid::new("fastener").striped(true).show(ui, |ui| {
         row(ui, "input.name", "", |ui| {
             cells::name(ui, &mut fastener.name)
@@ -179,7 +181,7 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
             }
         });
         sizes(ui, fastener, twin.as_ref());
-        tightening(ui, fastener);
+        tightening(ui, fastener, guides);
         thermal(ui, fastener);
     });
     let label = tr("assembly.fitted");
