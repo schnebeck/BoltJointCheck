@@ -156,7 +156,9 @@ fn bolt(joint: &Joint, bolt: &Bolt, stack: [f64; 2]) -> (Vec<Solid>, BoltMark) {
         x: bolt.x,
         z: bolt.z,
         radius: bolt.diameter / 2.0,
-        low: nut_high.min(length_start - fastener.bolt_length),
+        // The shank ends where its length ends: in a tapped joint it shows
+        // how far the bolt reaches into the thread of the lowest body.
+        low: length_start - fastener.bolt_length,
         high: head_low,
         sides: SHANK_SIDES,
     };
