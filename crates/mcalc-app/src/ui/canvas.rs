@@ -17,7 +17,7 @@ use crate::i18n::tr;
 const BODY_OPACITY: u8 = 96;
 pub const LABEL_SIZE: f32 = 12.0;
 /// Edge length of the colour square of a body in the input tables.
-const SWATCH_SIZE: f32 = 12.0;
+const SWATCH_SIZE: f32 = 14.0;
 const BODY_COLORS: [[u8; 3]; 4] = [
     [70, 130, 200],
     [90, 170, 110],
@@ -30,12 +30,13 @@ pub fn body_tint(index: usize) -> Tint {
     [red, green, blue, BODY_OPACITY]
 }
 
-/// A filled square in the colour of the body `index` in the 3D view, with
-/// the same opacity and the same edge as there.
+/// A filled square in the colour of the body `index` in the 3D view. It is
+/// opaque: with the opacity of the translucent bodies the colours would
+/// sink into the background of the table.
 pub fn body_swatch(ui: &mut Ui, index: usize) -> Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(SWATCH_SIZE), Sense::hover());
-    let [red, green, blue, opacity] = body_tint(index);
-    let fill = Color32::from_rgba_unmultiplied(red, green, blue, opacity);
+    let [red, green, blue, _] = body_tint(index);
+    let fill = Color32::from_rgb(red, green, blue);
     let painter = ui.painter();
     painter.rect_filled(rect, 1.0, fill);
     painter.rect_stroke(rect, 1.0, outline(ui.visuals()), StrokeKind::Inside);
