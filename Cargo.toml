@@ -22,6 +22,12 @@ opt-level = 2
 lto = "thin"
 strip = true
 
+# Debug builds keep the line tables only: panics and backtraces name file
+# and line, while the full variable information, which makes every test
+# binary several times larger, is left out.
+[profile.dev]
+debug = "line-tables-only"
+
 # The numerical libraries and the kernel run optimised in debug builds too;
 # unoptimised they are too slow for the solver tests.
 [profile.dev.package.mcalc-fem]
