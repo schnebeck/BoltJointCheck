@@ -49,6 +49,7 @@ fn curves(shapes: &mut Shapes) -> Vec<&mut Curve> {
         all.push(&mut bolt.hole);
         rings.extend([&mut bolt.head, &mut bolt.nut]);
         rings.extend(bolt.sink.iter_mut().map(|(sink, _)| sink));
+        rings.extend(bolt.chamfer.iter_mut());
     }
     all.extend(rings);
     all

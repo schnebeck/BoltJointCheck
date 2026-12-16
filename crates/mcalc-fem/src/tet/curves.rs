@@ -76,6 +76,8 @@ pub struct BoltCurves {
     pub head: Curve,
     pub nut: Curve,
     pub sink: Option<(Curve, f64)>,
+    /// Ring of a chamfer at the hole, on the faces under head and nut.
+    pub chamfer: Option<Curve>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -160,6 +162,7 @@ impl Shapes {
                 .counterbore
                 .as_ref()
                 .map(|(ring, depth)| (ring_curve(ring), *depth)),
+            chamfer: rings.chamfer.as_ref().map(ring_curve),
         };
         Shapes {
             bodies: joint.bodies.iter().zip(&frame.regions).map(body).collect(),
@@ -221,6 +224,7 @@ impl Shapes {
         for bolt in &self.bolts {
             all.extend([&bolt.hole, &bolt.head, &bolt.nut]);
             all.extend(bolt.sink.iter().map(|(sink, _)| sink));
+            all.extend(bolt.chamfer.iter());
         }
         for groove in self.grooves.iter().flatten() {
             all.extend(groove.curves());

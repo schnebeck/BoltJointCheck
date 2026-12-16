@@ -25,6 +25,7 @@ use fem_contact::{Elastic, Model, Pair};
 use mcalc_core::fittings::Washer;
 use mcalc_core::model::Joint;
 
+use crate::chamfers::chamfer_radius;
 use crate::finding::Finding;
 use crate::imported_sets::{boundary, faces_on};
 use crate::joint_model::POISSON;
@@ -132,13 +133,16 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<WasherPart>, Finding
             };
             let [lying_at, bearing_at] = if under_head { span } else { [span[1], span[0]] };
             let bearing_nodes = on(bearing_at, bearing);
-            let lying = on(lying_at, washer.outer / 2.0);
+            // A chamfer at the hole keeps the washer off the plate within it.
+            let inside = chamfer_radius(joint, bolt) * (1.0 - 1e-6);
+            let mut lying = on(lying_at, washer.outer / 2.0);
+            lying.retain(|node| radius(&mesh.nodes[*node]) >= inside);
             let plate_body = if under_head { mesh.bodies.len() - 1 } else { 0 };
             let faces = boundary(mesh, plate_body);
             let level = |node: [f64; 3]| (node[1] - lying_at).abs() <= tolerance;
             let near = |node: [f64; 3]| {
                 let apart = (node[0] - place.x).hypot(node[2] - place.z);
-                apart <= washer.outer / 2.0
+                apart >= inside && apart <= washer.outer / 2.0
             };
             let plate = faces_on(&faces, mesh, level, near);
             if bearing_nodes.is_empty() || lying.is_empty() || plate.is_empty() {

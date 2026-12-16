@@ -79,6 +79,9 @@ fn all_loops(frame: &Frame) -> Vec<&[Point]> {
     for bolt in &frame.bolts {
         loops.push(&bolt.hole.points);
         loops.push(&bolt.head.points);
+        if let Some(chamfer) = &bolt.chamfer {
+            loops.push(&chamfer.points);
+        }
         if let Some(nut) = &bolt.nut {
             loops.push(&nut.points);
         }

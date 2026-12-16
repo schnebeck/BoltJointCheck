@@ -51,6 +51,10 @@ pub struct BoltRings {
     /// hole; the mesh is fitted to the cone afterwards (see `cone`), and
     /// the ring under the head bounds the zone it reshapes.
     pub cone: Option<Cone>,
+    /// Chamfer d_ha at the hole under head and nut, where it leaves strips
+    /// for triangles to the hole and to the bearing rings; the bearings
+    /// start there (see `chamfers`).
+    pub chamfer: Option<Ring>,
     /// Whether the whole ring under the head bears: it lies on its body,
     /// meets no other bolt and no loop bends its edge.
     pub head_whole: bool,
@@ -198,12 +202,18 @@ pub fn frame_within(
             Some(sink) if apart => Some(sink.0.clone()),
             _ => apart.then(|| ring(nut)),
         };
+        let bearing = if apart { head.min(nut) } else { head };
+        let fits = |radius: &f64| radius - hole >= edge / 4.0 && bearing - radius >= edge / 4.0;
+        let plain = cone.is_none() && counterbore.is_none();
+        let chamfer = kind.chamfer.map(|diameter| diameter / 2.0);
+        let chamfer = chamfer.filter(|radius| plain && fits(radius)).map(ring);
         bolts.push(BoltRings {
             hole: ring(hole),
             head: head_ring,
             nut: nut_ring,
             counterbore,
             cone,
+            chamfer,
             head_whole,
             nut_whole: true,
         });

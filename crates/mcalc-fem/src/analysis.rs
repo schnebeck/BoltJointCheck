@@ -87,6 +87,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     watch.step(Step::Assemble);
     let points = points(joint)?;
     let mut mesh = mesh;
+    crate::chamfers::trim(joint, &mut mesh)?;
     let washers = crate::washers::append(joint, &mut mesh)?;
     let solids = match options.mode {
         BoltMode::Solid => crate::solid_bolts::append(joint, &mut mesh)?,

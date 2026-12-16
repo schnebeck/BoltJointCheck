@@ -148,6 +148,10 @@ pub fn join_loops(frame: &mut Frame, [reach, ring_reach]: [f64; 2]) -> Result<()
         match slot {
             Slot::Hole(bolt) => {
                 renew(&mut frame.bolts[bolt].hole, joined.points);
+                // A moved hole leaves no room for the ring of a chamfer.
+                if !unmoved {
+                    frame.bolts[bolt].chamfer = None;
+                }
                 frame.welded = frame.welded.max(joined.moved);
             }
             Slot::Outer(body) => {
@@ -179,6 +183,9 @@ pub fn join_loops(frame: &mut Frame, [reach, ring_reach]: [f64; 2]) -> Result<()
                 let rings = &mut frame.bolts[bolt];
                 renew(&mut rings.head, joined.points);
                 rings.head_whole &= unmoved;
+                if !unmoved {
+                    rings.chamfer = None;
+                }
                 // Without a ring of its own the nut bears on the head ring.
                 if rings.nut.is_none() {
                     rings.nut_whole &= unmoved;
@@ -190,6 +197,9 @@ pub fn join_loops(frame: &mut Frame, [reach, ring_reach]: [f64; 2]) -> Result<()
                     renew(nut, joined.points);
                 }
                 rings.nut_whole &= unmoved;
+                if !unmoved {
+                    rings.chamfer = None;
+                }
             }
         }
     }

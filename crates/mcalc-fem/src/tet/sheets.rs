@@ -199,8 +199,10 @@ pub fn sheet_curves<'a>(joint: &Joint, shapes: &'a Shapes, sheet: &Sheet) -> Vec
     if let (Part::Body(_), Face::Top, Some(groove)) = (sheet.part, sheet.face, grooved) {
         result.extend(groove.curves());
     }
+    let chamfers = bolts.iter().filter_map(|bolt| bolt.chamfer.as_ref());
     if sheet.part == Part::Body(body) && last && sheet.face == Face::Top {
         result.extend(bolts.iter().map(|bolt| &bolt.head));
+        result.extend(chamfers.clone());
         result.extend(
             bolts
                 .iter()
@@ -211,6 +213,7 @@ pub fn sheet_curves<'a>(joint: &Joint, shapes: &'a Shapes, sheet: &Sheet) -> Vec
     let under = sheet.part == Part::Body(0) && sheet.face == Face::Bottom;
     if under && joint.assembly.has_nut() {
         result.extend(bolts.iter().map(|bolt| &bolt.nut));
+        result.extend(chamfers);
     }
     result
 }

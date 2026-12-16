@@ -30,6 +30,7 @@ pub mod bolt_entries;
 pub mod bolt_sets;
 pub mod ceiling;
 pub mod check_measure;
+pub mod chamfers;
 pub mod check_rings;
 pub mod check_topology;
 pub mod cone;
