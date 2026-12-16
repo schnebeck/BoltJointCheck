@@ -194,7 +194,8 @@ fn verify_variant(
     checks.shear = shear::shear(joint, fastener, &thread, &shears);
     checks.yielding = beyond;
     if !assembly.has_nut() {
-        let found = engagement::engagement(joint, kind, &thread, resilience.clamp_length)?;
+        let values = [resilience.clamp_length, preload.permitted];
+        let found = engagement::engagement(joint, kind, &thread, values)?;
         checks.engagement = Some(found);
     }
     Ok(Verification {

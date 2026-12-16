@@ -15,6 +15,10 @@
 //! tensile strength of the bolt, R_m,max = 1.2 R_m,min. The shear area of
 //! the bolt thread runs around D_1 as in Eq. (198); Eq. (213) prints d_min
 //! in this place, which gives the smaller length.
+//!
+//! The thread has to carry the breaking force R_m,max A_S of the bolt. For
+//! a hollow bolt the guideline sets this force to F_Mzul, example B3, and
+//! calls the result an estimate that a test has to confirm.
 
 use std::f64::consts::PI;
 
@@ -122,7 +126,7 @@ pub fn engagement(
     joint: &Joint,
     kind: usize,
     thread: &Thread,
-    clamp_length: f64,
+    [clamp_length, permitted]: [f64; 2],
 ) -> Result<Engagement, CalcError> {
     let fastener = &joint.fasteners[kind];
     let below = fastener.length_below_bearing() - clamp_length;
@@ -143,7 +147,10 @@ pub fn engagement(
     );
     let material_ratio = material_diameter(joint, kind) / thread.d;
     let widening = widening_factor(material_ratio);
-    let breaking_load = STRENGTH_SCATTER * bolt_strength * thread.stress_area();
+    let breaking_load = match fastener.bore {
+        Some(_) => permitted,
+        None => STRENGTH_SCATTER * bolt_strength * thread.stress_area(),
+    };
     // Stripping load per length of engagement without C_1.
     let (bending, grip) = if strength_ratio < 1.0 {
         let shear =

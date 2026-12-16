@@ -39,6 +39,14 @@ pub struct Fastener {
     /// a centring collar; the plain shank takes the rest of l_1.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shank_sections: Vec<ShankSection>,
+    /// Bore d_b of a hollow bolt through head, shank and thread; none for
+    /// a solid bolt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bore: Option<f64>,
+    /// Mean friction radius r_a of the interface for a torque about the
+    /// bolt axis, (R2/1); none takes (D_A + d_h) / 4.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub friction_radius: Option<f64>,
     /// Nominal length l of the bolt, measured from the head bearing
     /// surface; for a countersunk head the overall length with the head.
     pub bolt_length: f64,
@@ -123,6 +131,8 @@ impl Fastener {
             hole_diameter: 13.5,
             shank_length: 20.0,
             shank_sections: Vec::new(),
+            bore: None,
+            friction_radius: None,
             bolt_length: 60.0,
             outer_diameter: 40.0,
             outer_derived: false,

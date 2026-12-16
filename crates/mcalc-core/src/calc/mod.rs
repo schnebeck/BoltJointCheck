@@ -30,8 +30,6 @@ pub enum CalcError {
     MixedDiameters,
     /// The bolts of the row belong to more than one fastener type.
     MixedFasteners,
-    /// The bolt pattern has no lever arm against the torsional moment.
-    TorsionNotCarried,
     /// The bolt pattern has no lever arm against the tilting moment.
     TiltNotCarried,
     /// Diameter and pitch are no thread of the tables.

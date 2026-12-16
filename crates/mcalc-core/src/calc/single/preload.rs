@@ -17,6 +17,10 @@
 //! loads of a rigid body model VDI 2230 Blatt 2:2014-12, note a) of Figure 2,
 //! asks for the load introduction factor n = 0 here, that is Phi = 0; with a
 //! given factor n the load factor is Phi_n = n Phi_K.
+//!
+//! Friction grip, (R2/1): F_KQerf = (F_q + M_Y / r_a) / (q mu_T), with the
+//! torque M_Y about the bolt axis and the mean friction radius r_a of the
+//! interface.
 
 use super::equations;
 use super::resilience::Resilience;
@@ -33,7 +37,10 @@ pub struct Demand {
     pub axial: f64,
     /// Transverse load F_q.
     pub shear: f64,
-    /// Clamp load F_KQ required for friction grip, (R2/1) and (R12/2).
+    /// Torque M_Y about the bolt axis in N mm.
+    pub torque: f64,
+    /// Clamp load F_KQ required for friction grip against F_q and M_Y,
+    /// (R2/1) and (R12/2).
     pub clamp_friction: f64,
     /// Clamp load F_KA that prevents opening, (R2/3); zero for a
     /// concentric bolting point.
@@ -81,14 +88,16 @@ pub fn thread_term(fastener: &Fastener, thread: &Thread) -> f64 {
 /// Assembly preload of (R7/2) at the utilization `utilization` of the
 /// yield point and the coefficient of friction `friction` in the thread,
 /// with the smallest cross-section A_0 and its diameter d_0: A_S and d_S of
-/// a shank bolt, A_T and d_T of a waisted bolt.
+/// a shank bolt, A_T and d_T of a waisted bolt, the ring and its plastic
+/// diameter of a hollow bolt.
 pub fn preload_at(
     fastener: &Fastener,
     thread: &Thread,
     proof_stress: f64,
     [utilization, friction]: [f64; 2],
 ) -> f64 {
-    let [diameter, area] = fastener.smallest_section(thread);
+    let section = fastener.smallest_section(thread);
+    let [area, diameter] = [section.area(), section.plastic_diameter()];
     let term = equations::thread_term(thread.pitch, thread.d2, friction);
     equations::permitted_preload(area, diameter, utilization, proof_stress, thread.d2, term)
 }
@@ -150,6 +159,7 @@ pub(super) struct Common {
     embedding_loss: f64,
     permitted: f64,
     tabulated: f64,
+    friction_radius: f64,
     /// Share 1 - Phi of the axial load that relieves the interface.
     relief: f64,
     /// Tightening factor alpha_A.
@@ -175,6 +185,7 @@ impl Common {
             ),
             permitted: permitted_preload(fastener, thread, proof_stress),
             tabulated: tabulated_preload(fastener, thread, proof_stress),
+            friction_radius: fastener.friction_radius_with(resilience.solid.outer),
             relief: 1.0 - resilience.factor_clamp,
             tightening_factor: fastener.tightening_factor,
             thermal,
@@ -185,7 +196,9 @@ impl Common {
 /// `opening` is the clamp load F_KA per newton of axial load, (R2/3).
 fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: f64) -> Demand {
     let shear = load.shear_magnitude();
-    let clamp_friction = shear / (assembly.interfaces * assembly.friction_interface);
+    let torque = load.torque;
+    let grip = shear + torque.abs() / common.friction_radius;
+    let clamp_friction = grip / (assembly.interfaces * assembly.friction_interface);
     let clamp_opening = (opening * load.axial).max(0.0);
     let clamp_required = clamp_friction.max(assembly.clamp_load + clamp_opening);
     // A compressive axial load raises the clamp load at the interface (VDI
@@ -198,6 +211,7 @@ fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: f64) -
     Demand {
         axial: load.axial,
         shear,
+        torque,
         relieved,
         clamp_friction,
         clamp_opening,

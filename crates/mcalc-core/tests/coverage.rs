@@ -27,6 +27,7 @@ fn samples_of_the_guideline_are_covered() {
         "bolt-row.mcalc",
         "vdi-2230-1-b1.mcalc",
         "vdi-2230-1-b2.mcalc",
+        "vdi-2230-1-b3.mcalc",
         "vdi-2230-1-b4.mcalc",
         "vdi-2230-1-b5.mcalc",
         "flange-circle.mcalc",

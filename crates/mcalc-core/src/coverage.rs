@@ -65,7 +65,7 @@ pub fn limits(joint: &Joint) -> Vec<Limit> {
     let mut found = Vec::new();
     match distribute(joint) {
         Err(CalcError::MixedDiameters) => found.push(Limit::MixedDiameters),
-        Err(CalcError::TorsionNotCarried | CalcError::TiltNotCarried) => {
+        Err(CalcError::TiltNotCarried) => {
             found.push(Limit::MomentNotCarried);
         }
         _ => {}

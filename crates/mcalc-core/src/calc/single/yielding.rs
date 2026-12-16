@@ -22,7 +22,7 @@
 //! bolting point keeps F_KR1min = F_V1min - F_PA of Eq. (164) as its
 //! smallest residual clamp load.
 
-use super::equations::{plastic_polar_modulus, preload_after_yield, thread_moment, thread_term};
+use super::equations::{preload_after_yield, thread_moment, thread_term};
 use super::preload::{preload_at, Preload};
 use crate::data::thread::Thread;
 use crate::fastener::Fastener;
@@ -69,15 +69,15 @@ fn after_yield(
     friction: f64,
     [hardening, additional, embedding, thermal]: [f64; 4],
 ) -> AfterYield {
-    let [diameter, area] = fastener.smallest_section(thread);
+    let section = fastener.smallest_section(thread);
     let assembly = preload_at(fastener, thread, proof_stress, [1.0, friction]);
     let term = thread_term(thread.pitch, thread.d2, friction);
     let moment = thread_moment(assembly, thread.d2, term);
-    let torsion = moment / plastic_polar_modulus(diameter);
+    let torsion = moment / section.plastic_polar_modulus();
     let gain = thermal.min(0.0);
     let forces = [additional, embedding, gain];
     let preload = preload_after_yield(
-        area,
+        section.area(),
         hardening * proof_stress,
         torsion,
         TORSION_SHARE,
@@ -112,10 +112,10 @@ pub fn yielding(
     let rough = at(friction_thread_max);
     let loss = preload.thermal.max(0.0);
     let preload_min = (rough.preload - loss).min(rough.assembly - embedding - loss);
-    let [diameter, _] = fastener.smallest_section(thread);
+    let section = fastener.smallest_section(thread);
     Some(Yielding {
         hardening,
-        plastic_modulus: plastic_polar_modulus(diameter),
+        plastic_modulus: section.plastic_polar_modulus(),
         additional,
         smooth,
         rough,

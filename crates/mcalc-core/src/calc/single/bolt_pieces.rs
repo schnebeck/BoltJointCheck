@@ -19,6 +19,9 @@
 //! its form and allows the values of Eq. (30) and (31) as an
 //! approximation, so it takes l_SK = 0.4 d of Eq. (31).
 //!
+//! A hollow bolt loses its bore in every piece of the bolt itself; the nut
+//! or tapped thread region keeps A_N, as in example B3.
+//!
 //! The shank is the sections of the type, such as a waist or a centring
 //! collar, and the plain shank over the rest of l_1, each a piece of its
 //! own, Eq. (19) with delta_1, delta_2 and so on.
@@ -32,10 +35,10 @@ use std::f64::consts::PI;
 
 use super::equations::bar_resilience;
 use crate::assembly::{HeadKind, JointKind};
-use crate::data::thread::{circle_area, Thread};
+use crate::data::thread::Thread;
 use crate::fastener::Fastener;
 use crate::model::Joint;
-use crate::shank::MAX_SECTIONS;
+use crate::shank::{CrossSection, MAX_SECTIONS};
 
 /// Substitutional extension length of the head over d, Eq. (30) and (31).
 const HEAD_LENGTH_HEXAGON: f64 = 0.5;
@@ -69,6 +72,17 @@ impl Piece {
         }
     }
 
+    /// A cylinder of the diameter `diameter` with the bore `bore`.
+    fn tube(length: f64, diameter: f64, bore: f64, modulus: f64) -> Piece {
+        let section = CrossSection { diameter, bore };
+        Piece {
+            length,
+            area: section.area(),
+            inertia: PI / 64.0 * (diameter.powi(4) - bore.powi(4)),
+            modulus,
+        }
+    }
+
     /// Axial resilience l_i / (E A_i) in mm/N.
     pub fn resilience(&self) -> f64 {
         bar_resilience(self.length, self.modulus, self.area)
@@ -92,6 +106,8 @@ pub struct BoltPieces {
     pub thread: Piece,
     pub engaged: Piece,
     pub nut: Piece,
+    /// Bore d_b of a hollow bolt; zero for a solid one.
+    pub bore: f64,
 }
 
 impl BoltPieces {
@@ -124,7 +140,8 @@ impl BoltPieces {
     /// stress diameter d_S in place of the core diameter d_3.
     pub fn with_stress_thread(mut self, thread: &Thread) -> BoltPieces {
         let piece = self.thread;
-        self.thread = Piece::round(piece.length, thread.stress_area(), piece.modulus);
+        let diameter = thread.stress_diameter();
+        self.thread = Piece::tube(piece.length, diameter, self.bore, piece.modulus);
         self
     }
 }
@@ -148,12 +165,11 @@ pub fn bolt_pieces(
     clamp_length: f64,
 ) -> BoltPieces {
     let modulus = fastener.modulus_bolt;
-    let nominal = thread.nominal_area();
-    let core = thread.core_area();
-    let shank = circle_area(fastener.shank_diameter());
-    let mut sections = [Piece::round(0.0, nominal, modulus); MAX_SECTIONS];
+    let bore = fastener.bore_diameter();
+    let tube = |length: f64, diameter: f64| Piece::tube(length, diameter, bore, modulus);
+    let mut sections = [tube(0.0, thread.d); MAX_SECTIONS];
     for (slot, section) in sections.iter_mut().zip(&fastener.shank_sections) {
-        *slot = Piece::round(section.length, circle_area(section.diameter), modulus);
+        *slot = tube(section.length, section.diameter);
     }
     let head_factor = match fastener.head_kind {
         HeadKind::Hexagon => HEAD_LENGTH_HEXAGON,
@@ -161,11 +177,15 @@ pub fn bolt_pieces(
     };
     let free = clamp_length - fastener.shank_length;
     BoltPieces {
-        head: Piece::round(head_factor * thread.d, nominal, modulus),
+        head: tube(head_factor * thread.d, thread.d),
         sections,
-        shank: Piece::round(fastener.plain_shank_length().max(0.0), shank, modulus),
-        thread: Piece::round(free, core, modulus),
-        engaged: Piece::round(ENGAGED_CORE_LENGTH * thread.d, core, modulus),
+        shank: tube(
+            fastener.plain_shank_length().max(0.0),
+            fastener.shank_diameter(),
+        ),
+        thread: tube(free, thread.d3),
+        engaged: tube(ENGAGED_CORE_LENGTH * thread.d, thread.d3),
         nut: nut(joint, fastener, thread),
+        bore,
     }
 }

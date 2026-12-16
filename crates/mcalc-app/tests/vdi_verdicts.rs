@@ -31,12 +31,13 @@ fn verdict(sample: &Sample) -> Verdict {
     found.expect("verdict")
 }
 
-/// Examples B1, B2, B4 and B5 end with every check fulfilled.
+/// Examples B1 to B5 end with every check fulfilled.
 #[test]
 fn examples_are_fulfilled_as_in_the_guideline() {
     let examples = [
         samples::PISTON,
         samples::COUPLING,
+        samples::FLYWHEEL,
         samples::CONNECTING_ROD,
         samples::CYLINDER_COVER,
     ];

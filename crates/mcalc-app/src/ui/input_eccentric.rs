@@ -116,7 +116,7 @@ fn distances(ui: &mut Ui, values: &mut Eccentric, view: &View, size: f64) {
 }
 
 /// A value of the guideline as it follows, or the own value instead.
-fn guideline(
+pub(super) fn guideline(
     ui: &mut Ui,
     keys: [&'static str; 2],
     value: &mut Option<f64>,

@@ -111,10 +111,23 @@ pub fn comparative_stress(tension: f64, torsion: f64, torsion_share: f64) -> f64
     (tension * tension + 3.0 * (torsion_share * torsion).powi(2)).sqrt()
 }
 
-/// Plastic polar section modulus W_Ppl = pi/12 d_0^3 of the smallest
-/// cross-section, Eq. (162) and example B4.
-pub fn plastic_polar_modulus(diameter: f64) -> f64 {
-    PI / 12.0 * diameter.powi(3)
+/// Plastic polar section modulus W_Ppl = pi/12 (d_0^3 - d_b^3) of the
+/// smallest cross-section with the bore d_b of a hollow bolt, Eq. (162)
+/// and examples B3 and B4.
+pub fn plastic_polar_modulus(diameter: f64, bore: f64) -> f64 {
+    PI / 12.0 * (diameter.powi(3) - bore.powi(3))
+}
+
+/// Polar section modulus W_P = pi/16 (d^4 - d_b^4) / d of a tube.
+pub fn hollow_polar_modulus(diameter: f64, bore: f64) -> f64 {
+    PI / 16.0 * (diameter.powi(4) - bore.powi(4)) / diameter
+}
+
+/// Diameter that takes the place of d_0 in (R7/2) for a tube: (R7/2)
+/// counts with W_Ppl / A_0 = d_0 / 6, and the tube has
+/// (d_0^3 - d_b^3) / (d_0^2 - d_b^2) / 6, example B3.
+pub fn plastic_diameter(diameter: f64, bore: f64) -> f64 {
+    (diameter.powi(3) - bore.powi(3)) / (diameter.powi(2) - bore.powi(2))
 }
 
 /// Preload F_V1 after the first loading of a bolt tightened beyond the

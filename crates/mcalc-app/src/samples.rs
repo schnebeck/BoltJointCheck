@@ -53,6 +53,13 @@ pub const COUPLING: Sample = Sample {
     file: "vdi-2230-1-b2.mcalc",
 };
 
+/// VDI 2230 Blatt 1:2015-11, Annex B, example B3.
+pub const FLYWHEEL: Sample = Sample {
+    key: "sample.flywheel",
+    text: include_str!("../../../samples/vdi-2230-1-b3.mcalc"),
+    file: "vdi-2230-1-b3.mcalc",
+};
+
 /// VDI 2230 Blatt 1:2015-11, Annex B, example B4.
 pub const CONNECTING_ROD: Sample = Sample {
     key: "sample.connecting_rod",
@@ -90,11 +97,12 @@ pub const GROOVE: Sample = Sample {
 };
 
 /// The samples in the order of the menu.
-pub const ALL: [&Sample; 9] = [
+pub const ALL: [&Sample; 10] = [
     &PATTERN,
     &ROW,
     &PISTON,
     &COUPLING,
+    &FLYWHEEL,
     &CONNECTING_ROD,
     &CYLINDER_COVER,
     &FLANGE,

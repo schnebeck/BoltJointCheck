@@ -54,6 +54,7 @@ fn explained(key: &str) -> Option<&'static str> {
         "col.shear_x" => "glossary.shear_x",
         "col.shear_z" => "glossary.shear_z",
         "col.shear" => "glossary.shear_load",
+        "col.torque" => "glossary.torque_bolt",
         "col.clamp_required" => "glossary.clamp_required",
         "col.preload_min" | "sym.preload_min" => "glossary.preload_min",
         "col.clamp_residual" => "glossary.clamp_residual",

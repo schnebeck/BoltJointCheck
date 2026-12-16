@@ -13,6 +13,7 @@
 use super::{Issue, IssueKind};
 use crate::assembly::{HeadKind, JointKind};
 use crate::calc::single::resilience::clamp_length;
+use crate::data::thread;
 use crate::fastener::Fastener;
 use crate::model::Joint;
 use crate::shank::MAX_SECTIONS;
@@ -113,6 +114,25 @@ fn check_sections(fastener: &Fastener, issues: &mut Vec<Issue>) {
     }
 }
 
+/// The bore of a hollow bolt lies within the core d_3 and every listed
+/// section; an own friction radius is positive.
+fn check_bore(fastener: &Fastener, issues: &mut Vec<Issue>) {
+    let mut report = |kind: IssueKind, values: [f64; 2]| {
+        issues.push(Issue::new(kind, &fastener.name, "").with(values));
+    };
+    if let Some(bore) = fastener.bore {
+        let core = thread::lookup(fastener.diameter, fastener.pitch).map(|found| found.d3);
+        let listed = fastener.shank_sections.iter().map(|s| s.diameter);
+        let smallest = listed.fold(core.unwrap_or(fastener.diameter), f64::min);
+        if bore <= 0.0 || bore >= smallest {
+            report(IssueKind::BoreSize, [bore, smallest]);
+        }
+    }
+    if let Some(radius) = fastener.friction_radius.filter(|radius| *radius <= 0.0) {
+        report(IssueKind::FrictionRadius, [radius, 0.0]);
+    }
+}
+
 /// Hardening coefficient k_v beyond which a value counts as a typing error.
 const HARDENING_MAX: f64 = 1.5;
 
@@ -167,6 +187,7 @@ pub fn check(joint: &Joint, issues: &mut Vec<Issue>) {
         check_countersunk(joint, fastener, issues);
         check_sections(fastener, issues);
         check_yielding(fastener, issues);
+        check_bore(fastener, issues);
         super::eccentric::check(joint, *index, issues);
         if joint.bodies.len() >= 2 {
             check_lengths(joint, fastener, issues);

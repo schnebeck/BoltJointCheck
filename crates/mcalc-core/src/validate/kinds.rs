@@ -39,6 +39,7 @@ impl IssueKind {
             | IssueKind::FemAdjoiningOutside
             | IssueKind::FemAdjoiningBolt
             | IssueKind::FemFaceMissing
+            | IssueKind::FemHollowSolid
             | IssueKind::EccentricWidth
             | IssueKind::RingSqueezeLow
             | IssueKind::RingSqueezeHigh
@@ -105,7 +106,8 @@ impl IssueKind {
             | IssueKind::FemAdjoiningMiddle
             | IssueKind::FemAdjoiningOutside
             | IssueKind::FemAdjoiningBolt
-            | IssueKind::FemFaceMissing => Section::Fem,
+            | IssueKind::FemFaceMissing
+            | IssueKind::FemHollowSolid => Section::Fem,
             _ => Section::Fasteners,
         }
     }

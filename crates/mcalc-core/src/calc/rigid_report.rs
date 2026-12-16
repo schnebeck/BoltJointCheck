@@ -51,12 +51,14 @@ fn resultant_table(total: &Resultant) -> ResultTable {
     }
 }
 
+/// The loads per bolt; the torque M_Y only when a bolt carries one.
 fn bolt_table(bolts: &[Bolt], loads: &[BoltLoad]) -> ResultTable {
+    let twisted = loads.iter().any(|load| load.torque != 0.0);
     let rows = bolts
         .iter()
         .zip(loads)
         .map(|(bolt, load)| {
-            vec![
+            let mut row = vec![
                 Cell::text(&bolt.name),
                 Cell::Number(bolt.x),
                 Cell::Number(bolt.z),
@@ -64,21 +66,29 @@ fn bolt_table(bolts: &[Bolt], loads: &[BoltLoad]) -> ResultTable {
                 Cell::Number(load.shear[0]),
                 Cell::Number(load.shear[1]),
                 Cell::Number(load.shear_magnitude()),
-            ]
+            ];
+            if twisted {
+                row.push(Cell::Number(load.torque / NMM_PER_NM));
+            }
+            row
         })
         .collect();
+    let mut columns = vec![
+        Column::text("col.bolt"),
+        Column::number("col.x", "mm", 1),
+        Column::number("col.z", "mm", 1),
+        Column::number("col.axial", "N", 1),
+        Column::number("col.shear_x", "N", 1),
+        Column::number("col.shear_z", "N", 1),
+        Column::number("col.shear", "N", 1),
+    ];
+    if twisted {
+        columns.push(Column::number("col.torque", "Nm", 1));
+    }
     ResultTable {
         title: "table.bolt_loads",
         subject: String::new(),
-        columns: vec![
-            Column::text("col.bolt"),
-            Column::number("col.x", "mm", 1),
-            Column::number("col.z", "mm", 1),
-            Column::number("col.axial", "N", 1),
-            Column::number("col.shear_x", "N", 1),
-            Column::number("col.shear_z", "N", 1),
-            Column::number("col.shear", "N", 1),
-        ],
+        columns,
         rows,
     }
 }

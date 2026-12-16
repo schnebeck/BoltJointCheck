@@ -17,6 +17,11 @@
 //!   bending moments in the simplified form that keeps the Steiner component
 //!   only, Eq. (19) and (25).
 //!
+//! - Torque about the bolt axis: bolts that all stand in S have no lever
+//!   arm; each carries an even share M_Y of the moment about y by friction
+//!   in its interface, VDI 2230 Blatt 1, (R2/1), as the central bolt of
+//!   example B3.
+//!
 //! Eq. (19) holds in the principal axes of the array. The second moments are
 //! therefore diagonalized first, which also covers arrays whose principal
 //! axes are turned against x and z.
@@ -46,6 +51,9 @@ pub struct BoltLoad {
     pub axial: f64,
     /// Transverse force F_q as components along x and z.
     pub shear: [f64; 2],
+    /// Torque M_Y about the bolt axis that the interface of the bolt
+    /// carries by friction, N mm.
+    pub torque: f64,
 }
 
 impl BoltLoad {
@@ -99,7 +107,7 @@ pub fn distribute(joint: &Joint) -> Result<(Resultant, Vec<BoltLoad>), CalcError
         .collect();
     let count = offsets.len() as f64;
     let slope = axial_slope(&offsets, &total)?;
-    let twist = twist_rate(&offsets, &total)?;
+    let (twist, torque) = twist_rate(&offsets, &total);
     let loads = offsets
         .iter()
         .map(|offset| BoltLoad {
@@ -108,23 +116,23 @@ pub fn distribute(joint: &Joint) -> Result<(Resultant, Vec<BoltLoad>), CalcError
                 total.force[0] / count + twist * offset[1],
                 total.force[2] / count - twist * offset[0],
             ],
+            torque: torque / count,
         })
         .collect();
     Ok((total, loads))
 }
 
-/// Transverse force per unit of distance from S caused by the moment about y:
-/// M_Y divided by the sum of the squared distances, Eq. (12).
-fn twist_rate(offsets: &[[f64; 2]], total: &Resultant) -> Result<f64, CalcError> {
+/// Transverse force per unit of distance from S caused by the moment about
+/// y, M_Y divided by the sum of the squared distances, Eq. (12), and the
+/// torque the bolts carry about their own axes: all of M_Y when every bolt
+/// stands in S, none otherwise.
+fn twist_rate(offsets: &[[f64; 2]], total: &Resultant) -> (f64, f64) {
     let polar: f64 = offsets.iter().map(|o| o[0] * o[0] + o[1] * o[1]).sum();
     let torsion = total.moment[1];
     if polar > 0.0 {
-        return Ok(torsion / polar);
+        return (torsion / polar, 0.0);
     }
-    if torsion.abs() > NEGLIGIBLE * moment_scale(total) {
-        return Err(CalcError::TorsionNotCarried);
-    }
-    Ok(0.0)
+    (0.0, torsion)
 }
 
 /// Gradient of the axial force over x and z caused by the moments about z and x.

@@ -16,9 +16,7 @@
 
 use super::bearing::{self, Bearing};
 use super::engagement::Engagement;
-use super::equations::{
-    comparative_stress, fatigue_limit_rolled_before, polar_modulus, thread_moment,
-};
+use super::equations::{comparative_stress, fatigue_limit_rolled_before, thread_moment};
 use super::head_capacity::{head_capacity, HeadCapacity};
 use super::preload::{thread_term, Preload};
 use super::shear::Shear;
@@ -126,10 +124,10 @@ pub fn checks(
 
     // (R8/2) and (R8/3) on the smallest cross-section A_0 with d_0; Eq.
     // (149) adds the bending of the largest additional moment.
-    let [smallest_diameter, smallest_area] = fastener.smallest_section(thread);
-    let tension = bolt_load / smallest_area + loading.bending;
+    let smallest = fastener.smallest_section(thread);
+    let tension = bolt_load / smallest.area() + loading.bending;
     let moment = thread_moment(preload.permitted, thread.d2, thread_term(fastener, thread));
-    let torsion = moment / polar_modulus(smallest_diameter);
+    let torsion = moment / smallest.polar_modulus();
     let working_stress = comparative_stress(tension, torsion, TORSION_SHARE);
 
     let amplitude = loading.amplitude;

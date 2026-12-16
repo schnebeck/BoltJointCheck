@@ -11,7 +11,7 @@
 //! run back and leave the other calculations alone.
 
 use super::{Issue, IssueKind};
-use crate::fem::BodyFace;
+use crate::fem::{BodyFace, BoltModel};
 use crate::model::Joint;
 
 /// A face that is named has to lie on a body of the joint.
@@ -40,6 +40,15 @@ pub(super) fn check(joint: &Joint, issues: &mut Vec<Issue>) {
     if count >= 2 && held == loaded && held < count {
         let name = &joint.bodies[held].name;
         issues.push(Issue::new(IssueKind::FemSameBody, name, ""));
+    }
+    if setup.bolt == BoltModel::Solid {
+        for index in joint.used_fasteners() {
+            let fastener = &joint.fasteners[index];
+            if let Some(bore) = fastener.bore {
+                let issue = Issue::new(IssueKind::FemHollowSolid, &fastener.name, "");
+                issues.push(issue.with([bore, 0.0]));
+            }
+        }
     }
     if let Some(preload) = setup.preload {
         if !(preload.is_finite() && preload > 0.0) {

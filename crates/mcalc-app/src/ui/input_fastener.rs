@@ -189,4 +189,5 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
     ui.checkbox(&mut fastener.fitted, label).on_hover_text(hint);
     input_yielding::show(ui, fastener);
     input_shank::show(ui, fastener);
+    input_shank::bore_and_radius(ui, fastener);
 }

@@ -164,15 +164,20 @@ fn bolt_row_rejects_moment_about_its_own_axis() {
     assert_eq!(distribute(&about_x), Err(CalcError::TiltNotCarried));
 }
 
+/// A single bolt has no lever arm against the moment about y; it carries
+/// the moment as torque M_Y in its interface, (R2/1).
 #[test]
-fn single_bolt_rejects_torsion() {
+fn single_bolt_carries_torsion_in_its_interface() {
     let single = [[10.0, 10.0]];
     let centric = joint(&single, [10.0, 0.0, 10.0], [0.0, 500.0, 0.0], [0.0; 3]);
     let (_, loads) = distribute(&centric).unwrap();
     assert_close(loads[0].axial, 500.0);
+    assert_close(loads[0].torque, 0.0);
 
     let twisted = joint(&single, [10.0, 0.0, 10.0], [0.0; 3], [0.0, 1000.0, 0.0]);
-    assert_eq!(distribute(&twisted), Err(CalcError::TorsionNotCarried));
+    let (_, loads) = distribute(&twisted).unwrap();
+    assert_close(loads[0].torque, 1000.0);
+    assert_close(loads[0].shear_magnitude(), 0.0);
 }
 
 #[test]

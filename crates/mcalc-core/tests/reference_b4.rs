@@ -267,7 +267,7 @@ fn yield_rows(found: &Verification) -> Vec<Row> {
         row("R8", "W_Ppl", "mm³")
             .printed(51.6, 1)
             .chain(y.plastic_modulus, 2e-3)
-            .step(eq::plastic_polar_modulus(WAIST)),
+            .step(eq::plastic_polar_modulus(WAIST, 0.0)),
         row("R8", "M_G", "N·mm")
             .printed(14_043.0, 0)
             .chain(y.smooth.moment, 5e-3)

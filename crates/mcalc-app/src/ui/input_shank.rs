@@ -8,7 +8,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! One line per section from the head downwards, each with length and
-//! diameter. A new section takes the rest of the plain shank and the
+//! diameter. Below them the bore of a hollow bolt and the friction radius
+//! r_a of the interface for a torque about the bolt axis. A new section takes the rest of the plain shank and the
 //! diameter of a waist, 0.9 d_3, the value of example B4 of VDI 2230
 //! Blatt 1.
 
@@ -17,7 +18,8 @@ use mcalc_core::data::thread;
 use mcalc_core::fastener::Fastener;
 use mcalc_core::shank::{ShankSection, MAX_SECTIONS};
 
-use super::cells;
+use super::input_eccentric::guideline;
+use super::{cells, input_assembly};
 use crate::i18n::{fill, tr};
 
 /// Diameter of a new waist over the minor diameter d_3.
@@ -62,4 +64,27 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
         let section = new_section(fastener);
         fastener.shank_sections.push(section);
     }
+}
+
+/// Bore of a hollow bolt and friction radius r_a; a new bore starts at
+/// half the core diameter.
+pub fn bore_and_radius(ui: &mut Ui, fastener: &mut Fastener) {
+    egui::Grid::new("bore_radius").striped(true).show(ui, |ui| {
+        let keys = ["shank.bore", "shank.bore_hint"];
+        input_assembly::hinted_row(ui, keys[0], keys[1], UNIT_LENGTH, |ui| {
+            let mut hollow = fastener.bore.is_some();
+            if let Some(bore) = fastener.bore.as_mut() {
+                cells::number(ui, bore);
+            }
+            if ui.checkbox(&mut hollow, tr("shank.hollow")).changed() {
+                let minor = thread::lookup(fastener.diameter, fastener.pitch).map(|found| found.d3);
+                let start = 0.5 * minor.unwrap_or(fastener.diameter);
+                fastener.bore = hollow.then_some(start);
+            }
+        });
+        let derived = fastener.derived_friction_radius(fastener.outer_diameter);
+        let keys = ["shank.friction_radius", "shank.friction_radius_hint"];
+        let value = &mut fastener.friction_radius;
+        guideline(ui, keys, value, Some(derived), UNIT_LENGTH);
+    });
 }

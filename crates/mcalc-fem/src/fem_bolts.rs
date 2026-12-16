@@ -152,6 +152,7 @@ fn cylinder(pieces: &BoltPieces, clamp_length: f64) -> BoltPieces {
             inertia: pieces.shank.inertia,
             ..pieces.nut
         },
+        bore: 0.0,
     }
 }
 

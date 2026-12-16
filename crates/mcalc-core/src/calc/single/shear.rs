@@ -30,14 +30,13 @@
 //! thread joint holds the bolt in its thread and is left out, and so is a
 //! body whose material has no proof stress.
 
-use std::f64::consts::PI;
-
 use crate::assembly::JointKind;
 use crate::calc::rigid::distribute;
 use crate::data::strength;
 use crate::data::thread::Thread;
 use crate::fastener::Fastener;
 use crate::model::Joint;
+use crate::shank::CrossSection;
 
 /// Least safety against shearing S_A, (R12/7).
 pub const SHEAR_SAFETY_REQUIRED: f64 = 1.1;
@@ -93,13 +92,16 @@ fn interface_depths(joint: &Joint, fastener: &Fastener) -> Vec<f64> {
 
 /// Diameter and area of the bolt at `depth` below the head bearing surface.
 /// A stainless steel bolt always counts with the stress cross-section,
-/// since the strength of its shank is not known, 5.5.6.3.
+/// since the strength of its shank is not known, 5.5.6.3. A hollow bolt
+/// loses the area of its bore.
 fn section(fastener: &Fastener, thread: &Thread, depth: f64) -> (f64, f64) {
     let stainless = fastener.strength.stainless().is_some();
-    match fastener.shank_diameter_at(depth) {
-        Some(diameter) if !stainless => (diameter, PI / 4.0 * diameter * diameter),
-        _ => (thread.stress_diameter(), thread.stress_area()),
-    }
+    let diameter = match fastener.shank_diameter_at(depth) {
+        Some(diameter) if !stainless => diameter,
+        _ => thread.stress_diameter(),
+    };
+    let bore = fastener.bore_diameter();
+    (diameter, CrossSection { diameter, bore }.area())
 }
 
 /// Hole wall of the clamped body with the smallest safety.

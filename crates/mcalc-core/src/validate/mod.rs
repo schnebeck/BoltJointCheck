@@ -85,6 +85,10 @@ pub enum IssueKind {
     YieldFriction,
     /// Values: hardening coefficient k_v, its largest value.
     YieldHardening,
+    /// Values: bore d_b of a hollow bolt, the smallest diameter of the bolt.
+    BoreSize,
+    /// Values: own friction radius r_a, zero.
+    FrictionRadius,
     /// Values: bolt length, clamp length.
     BoltTooShort,
     /// Values: length below the interface, thickness of the tapped body.
@@ -177,6 +181,9 @@ pub enum IssueKind {
     /// Subject: the body. The face named for the support or the loads
     /// belongs to a structure the body does not have.
     FemFaceMissing,
+    /// Subject: the fastener type. The solid bolt of the finite element
+    /// calculation has no bore. Values: bore d_b, zero.
+    FemHollowSolid,
     /// Subject: the body. A groove in the last body has no interface above.
     GrooveTop,
     /// Subject: the body. Values: width and diameter of the groove.
