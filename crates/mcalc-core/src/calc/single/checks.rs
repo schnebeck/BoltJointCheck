@@ -16,7 +16,8 @@
 
 use super::bearing::{self, Bearing};
 use super::engagement::Engagement;
-use super::equations::{comparative_stress, fatigue_limit_rolled_before, thread_moment};
+use super::equations::{comparative_stress, thread_moment};
+use super::fatigue::{self, Fatigue};
 use super::head_capacity::{head_capacity, HeadCapacity};
 use super::preload::{thread_term, Preload};
 use super::shear::Shear;
@@ -43,12 +44,14 @@ pub struct Checks {
     pub yield_safety: f64,
     /// Alternating stress sigma_a, (R9/1).
     pub amplitude: f64,
-    /// Fatigue limit sigma_ASV of bolts rolled before heat treatment,
-    /// (R9/5-1); none for stainless steel bolts, for which VDI 2230 Blatt 1,
+    /// Fatigue strength sigma_AS of the thread, (R9/5) or of finite life,
+    /// (R9/6); none for stainless steel bolts, for which VDI 2230 Blatt 1,
     /// 5.5.3, refers to the literature and gives no value.
     pub fatigue_limit: Option<f64>,
     /// Safety S_D, (R9/4); none without alternating stress or fatigue limit.
     pub fatigue_safety: Option<f64>,
+    /// How the fatigue strength follows; none without a fatigue limit.
+    pub fatigue: Option<Fatigue>,
     /// Surface pressures of all bearing surfaces, R10.
     pub bearings: Vec<Bearing>,
     /// Surface pressures and safety S_p of the bearing surface that governs.
@@ -78,6 +81,8 @@ pub struct Loading {
     pub additional: f64,
     /// Alternating stress sigma_a in N/mm^2; zero where none is evaluated.
     pub amplitude: f64,
+    /// Mean additional bolt load (F_SAo + F_SAu) / 2 in N, Eq. (172).
+    pub mean: f64,
     /// Nominal bending stress M_Sbmax / W_S of the additional bending
     /// moment in N/mm^2, Eq. (149); zero where the bolt takes no bending.
     pub bending: f64,
@@ -94,6 +99,7 @@ impl Loading {
         Loading {
             additional: factor * upper,
             amplitude: stress * upper * (1.0 - load_ratio) / 2.0,
+            mean: factor * upper * (1.0 + load_ratio) / 2.0,
             bending: 0.0,
         }
     }
@@ -132,7 +138,11 @@ pub fn checks(
 
     let amplitude = loading.amplitude;
     let steel = fastener.strength.stainless().is_none();
-    let fatigue_limit = steel.then(|| fatigue_limit_rolled_before(thread.d));
+    let fatigue = steel.then(|| {
+        let loads = [loading.mean, preload.permitted];
+        fatigue::fatigue(fastener, thread, proof_stress, loads)
+    });
+    let fatigue_limit = fatigue.map(|found| found.strength);
     let fatigue_safety = fatigue_limit
         .filter(|_| amplitude > 0.0)
         .map(|limit| limit / amplitude);
@@ -161,6 +171,7 @@ pub fn checks(
         amplitude,
         fatigue_limit,
         fatigue_safety,
+        fatigue,
         bearings,
         pressure_assembly: worst.pressure_assembly,
         pressure_working: worst.pressure_working,

@@ -14,6 +14,7 @@ use super::{Issue, IssueKind};
 use crate::assembly::{HeadKind, JointKind};
 use crate::calc::single::resilience::clamp_length;
 use crate::data::thread;
+use crate::endurance::FEWEST_CYCLES;
 use crate::fastener::Fastener;
 use crate::model::Joint;
 use crate::shank::MAX_SECTIONS;
@@ -115,7 +116,8 @@ fn check_sections(fastener: &Fastener, issues: &mut Vec<Issue>) {
 }
 
 /// The bore of a hollow bolt lies within the core d_3 and every listed
-/// section; an own friction radius is positive.
+/// section; an own friction radius is positive; finite life counts more
+/// than 10^4 load cycles.
 fn check_bore(fastener: &Fastener, issues: &mut Vec<Issue>) {
     let mut report = |kind: IssueKind, values: [f64; 2]| {
         issues.push(Issue::new(kind, &fastener.name, "").with(values));
@@ -130,6 +132,13 @@ fn check_bore(fastener: &Fastener, issues: &mut Vec<Issue>) {
     }
     if let Some(radius) = fastener.friction_radius.filter(|radius| *radius <= 0.0) {
         report(IssueKind::FrictionRadius, [radius, 0.0]);
+    }
+    if let Some(cycles) = fastener
+        .endurance
+        .cycles
+        .filter(|cycles| *cycles <= FEWEST_CYCLES)
+    {
+        report(IssueKind::LoadCycles, [cycles, FEWEST_CYCLES]);
     }
 }
 

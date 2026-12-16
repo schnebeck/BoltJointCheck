@@ -26,6 +26,7 @@ mod input_bodies;
 mod input_counterbore;
 mod input_countersink;
 mod input_eccentric;
+mod input_endurance;
 mod input_fastener;
 mod input_fasteners;
 pub mod input_fem;

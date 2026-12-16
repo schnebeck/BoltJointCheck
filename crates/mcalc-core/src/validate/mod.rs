@@ -89,6 +89,8 @@ pub enum IssueKind {
     BoreSize,
     /// Values: own friction radius r_a, zero.
     FrictionRadius,
+    /// Values: number of load cycles N_Z, the fewest of finite life.
+    LoadCycles,
     /// Values: bolt length, clamp length.
     BoltTooShort,
     /// Values: length below the interface, thickness of the tapped body.

@@ -29,6 +29,7 @@ pub mod eccentric_layout;
 pub mod engagement;
 pub mod equations;
 pub mod equations_eccentric;
+pub mod fatigue;
 pub mod head_capacity;
 pub mod lift_off;
 pub mod point;

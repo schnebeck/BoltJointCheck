@@ -152,6 +152,18 @@ pub fn fatigue_limit_rolled_before(diameter: f64) -> f64 {
     0.85 * (150.0 / diameter + 45.0)
 }
 
+/// Fatigue limit sigma_ASG = (2 - F_Sm / F_0,2min) sigma_ASV of bolts
+/// rolled after heat treatment, Eq. (171) and (R9/5-2).
+pub fn fatigue_limit_rolled_after(rolled_before: f64, mean_ratio: f64) -> f64 {
+    (2.0 - mean_ratio) * rolled_before
+}
+
+/// Fatigue strength of finite life sigma_AZS = sigma_AS (N_D / N_Z)^k,
+/// Eq. (173) and (174).
+pub fn finite_life(limit: f64, cycle_ratio: f64, exponent: f64) -> f64 {
+    limit * cycle_ratio.powf(exponent)
+}
+
 /// Tangent of half the flank angle of the thread, tan 30 degrees.
 const FLANK_TANGENT: f64 = 0.577_350_269_189_625_8;
 

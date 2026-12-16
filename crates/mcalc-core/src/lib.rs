@@ -22,6 +22,7 @@ pub mod countersunk;
 pub mod coverage;
 pub mod data;
 pub mod eccentric;
+pub mod endurance;
 mod examples;
 pub mod fastener;
 pub mod fem;

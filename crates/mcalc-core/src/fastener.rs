@@ -14,6 +14,7 @@ use crate::countersunk::Countersunk;
 use crate::data::fastener as sizes;
 use crate::data::parts;
 use crate::eccentric::Eccentric;
+use crate::endurance::Endurance;
 use crate::fittings::{Nut, NutClass, Turned, Washer};
 use crate::model::{room_temperature, ROOM_TEMPERATURE};
 use crate::shank::ShankSection;
@@ -72,6 +73,9 @@ pub struct Fastener {
     /// for a tightening within the elastic range.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beyond_yield: Option<BeyondYield>,
+    /// Rolling of the thread and load cycles for the fatigue strength.
+    #[serde(default, skip_serializing_if = "Endurance::is_default")]
+    pub endurance: Endurance,
     /// Amount of embedding f_Z.
     pub embedding: f64,
     /// The part that the tightening tool turns in a through-bolt joint.
@@ -142,6 +146,7 @@ impl Fastener {
             friction_head: 0.12,
             tightening_factor: 1.6,
             utilization: 0.9,
+            endurance: Endurance::default(),
             beyond_yield: None,
             embedding: 0.011,
             turned: Turned::Head,

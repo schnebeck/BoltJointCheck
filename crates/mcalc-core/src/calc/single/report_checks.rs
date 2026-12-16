@@ -7,6 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::fatigue::Fatigue;
 use super::{report_eccentric, report_shear, report_yielding, span, supplied_report, Verification};
 use crate::fittings::Nut;
 use crate::model::Bolt;
@@ -95,8 +96,8 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
         UNIT_STRESS,
         None,
     ));
-    if let Some(limit) = checks.fatigue_limit {
-        rows.push(check("R9", "sym.fatigue_limit", limit, UNIT_STRESS, None));
+    if let Some(found) = &checks.fatigue {
+        rows.extend(fatigue_rows(found));
     }
     rows.push(fatigue);
     rows.extend(span::rows(result));
@@ -191,4 +192,35 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
         ],
         rows,
     }
+}
+
+/// sigma_ASV, and for a thread rolled after heat treatment F_Sm / F_0,2min
+/// and sigma_ASG, and for finite life N_Z and the strength of finite life.
+fn fatigue_rows(found: &Fatigue) -> Vec<Vec<Cell>> {
+    let mut rows = vec![check(
+        "R9",
+        "sym.fatigue_limit",
+        found.before,
+        UNIT_STRESS,
+        None,
+    )];
+    if let (Some(ratio), Some(after)) = (found.mean_ratio, found.after) {
+        rows.push(check("R9", "sym.mean_load_ratio", ratio, "", None));
+        rows.push(check(
+            "R9",
+            "sym.fatigue_limit_after",
+            after,
+            UNIT_STRESS,
+            None,
+        ));
+    }
+    if let Some(cycles) = found.cycles {
+        let key = match found.after {
+            Some(_) => "sym.fatigue_finite_after",
+            None => "sym.fatigue_finite",
+        };
+        rows.push(check("R9", "sym.load_cycles", cycles, "", None));
+        rows.push(check("R9", key, found.strength, UNIT_STRESS, None));
+    }
+    rows
 }

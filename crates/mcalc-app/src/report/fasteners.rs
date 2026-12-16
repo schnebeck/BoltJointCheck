@@ -143,8 +143,8 @@ fn bolt_lines(lines: &mut Lines) {
     shank_lines(lines);
 }
 
-/// Sections of the shank, bore, own friction radius and the values of a
-/// tightening beyond the yield point.
+/// Sections of the shank, bore, rolling and load cycles, own friction
+/// radius and the values of a tightening beyond the yield point.
 fn shank_lines(lines: &mut Lines) {
     for index in 0..MAX_SECTIONS {
         let name = fill("shank.report_row", &[&(index + 1).to_string()]);
@@ -158,6 +158,10 @@ fn shank_lines(lines: &mut Lines) {
         });
     }
     lines.value("shank.bore", UNIT_LENGTH, |kind| kind.bore);
+    lines.text("endurance.rolled_after", "", |kind| {
+        kind.endurance.rolled_after.then(|| "SG".to_string())
+    });
+    lines.value("endurance.cycles", "", |kind| kind.endurance.cycles);
     lines.value("shank.friction_radius", UNIT_LENGTH, |kind| {
         kind.friction_radius
     });

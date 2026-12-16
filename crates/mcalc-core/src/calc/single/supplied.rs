@@ -82,9 +82,15 @@ impl Taken {
     /// sigma_SAbu = 0 for the preload alone.
     pub fn loading(&self) -> Loading {
         let amplitude = if self.fatigue { self.stress / 2.0 } else { 0.0 };
+        let additional = self.force.max(0.0);
         Loading {
-            additional: self.force.max(0.0),
+            additional,
             amplitude,
+            mean: if self.fatigue {
+                additional / 2.0
+            } else {
+                additional
+            },
             bending: self.bending_stress,
         }
     }
