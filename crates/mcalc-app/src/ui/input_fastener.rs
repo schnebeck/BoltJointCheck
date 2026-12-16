@@ -18,7 +18,8 @@ use mcalc_core::seat::{set_seat, Seat};
 use super::input_assembly::{coarse, fine, hinted_row, row};
 use super::input_eccentric::guideline;
 use super::{
-    cells, input_endurance, input_shank, input_yielding, list_choice, norm_marks, seat_choice,
+    cells, input_endurance, input_shank, input_shearing, input_yielding, list_choice, norm_marks,
+    seat_choice,
 };
 use crate::i18n::{fill, tr};
 use crate::texts::{loading_text, pitch_name, plain_number, roughness_text, size_name};
@@ -202,6 +203,7 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
     ui.checkbox(&mut fastener.fitted, label).on_hover_text(hint);
     input_yielding::show(ui, fastener);
     input_endurance::show(ui, fastener);
+    input_shearing::show(ui, fastener);
     input_shank::show(ui, fastener);
     input_shank::bore_and_radius(ui, fastener);
 }

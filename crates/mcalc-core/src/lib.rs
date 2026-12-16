@@ -39,6 +39,7 @@ pub mod pattern;
 pub mod project;
 pub mod seat;
 pub mod shank;
+pub mod shearing;
 pub mod table;
 pub mod validate;
 pub mod yielding;

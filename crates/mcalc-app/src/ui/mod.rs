@@ -41,6 +41,7 @@ mod input_oring;
 mod input_outer;
 pub mod input_patterns;
 mod input_shank;
+mod input_shearing;
 mod input_yielding;
 pub mod inputs;
 pub mod list_choice;

@@ -19,6 +19,7 @@ use crate::endurance::Endurance;
 use crate::fittings::{Nut, NutClass, Turned, Washer};
 use crate::model::{room_temperature, ROOM_TEMPERATURE};
 use crate::shank::ShankSection;
+use crate::shearing::Shearing;
 use crate::yielding::BeyondYield;
 
 /// One type of bolting point. Lengths in mm, stresses in N/mm^2.
@@ -77,6 +78,9 @@ pub struct Fastener {
     /// Rolling of the thread and load cycles for the fatigue strength.
     #[serde(default, skip_serializing_if = "Endurance::is_default")]
     pub endurance: Endurance,
+    /// How the bolts carry a transverse load after slipping, R12.
+    #[serde(default, skip_serializing_if = "Shearing::is_default")]
+    pub shearing: Shearing,
     /// Amount of embedding f_Z.
     pub embedding: f64,
     /// The part that the tightening tool turns in a through-bolt joint.
@@ -172,6 +176,7 @@ impl Fastener {
             tightening_factor: 1.6,
             utilization: 0.9,
             endurance: Endurance::default(),
+            shearing: Shearing::default(),
             beyond_yield: None,
             embedding: 0.011,
             turned: Turned::Head,

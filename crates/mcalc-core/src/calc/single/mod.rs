@@ -191,7 +191,7 @@ fn verify_variant(
         None => preload.demands.iter().map(|demand| demand.shear).collect(),
         Some(_) => shear::rigid_shears(joint, kind),
     };
-    checks.shear = shear::shear(joint, fastener, &thread, &shears);
+    checks.shear = shear::shear(joint, fastener, &thread, &shears, checks.bolt_load);
     checks.yielding = beyond;
     if !assembly.has_nut() {
         let values = [resilience.clamp_length, preload.permitted];

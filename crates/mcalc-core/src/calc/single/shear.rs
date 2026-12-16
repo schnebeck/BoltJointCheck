@@ -7,28 +7,39 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Source: VDI 2230 Blatt 1:2015-11, R12 with Eq. (R12/5) to (R12/7) and
-//! 5.5.6.3 with Eq. (219), (220) and (222).
+//! Source: VDI 2230 Blatt 1:2015-11, R12 with Eq. (R12/5) to (R12/7),
+//! 5.5.6.1, 5.5.6.2 with Eq. (214) and 5.5.6.3 with Eq. (219) to (223).
 //!
 //! An overload that overcomes the friction in the interface, or a fitted
 //! bolt, lets the bolt carry the transverse load F_Q in shear and press
 //! on the hole walls. The cross-section A_tau = d_tau^2 pi / 4 lies in an
 //! interface, Eq. (219): the shank with d_tau = d, the fitted shank with
 //! d_tau = d_P, or the thread with the stress cross-section A_S; for a
-//! stainless steel bolt of DIN EN ISO 3506-1 always A_S. The
-//! smallest cross-section of all interfaces governs and takes the whole
-//! F_Qmax, (R12/5); a bolt sheared in several interfaces counts as sheared
-//! in one. The shear strength is tau_B = (tau_B / R_m) R_m with the ratio
-//! of Table 7 and the nominal tensile strength R_m,nom of the class,
-//! (R12/6-2), as example B2 of the guideline takes 0.62 * 1000 N/mm^2 for
-//! class 10.9; S_A = tau_B / tau_Qmax >= 1.1, (R12/7).
+//! stainless steel bolt of DIN EN ISO 3506-1 always A_S. The bolt shears
+//! in as many interfaces as transmit the transverse load, q_F, at most in
+//! all interfaces along it; the load capacity is the sum of those of the
+//! interfaces (5.5.6.1), counted with the smallest cross-sections:
+//! tau_Qmax = F_Qmax / sum A_tau, (R12/5). The shear strength is tau_B =
+//! (tau_B / R_m) R_m with the ratio of Table 7 and the nominal tensile
+//! strength R_m,nom of the class, (R12/6-2), as example B2 of the
+//! guideline takes 0.62 * 1000 N/mm^2 for class 10.9. A row of bolts in
+//! coarse holes carries beta_1 of it, Eq. (214): S_A = beta_1 tau_B /
+//! tau_Qmax >= 1.1, (R12/7).
+//!
+//! Under axial and transverse load together Eq. (221) asks (F_Smax /
+//! F_Szul)^2 + (F_Qmax / F_QzulS)^2 <= 1 where both ratios reach 0.25,
+//! with F_QzulS = beta_1 A_tau tau_B / S_A of Eq. (220) at S_A = 1.1. The
+//! guideline takes F_Szul from its reference [52] without an equation;
+//! MCalc takes the yield load R_p0,2min A_0 of the bolt, the limit of R8.
 //!
 //! The bearing pressure on the hole wall of a clamped body of thickness h
 //! is held without plastic deformation up to h d_tau R_p0,2, Eq. (222),
-//! with the smaller proof stress of body and bolt. Every clamped body
-//! carries the whole F_Qmax; the body with the internal thread of a tapped
-//! thread joint holds the bolt in its thread and is left out, and so is a
-//! body whose material has no proof stress.
+//! with the smaller proof stress of body and bolt; a highly preloaded
+//! joint that keeps the distances e_0 to e_3 holds 2.5 times that, Eq.
+//! (223), see `crate::shearing`. Every clamped body carries the whole
+//! F_Qmax; the body with the internal thread of a tapped thread joint
+//! holds the bolt in its thread and is left out, and so is a body whose
+//! material has no proof stress.
 
 use crate::assembly::JointKind;
 use crate::calc::rigid::distribute;
@@ -40,6 +51,8 @@ use crate::shank::CrossSection;
 
 /// Least safety against shearing S_A, (R12/7).
 pub const SHEAR_SAFETY_REQUIRED: f64 = 1.1;
+/// Ratio from which the interaction of Eq. (221) is checked.
+const INTERACTION_FROM: f64 = 0.25;
 
 /// Bearing pressure on the hole wall of one clamped body, Eq. (222).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -51,7 +64,9 @@ pub struct HoleBearing {
     /// Proof stress R_p0,2 that limits the pressure: the smaller one of
     /// body and bolt.
     pub proof_stress: f64,
-    /// Safety S_L = h d_tau R_p0,2 / F_Qmax.
+    /// Factor of Eq. (223) on Eq. (222): 1, 2.5 or 1.25.
+    pub factor: f64,
+    /// Safety S_L = factor h d_tau R_p0,2 / F_Qmax.
     pub safety: f64,
 }
 
@@ -63,14 +78,22 @@ pub struct Shear {
     pub load: f64,
     /// Diameter d_tau of the governing cross-section in an interface.
     pub diameter: f64,
-    /// Shear cross-section A_tau in mm^2, Eq. (219).
+    /// Number of interfaces in which the bolt shears.
+    pub planes: usize,
+    /// Shear cross-section A_tau in mm^2, Eq. (219), summed over the
+    /// interfaces in which the bolt shears.
     pub area: f64,
     /// Shear stress tau_Qmax, (R12/5).
     pub stress: f64,
     /// Shear strength tau_B of the bolt, (R12/6-2).
     pub strength: f64,
-    /// Safety against shearing S_A, (R12/7).
+    /// Reduction beta_1 of a row of bolts in coarse holes, Eq. (214).
+    pub reduction: f64,
+    /// Safety against shearing S_A = beta_1 tau_B / tau_Qmax, (R12/7).
     pub safety: f64,
+    /// Interaction of axial and transverse load, Eq. (221); none where
+    /// one of the two ratios stays below 0.25.
+    pub interaction: Option<f64>,
     /// Hole wall with the smallest safety; none without a clamped body.
     pub bearing: Option<HoleBearing>,
 }
@@ -109,7 +132,7 @@ fn hole_bearing(
     joint: &Joint,
     fastener: &Fastener,
     diameter: f64,
-    load: f64,
+    [load, factor]: [f64; 2],
 ) -> Option<HoleBearing> {
     let bolt_proof = strength::proof_stress(fastener.strength, fastener.diameter);
     let unclamped = match joint.assembly.joint_kind {
@@ -125,7 +148,8 @@ fn hole_bearing(
             body: index,
             thickness,
             proof_stress,
-            safety: thickness * diameter * proof_stress / load,
+            factor,
+            safety: factor * thickness * diameter * proof_stress / load,
         })
     };
     let bodies = joint.bodies.iter().enumerate().skip(unclamped);
@@ -134,10 +158,25 @@ fn hole_bearing(
         .min_by(|a, b| a.safety.total_cmp(&b.safety))
 }
 
+/// Interaction of Eq. (221) with the ratios `ratios` of axial and
+/// transverse load; none where one of them stays below 0.25.
+fn interaction(ratios: [f64; 2]) -> Option<f64> {
+    let [axial, transverse] = ratios;
+    let both = axial >= INTERACTION_FROM && transverse >= INTERACTION_FROM;
+    both.then_some(axial * axial + transverse * transverse)
+}
+
 /// Shearing and hole bearing of the bolts of the type `fastener` under the
-/// transverse loads `loads`, one for each bolt; none without a transverse
-/// load or without an interface.
-pub fn shear(joint: &Joint, fastener: &Fastener, thread: &Thread, loads: &[f64]) -> Option<Shear> {
+/// transverse loads `loads`, one for each bolt, with the largest bolt load
+/// `bolt_load` F_Smax; none without a transverse load or without an
+/// interface.
+pub fn shear(
+    joint: &Joint,
+    fastener: &Fastener,
+    thread: &Thread,
+    loads: &[f64],
+    bolt_load: f64,
+) -> Option<Shear> {
     let (bolt, load) = loads
         .iter()
         .copied()
@@ -147,20 +186,37 @@ pub fn shear(joint: &Joint, fastener: &Fastener, thread: &Thread, loads: &[f64])
         return None;
     }
     let depths = interface_depths(joint, fastener);
-    let sections = depths.iter().map(|depth| section(fastener, thread, *depth));
-    let (diameter, area) = sections.min_by(|a, b| a.1.total_cmp(&b.1))?;
+    let mut sections: Vec<(f64, f64)> = depths
+        .iter()
+        .map(|depth| section(fastener, thread, *depth))
+        .collect();
+    sections.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let (diameter, _) = *sections.first()?;
+    let transmitting = joint.assembly.interfaces.round().max(1.0) as usize;
+    let planes = transmitting.min(sections.len());
+    let area: f64 = sections.iter().take(planes).map(|(_, area)| area).sum();
     let ratio = strength::shear_ratio(fastener.strength);
     let strength = ratio * strength::nominal_tensile_strength(fastener.strength);
     let stress = load / area;
+    let reduction = fastener.shearing.reduction(fastener.diameter);
+    let safety = reduction * strength / stress;
+    let proof = strength::proof_stress(fastener.strength, fastener.diameter);
+    let yield_load = proof * fastener.smallest_section(thread).area();
+    let ratios = [bolt_load / yield_load, SHEAR_SAFETY_REQUIRED / safety];
+    let single = joint.bolts().len() == 1 && planes == 1;
+    let factor = fastener.shearing.bearing_factor(single);
     Some(Shear {
         bolt,
         load,
         diameter,
+        planes,
         area,
         stress,
         strength,
-        safety: strength / stress,
-        bearing: hole_bearing(joint, fastener, diameter, load),
+        reduction,
+        safety,
+        interaction: interaction(ratios),
+        bearing: hole_bearing(joint, fastener, diameter, [load, factor]),
     })
 }
 

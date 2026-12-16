@@ -36,6 +36,15 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
         shear.safety,
         SHEAR_SAFETY_REQUIRED,
     )];
+    if let Some(value) = shear.interaction {
+        rows.push(vec![
+            Cell::text(STEP),
+            Cell::Label("sym.shear_interaction"),
+            Cell::Number(value),
+            Cell::text(""),
+            verdict(value <= 1.0),
+        ]);
+    }
     if let Some(bearing) = &shear.bearing {
         rows.push(safety_row("sym.hole_safety", bearing.safety, 1.0));
     }
@@ -51,6 +60,7 @@ fn shear_rows(shear: &Shear, bolts: &[Bolt], joint: &Joint) -> Vec<Vec<Cell>> {
         quantity("sym.shear_bolt", Cell::text(&bolts[shear.bolt].name), ""),
         quantity("sym.shear_load", Cell::Number(shear.load), "N"),
         quantity("sym.shear_diameter", Cell::Number(shear.diameter), "mm"),
+        quantity("sym.shear_planes", Cell::Number(shear.planes as f64), ""),
         quantity("sym.shear_area", Cell::Number(shear.area), "mm^2"),
         quantity("sym.shear_stress", Cell::Number(shear.stress), UNIT_STRESS),
         quantity(
@@ -58,8 +68,15 @@ fn shear_rows(shear: &Shear, bolts: &[Bolt], joint: &Joint) -> Vec<Vec<Cell>> {
             Cell::Number(shear.strength),
             UNIT_STRESS,
         ),
-        quantity("sym.shear_safety", Cell::Number(shear.safety), ""),
     ];
+    if shear.reduction < 1.0 {
+        let value = Cell::Number(shear.reduction);
+        rows.push(quantity("sym.shear_reduction", value, ""));
+    }
+    rows.push(quantity("sym.shear_safety", Cell::Number(shear.safety), ""));
+    if let Some(value) = shear.interaction {
+        rows.push(quantity("sym.shear_interaction", Cell::Number(value), ""));
+    }
     if let Some(bearing) = &shear.bearing {
         let body = &joint.bodies[bearing.body].name;
         rows.extend([
@@ -70,6 +87,7 @@ fn shear_rows(shear: &Shear, bolts: &[Bolt], joint: &Joint) -> Vec<Vec<Cell>> {
                 Cell::Number(bearing.proof_stress),
                 UNIT_STRESS,
             ),
+            quantity("sym.hole_factor", Cell::Number(bearing.factor), ""),
             quantity("sym.hole_safety", Cell::Number(bearing.safety), ""),
         ]);
     }
