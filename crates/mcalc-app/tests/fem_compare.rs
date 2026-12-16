@@ -16,10 +16,11 @@ use mcalc_core::table::Cell;
 use mcalc_fem::result::Analysis;
 use mcalc_fem::{analyse, Options, Stop};
 
-/// Columns of the comparison.
-const AXIAL_FEM: usize = 1;
-const AXIAL_DELTA: usize = 3;
-const SHEAR_DELTA: usize = 6;
+/// Columns and rows of the comparison: every bolt has the rows FE, rigid
+/// and deviation.
+const AXIAL: usize = 2;
+const SHEAR: usize = 3;
+const ROWS_PER_BOLT: usize = 3;
 
 /// Largest deviations on the coarse mesh of the sample, in percent of the
 /// largest magnitude.
@@ -50,14 +51,17 @@ fn both_methods_agree_in_axial_and_transverse_force_on_the_bolt_pattern() {
     let joint = sample_joint(&samples::PATTERN);
     let analysis = analyse(&joint, &Options::default()).expect("an analysis");
     let table = fem_compare::table(&joint, &analysis).expect("a comparison");
-    assert_eq!(table.rows.len(), analysis.bolts.len());
-    for (row, bolt) in table.rows.iter().zip(&analysis.bolts) {
-        let axial = number(&row[AXIAL_FEM]);
+    let rows = table.rows.chunks(ROWS_PER_BOLT);
+    assert_eq!(rows.len(), analysis.bolts.len());
+    for (rows, bolt) in rows.zip(&analysis.bolts) {
+        let [fem, _, delta] = rows else {
+            panic!("three rows per bolt: {rows:?}");
+        };
+        assert_eq!(fem[0], Cell::text(&bolt.name));
+        let axial = number(&fem[AXIAL]);
         assert!((axial - bolt.added - bolt.plate_relief).abs() < 1e-9);
-        let axial_delta = number(&row[AXIAL_DELTA]);
-        assert!(axial_delta.abs() < AXIAL_LIMIT, "{row:?}");
-        let shear_delta = number(&row[SHEAR_DELTA]);
-        assert!(shear_delta.abs() < SHEAR_LIMIT, "{row:?}");
+        assert!(number(&delta[AXIAL]).abs() < AXIAL_LIMIT, "{delta:?}");
+        assert!(number(&delta[SHEAR]).abs() < SHEAR_LIMIT, "{delta:?}");
     }
 }
 

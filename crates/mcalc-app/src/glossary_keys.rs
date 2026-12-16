@@ -10,7 +10,8 @@
 use crate::glossary::Gloss;
 
 /// Plain words: names, headings and verdicts without a symbol.
-const PLAIN: [&str; 24] = [
+const PLAIN: [&str; 25] = [
+    "col.compare_source",
     "col.quantity",
     "col.basis",
     "col.value",
@@ -69,12 +70,8 @@ fn explained(key: &str) -> Option<&'static str> {
         "col.fem_preload" | "sym.model_preload" => "glossary.model_preload",
         "col.fem_force" => "glossary.bolt_force",
         "col.fem_added" | "sym.added_force" => "glossary.added_force",
-        "col.compare_axial_fem" => "glossary.compare_axial_fem",
-        "col.compare_axial_rigid" => "glossary.compare_axial_rigid",
-        "col.compare_axial_delta" | "col.compare_shear_delta" => "glossary.compare_delta",
-        "col.compare_shear_fem" => "glossary.compare_shear_fem",
-        "col.compare_shear_rigid" => "glossary.compare_shear_rigid",
-        "col.compare_added_rigid" => "glossary.compare_added_rigid",
+        "col.compare_axial" => "glossary.compare_axial",
+        "col.compare_shear" => "glossary.compare_shear",
         "col.fem_bending" => "glossary.bolt_bending",
         "col.fem_bending_mid" => "glossary.bolt_bending_mid",
         "col.fem_bending_preload" => "glossary.bolt_bending_preload",

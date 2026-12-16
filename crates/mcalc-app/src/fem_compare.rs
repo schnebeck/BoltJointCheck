@@ -19,8 +19,10 @@
 //! - F_SA: the additional bolt force; rigid body mechanics takes it as
 //!   Phi_n F_A with the load introduction of the verification.
 //!
-//! A deviation is taken against the largest magnitude of its quantity, so
-//! a bolt with a small force does not show a large percentage. The table
+//! Every bolt has three rows, FE, rigid body mechanics and their
+//! deviation, so the values of one quantity stand below each other. A
+//! deviation is taken against the largest magnitude of its quantity, so a
+//! bolt with a small force does not show a large percentage. The table
 //! exists only for a joint inside the coverage of rigid body mechanics.
 
 use mcalc_core::calc::rigid::{distribute, BoltLoad};
@@ -57,8 +59,11 @@ fn rigid(joint: &Joint) -> Option<Vec<Rigid>> {
     loads.iter().enumerate().map(at).collect()
 }
 
-/// Deviation of `found` from `reference` in percent of `scale`.
-fn deviation(found: f64, reference: f64, scale: f64) -> Cell {
+/// One quantity at one bolt: the FE value and that of rigid body mechanics.
+type Pair = (f64, f64);
+
+/// Deviation of the FE value from the rigid one in percent of `scale`.
+fn deviation((found, reference): Pair, scale: f64) -> Cell {
     if scale > 0.0 {
         Cell::Number((found - reference) / scale * PERCENT)
     } else {
@@ -67,23 +72,39 @@ fn deviation(found: f64, reference: f64, scale: f64) -> Cell {
 }
 
 /// Largest magnitude of a quantity over both methods.
-fn scale(pairs: &[(f64, f64)]) -> f64 {
-    let magnitude = |pair: &(f64, f64)| pair.0.abs().max(pair.1.abs());
+fn scale(pairs: &[Pair]) -> f64 {
+    let magnitude = |pair: &Pair| pair.0.abs().max(pair.1.abs());
     pairs.iter().map(magnitude).fold(0.0, f64::max)
 }
 
+/// The quantities as columns; the unit stands in its own column, since the
+/// row of deviations holds percentages.
 fn columns() -> Vec<Column> {
     vec![
         Column::text("col.bolt"),
-        Column::number("col.compare_axial_fem", "N", 0),
-        Column::number("col.compare_axial_rigid", "N", 0),
-        Column::number("col.compare_axial_delta", "%", 1),
-        Column::number("col.compare_shear_fem", "N", 0),
-        Column::number("col.compare_shear_rigid", "N", 0),
-        Column::number("col.compare_shear_delta", "%", 1),
-        Column::number("col.fem_added", "N", 1),
-        Column::number("col.compare_added_rigid", "N", 1),
+        Column::text("col.compare_source"),
+        Column::number("col.compare_axial", "", 1),
+        Column::number("col.compare_shear", "", 1),
+        Column::number("col.fem_added", "", 1),
+        Column::text("col.unit"),
     ]
+}
+
+/// The three rows of one bolt: FE, rigid body mechanics and deviation, so
+/// that the values of one quantity stand below each other.
+fn rows(name: &str, quantities: [Pair; 3], scales: [f64; 3]) -> Vec<Vec<Cell>> {
+    let mut fem = vec![Cell::text(name), Cell::Label("compare.fem")];
+    let mut rigid = vec![Cell::text(""), Cell::Label("compare.rigid")];
+    let mut delta = vec![Cell::text(""), Cell::Label("compare.delta")];
+    for (pair, scale) in quantities.into_iter().zip(scales) {
+        fem.push(Cell::Number(pair.0));
+        rigid.push(Cell::Number(pair.1));
+        delta.push(deviation(pair, scale));
+    }
+    fem.push(Cell::text("N"));
+    rigid.push(Cell::text("N"));
+    delta.push(Cell::text("%"));
+    vec![fem, rigid, delta]
 }
 
 /// The comparison, when both methods hold for the joint.
@@ -92,37 +113,26 @@ pub fn table(joint: &Joint, analysis: &Analysis) -> Option<ResultTable> {
     if rigid.len() != analysis.bolts.len() {
         return None;
     }
-    let axial_of = |bolt: &BoltResult| bolt.added + bolt.plate_relief;
-    let both = analysis.bolts.iter().zip(&rigid);
-    let axial: Vec<(f64, f64)> = both
-        .clone()
-        .map(|(bolt, rigid)| (axial_of(bolt), rigid.load.axial))
-        .collect();
-    let shear: Vec<(f64, f64)> = both
-        .clone()
-        .map(|(bolt, rigid)| (bolt.interface_shear, rigid.load.shear_magnitude()))
-        .collect();
-    let axial_scale = scale(&axial);
-    let shear_scale = scale(&shear);
-    let row = |(index, (bolt, rigid)): (usize, (&BoltResult, &Rigid))| {
-        let (axial_fem, axial_rigid) = axial[index];
-        let (shear_fem, shear_rigid) = shear[index];
-        vec![
-            Cell::text(&bolt.name),
-            Cell::Number(axial_fem),
-            Cell::Number(axial_rigid),
-            deviation(axial_fem, axial_rigid, axial_scale),
-            Cell::Number(shear_fem),
-            Cell::Number(shear_rigid),
-            deviation(shear_fem, shear_rigid, shear_scale),
-            Cell::Number(bolt.added),
-            Cell::Number(rigid.factor * rigid.load.axial),
+    let quantities = |(bolt, rigid): (&BoltResult, &Rigid)| -> [Pair; 3] {
+        let axial = rigid.load.axial;
+        [
+            (bolt.added + bolt.plate_relief, axial),
+            (bolt.interface_shear, rigid.load.shear_magnitude()),
+            (bolt.added, rigid.factor * axial),
         ]
     };
+    let found: Vec<[Pair; 3]> = analysis.bolts.iter().zip(&rigid).map(quantities).collect();
+    let column = |at: usize| -> Vec<Pair> { found.iter().map(|pairs| pairs[at]).collect() };
+    let scales = [0, 1, 2].map(|at| scale(&column(at)));
+    let names = analysis.bolts.iter().map(|bolt| bolt.name.as_str());
+    let rows = names
+        .zip(&found)
+        .flat_map(|(name, pairs)| rows(name, *pairs, scales))
+        .collect();
     Some(ResultTable {
         title: "table.fem_compare",
         subject: String::new(),
         columns: columns(),
-        rows: both.enumerate().map(row).collect(),
+        rows,
     })
 }
