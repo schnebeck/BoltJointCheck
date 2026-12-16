@@ -20,9 +20,9 @@
 //!   Phi_n F_A with the load introduction of the verification.
 //!
 //! Every bolt has three rows, FE, rigid body mechanics and their
-//! deviation, so the values of one quantity stand below each other. A
-//! deviation is taken against the largest magnitude of its quantity, so a
-//! bolt with a small force does not show a large percentage. The table
+//! deviation, so the values of one quantity stand below each other. The
+//! deviation is FE minus rigid in percent of the magnitude of the rigid
+//! value of the same bolt; a small rigid value gives a large percentage. The table
 //! exists only for a joint inside the coverage of rigid body mechanics.
 
 use mcalc_core::calc::rigid::{distribute, BoltLoad};
@@ -62,19 +62,14 @@ fn rigid(joint: &Joint) -> Option<Vec<Rigid>> {
 /// One quantity at one bolt: the FE value and that of rigid body mechanics.
 type Pair = (f64, f64);
 
-/// Deviation of the FE value from the rigid one in percent of `scale`.
-fn deviation((found, reference): Pair, scale: f64) -> Cell {
-    if scale > 0.0 {
-        Cell::Number((found - reference) / scale * PERCENT)
+/// Deviation of the FE value from the rigid one in percent of the
+/// magnitude of the rigid one; empty where that is zero.
+pub fn deviation((found, reference): Pair) -> Cell {
+    if reference != 0.0 {
+        Cell::Number((found - reference) / reference.abs() * PERCENT)
     } else {
         Cell::text("")
     }
-}
-
-/// Largest magnitude of a quantity over both methods.
-fn scale(pairs: &[Pair]) -> f64 {
-    let magnitude = |pair: &Pair| pair.0.abs().max(pair.1.abs());
-    pairs.iter().map(magnitude).fold(0.0, f64::max)
 }
 
 /// The quantities as columns; the unit stands in its own column, since the
@@ -92,14 +87,14 @@ fn columns() -> Vec<Column> {
 
 /// The three rows of one bolt: FE, rigid body mechanics and deviation, so
 /// that the values of one quantity stand below each other.
-fn rows(name: &str, quantities: [Pair; 3], scales: [f64; 3]) -> Vec<Vec<Cell>> {
+fn rows(name: &str, quantities: [Pair; 3]) -> Vec<Vec<Cell>> {
     let mut fem = vec![Cell::text(name), Cell::Label("compare.fem")];
     let mut rigid = vec![Cell::text(""), Cell::Label("compare.rigid")];
     let mut delta = vec![Cell::text(""), Cell::Label("compare.delta")];
-    for (pair, scale) in quantities.into_iter().zip(scales) {
+    for pair in quantities {
         fem.push(Cell::Number(pair.0));
         rigid.push(Cell::Number(pair.1));
-        delta.push(deviation(pair, scale));
+        delta.push(deviation(pair));
     }
     fem.push(Cell::text("N"));
     rigid.push(Cell::text("N"));
@@ -122,12 +117,10 @@ pub fn table(joint: &Joint, analysis: &Analysis) -> Option<ResultTable> {
         ]
     };
     let found: Vec<[Pair; 3]> = analysis.bolts.iter().zip(&rigid).map(quantities).collect();
-    let column = |at: usize| -> Vec<Pair> { found.iter().map(|pairs| pairs[at]).collect() };
-    let scales = [0, 1, 2].map(|at| scale(&column(at)));
     let names = analysis.bolts.iter().map(|bolt| bolt.name.as_str());
     let rows = names
         .zip(&found)
-        .flat_map(|(name, pairs)| rows(name, *pairs, scales))
+        .flat_map(|(name, pairs)| rows(name, *pairs))
         .collect();
     Some(ResultTable {
         title: "table.fem_compare",

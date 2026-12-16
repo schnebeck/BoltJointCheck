@@ -22,8 +22,8 @@ const AXIAL: usize = 2;
 const SHEAR: usize = 3;
 const ROWS_PER_BOLT: usize = 3;
 
-/// Largest deviations on the coarse mesh of the sample, in percent of the
-/// largest magnitude.
+/// Largest deviations at the most loaded bolt on the coarse mesh of the
+/// sample, in percent of the rigid value.
 const AXIAL_LIMIT: f64 = 15.0;
 const SHEAR_LIMIT: f64 = 20.0;
 
@@ -53,16 +53,32 @@ fn both_methods_agree_in_axial_and_transverse_force_on_the_bolt_pattern() {
     let table = fem_compare::table(&joint, &analysis).expect("a comparison");
     let rows = table.rows.chunks(ROWS_PER_BOLT);
     assert_eq!(rows.len(), analysis.bolts.len());
+    let mut most_loaded = (0.0, None);
     for (rows, bolt) in rows.zip(&analysis.bolts) {
-        let [fem, _, delta] = rows else {
+        let [fem, rigid, delta] = rows else {
             panic!("three rows per bolt: {rows:?}");
         };
         assert_eq!(fem[0], Cell::text(&bolt.name));
         let axial = number(&fem[AXIAL]);
         assert!((axial - bolt.added - bolt.plate_relief).abs() < 1e-9);
-        assert!(number(&delta[AXIAL]).abs() < AXIAL_LIMIT, "{delta:?}");
-        assert!(number(&delta[SHEAR]).abs() < SHEAR_LIMIT, "{delta:?}");
+        let reference = number(&rigid[AXIAL]);
+        let expected = fem_compare::deviation((axial, reference));
+        assert_eq!(delta[AXIAL], expected);
+        if reference.abs() > most_loaded.0 {
+            most_loaded = (reference.abs(), Some(delta));
+        }
     }
+    let delta = most_loaded.1.expect("a loaded bolt");
+    assert!(number(&delta[AXIAL]).abs() < AXIAL_LIMIT, "{delta:?}");
+    assert!(number(&delta[SHEAR]).abs() < SHEAR_LIMIT, "{delta:?}");
+}
+
+#[test]
+fn the_deviation_is_taken_against_the_rigid_value() {
+    let percent = |pair| number(&fem_compare::deviation(pair));
+    assert!((percent((110.0, 100.0)) - 10.0).abs() < 1e-9);
+    assert!((percent((-600.0, -75.0)) + 700.0).abs() < 1e-9);
+    assert_eq!(fem_compare::deviation((5.0, 0.0)), Cell::text(""));
 }
 
 #[test]
