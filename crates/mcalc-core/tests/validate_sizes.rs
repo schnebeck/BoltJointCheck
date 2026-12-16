@@ -159,3 +159,20 @@ fn a_counterbore_has_to_fit_body_and_head() {
     joint.fasteners[0].shank_length = 10.0;
     assert!(validate(&joint).is_empty());
 }
+
+#[test]
+fn a_chamfer_lies_between_hole_and_bearing_diameter() {
+    let mut joint = Joint::example();
+    let [hole, head] = [
+        joint.fasteners[0].hole_diameter,
+        joint.fasteners[0].head_diameter,
+    ];
+    joint.fasteners[0].chamfer = Some((hole + head) / 2.0);
+    assert!(found(&joint, IssueKind::ChamferSize).is_none());
+    for chamfer in [hole, head] {
+        joint.fasteners[0].chamfer = Some(chamfer);
+        let issue = found(&joint, IssueKind::ChamferSize).expect("issue");
+        assert_eq!(issue.values, [chamfer, head]);
+        assert_eq!(issue.kind.severity(), Severity::Error);
+    }
+}

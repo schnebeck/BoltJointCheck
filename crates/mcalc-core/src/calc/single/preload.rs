@@ -125,7 +125,7 @@ pub(super) fn permitted_preload(fastener: &Fastener, thread: &Thread, proof_stre
 /// friction coefficient under it. On a flat seat D_Km is the mean of the
 /// outside and the inside diameter of the bearing surface, Eq. (128), and
 /// the factor is one; the seat is the washer, if there is one, and the
-/// clamped part with its hole otherwise. A countersunk head turns in its
+/// clamped part with its hole or chamfer otherwise, Eq. (129). A countersunk head turns in its
 /// cone: D_Km is the mean diameter of the bearing ring and the normal force
 /// on the cone raises the friction by 1 / sin(alpha / 2), an assumption
 /// outside VDI 2230.
@@ -139,7 +139,7 @@ pub fn friction_seat(fastener: &Fastener, kind: JointKind) -> (f64, f64) {
         Turned::Nut => (fastener.nut.bearing_diameter, fastener.nut_washer(kind)),
     };
     let outer = washer.map_or(bearing, |washer| bearing.min(washer.outer));
-    let inner = washer.map_or(fastener.hole_diameter, |washer| washer.inner);
+    let inner = washer.map_or(fastener.bearing_inner(), |washer| washer.inner);
     ((outer + inner) / 2.0, 1.0)
 }
 

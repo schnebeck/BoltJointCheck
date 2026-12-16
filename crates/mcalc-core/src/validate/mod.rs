@@ -87,6 +87,8 @@ pub enum IssueKind {
     YieldHardening,
     /// Values: bore d_b of a hollow bolt, the smallest diameter of the bolt.
     BoreSize,
+    /// Values: chamfer d_ha at the hole, bearing diameter d_W of the head.
+    ChamferSize,
     /// Values: own friction radius r_a, zero.
     FrictionRadius,
     /// Values: number of load cycles N_Z, the fewest of finite life.

@@ -46,6 +46,10 @@ pub struct Fastener {
     /// a solid bolt.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bore: Option<f64>,
+    /// Diameter d_ha of a chamfer at the hole of the clamped parts under
+    /// head and nut; none without chamfer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chamfer: Option<f64>,
     /// Mean friction radius r_a of the interface for a torque about the
     /// bolt axis, (R2/1); none takes (D_A + d_h) / 4.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -165,6 +169,7 @@ impl Fastener {
             shank_length: 20.0,
             shank_sections: Vec::new(),
             bore: None,
+            chamfer: None,
             friction_radius: None,
             bolt_length: 60.0,
             outer_diameter: 40.0,

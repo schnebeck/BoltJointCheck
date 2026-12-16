@@ -82,6 +82,9 @@ pub fn bore_and_radius(ui: &mut Ui, fastener: &mut Fastener) {
                 fastener.bore = hollow.then_some(start);
             }
         });
+        let keys = ["shank.chamfer", "shank.chamfer_hint"];
+        let hole = Some(fastener.hole_diameter);
+        guideline(ui, keys, &mut fastener.chamfer, hole, UNIT_LENGTH);
         let derived = fastener.derived_friction_radius(fastener.outer_diameter);
         let keys = ["shank.friction_radius", "shank.friction_radius_hint"];
         let value = &mut fastener.friction_radius;

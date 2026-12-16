@@ -157,17 +157,17 @@ fn check_rows(found: &Verification) -> Vec<Row> {
         thread.pitch,
         thread.d2,
         FRICTION,
-        (BEARING + HOLE) / 2.0,
+        (BEARING + CHAMFER) / 2.0,
         FRICTION,
     );
     vec![
         row("R10", "A_pmin", "mm²")
             .printed(151.5, 1)
-            .chain(checks.bearings[0].area, 0.13)
+            .chain(checks.bearings[0].area, 2e-3)
             .step(circle_area(BEARING) - circle_area(CHAMFER)),
         row("R10", "p_Mmax", "N/mm²")
             .printed(784.0, 0)
-            .chain(checks.pressure_assembly, 0.12)
+            .chain(checks.pressure_assembly, 2e-3)
             .step(118_800.0 / 151.5),
         row("R12", "F_KRmin", "N")
             .printed(70_620.0, 0)

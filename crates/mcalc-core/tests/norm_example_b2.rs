@@ -81,10 +81,9 @@ fn b2_preload_and_checks_match_r4_to_r13() {
 
 #[test]
 fn b2_surface_pressure_matches_r10() {
-    // The example bounds the bearing surface by the hole chamfer d_ha = 17.7 mm.
-    let mut joint = coupling();
-    joint.fasteners[0].hole_diameter = 17.7;
-    let checks = verify(&joint).unwrap().checks;
+    // The example bounds the bearing surface by the hole chamfer d_ha =
+    // 17.7 mm, Eq. (129) and (193).
+    let checks = verify(&coupling()).unwrap().checks;
     assert_within(checks.bearings[0].area, 151.5, 2e-3);
     assert_within(checks.pressure_assembly, 784.0, 5e-3);
     assert!(checks.pressure_safety > 1.0);

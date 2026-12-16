@@ -54,6 +54,7 @@ head_kind = "hexagon"
 strength = "10.9"
 head_diameter = 22.5
 hole_diameter = 17.0
+chamfer = 17.7
 shank_length = 42.0
 bolt_length = 80.0
 outer_diameter = 99.0

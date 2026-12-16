@@ -101,7 +101,7 @@ pub fn bearings(
     bolt_load: f64,
 ) -> Result<Vec<Bearing>, CalcError> {
     let kind = joint.assembly.joint_kind;
-    let hole = fastener.hole_diameter;
+    let hole = fastener.bearing_inner();
     // The head bears on the last body, the nut on the first one.
     let limit = |body: Option<&Body>| body.map(|body| body.material.limit_pressure);
     let head_limit = limit(joint.bodies.last()).ok_or(CalcError::BearingArea)?;

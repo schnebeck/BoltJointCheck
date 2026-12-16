@@ -130,6 +130,12 @@ fn check_bore(fastener: &Fastener, issues: &mut Vec<Issue>) {
             report(IssueKind::BoreSize, [bore, smallest]);
         }
     }
+    if let Some(chamfer) = fastener.chamfer {
+        let bearing = fastener.head_diameter;
+        if chamfer <= fastener.hole_diameter || chamfer >= bearing {
+            report(IssueKind::ChamferSize, [chamfer, bearing]);
+        }
+    }
     if let Some(radius) = fastener.friction_radius.filter(|radius| *radius <= 0.0) {
         report(IssueKind::FrictionRadius, [radius, 0.0]);
     }

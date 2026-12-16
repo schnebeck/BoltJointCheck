@@ -80,6 +80,12 @@ impl Fastener {
         self.bore.unwrap_or(0.0)
     }
 
+    /// Inner diameter D_Ki of a bearing surface on a clamped part: the
+    /// larger one of the hole d_h and its chamfer d_ha, Eq. (129).
+    pub fn bearing_inner(&self) -> f64 {
+        self.hole_diameter.max(self.chamfer.unwrap_or(0.0))
+    }
+
     /// Mean friction radius r_a of the interface for a torque about the
     /// bolt axis, (R2/1): the value of the type, or the derived one.
     pub fn friction_radius_with(&self, outer: f64) -> f64 {
