@@ -48,6 +48,7 @@ pub mod shear;
 mod span;
 pub mod stack;
 pub mod supplied;
+pub mod supplied_preload;
 mod supplied_report;
 pub mod thermal;
 mod usable;
@@ -156,21 +157,26 @@ fn verify_variant(
     let mut preload = preload::preload(
         assembly, fastener, &thread, common, &commons, loads, opening,
     );
-    let taken = match supplied {
+    let mut taken = match supplied {
         Some(supplied) => Some(supplied::take(joint, &thread, supplied)?),
         None => None,
     };
-    let loading = match &taken {
-        Some(taken) => {
-            // The model runs at the smallest assembly preload that tightening
-            // to F_Mzul gives; a required minimum is not iterated (Blatt 2,
-            // 7.4, R5/R6).
+    let loading = match (&mut taken, supplied) {
+        (Some(taken), Some(supplied)) => {
+            // The model runs at the smallest preload in service; without
+            // clamp loads of the model R5 and R6 stay open (Blatt 2, 7.4,
+            // R5/R6).
             preload.governing = taken.bolt;
             preload.required_min = preload.permitted / fastener.tightening_factor;
             preload.required_max = preload.permitted;
+            let alpha = fastener.tightening_factor;
+            taken.required = supplied
+                .clamps
+                .as_deref()
+                .and_then(|clamps| supplied_preload::require(joint, clamps, &mut preload, alpha));
             taken.loading()
         }
-        None => {
+        _ => {
             let bending = fastener.smallest_section(&thread).bending_modulus();
             let section = [thread.stress_area(), bending];
             let factor = resilience.factor_bolt;

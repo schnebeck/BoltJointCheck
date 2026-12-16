@@ -12,6 +12,7 @@
 //! are not evaluated.
 
 use super::supplied::{Slip, SlipShares, Supplied, Taken, WHOLE_SLIDE};
+use super::supplied_preload::Required;
 use super::{
     report, report_bearing, report_checks, report_countersunk, report_engagement, report_shear,
     verify_supplied,
@@ -155,6 +156,9 @@ fn taken_table(taken: &Taken, bolts: &[Bolt], preload: &super::Preload) -> Resul
                 .push(quantity("sym.clamp_required", required, "kN"));
         }
     }
+    if let Some(required) = taken.required {
+        table.rows.extend(required_rows(&required, bolts, preload));
+    }
     if let Some([force, stress]) = taken.lower {
         let rows = [
             quantity("sym.added_force_lower", force / N_PER_KN, "kN"),
@@ -163,6 +167,23 @@ fn taken_table(taken: &Taken, bolts: &[Bolt], preload: &super::Preload) -> Resul
         table.rows.splice(6..6, rows);
     }
     table
+}
+
+/// R5 and R6 from the clamp loads of the model at the governing bolt.
+fn required_rows(required: &Required, bolts: &[Bolt], preload: &super::Preload) -> Vec<Vec<Cell>> {
+    let in_kn = |value: f64| value / N_PER_KN;
+    vec![
+        vec![
+            Cell::Label("sym.governing_bolt"),
+            Cell::text(&bolts[required.bolt].name),
+            Cell::text(""),
+        ],
+        quantity("sym.clamp_friction_model", in_kn(required.friction), "kN"),
+        quantity("sym.clamp_needed_model", in_kn(required.clamp), "kN"),
+        quantity("sym.plate_relief_model", in_kn(required.relief), "kN"),
+        quantity("sym.preload_min", in_kn(preload.required_min), "kN"),
+        quantity("sym.preload_max", in_kn(preload.required_max), "kN"),
+    ]
 }
 
 /// The tables of the verification of every fastener type in `supplied`,

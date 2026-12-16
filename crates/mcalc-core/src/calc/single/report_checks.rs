@@ -76,10 +76,10 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
     let checks = &result.checks;
     let at_least_one = |value: f64| value >= 1.0;
     let preload_ratio = preload.permitted / preload.required_max;
-    // With loads from a model the required preloads of R5 and R6 are not
-    // determined, so the comparison of R7 has no place.
+    // With loads from a model the required preloads of R5 and R6 need the
+    // clamp loads of the model; without them R7 has no comparison.
     let mut rows = Vec::new();
-    if result.taken.is_none() {
+    if result.taken.is_none_or(|taken| taken.required.is_some()) {
         rows.push(check(
             "R7",
             "sym.preload_ratio",

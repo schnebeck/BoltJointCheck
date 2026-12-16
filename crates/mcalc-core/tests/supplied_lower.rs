@@ -12,7 +12,7 @@
 
 use std::f64::consts::PI;
 
-use mcalc_core::calc::single::supplied::{SlipShares, Supplied};
+use mcalc_core::calc::single::supplied::{ClampAt, SlipShares, Supplied};
 use mcalc_core::calc::single::{supplied_tables, verify_supplied};
 use mcalc_core::data::thread;
 use mcalc_core::model::Joint;
@@ -48,7 +48,7 @@ fn case() -> (Joint, Supplied) {
         stress_thread: None,
         lower: Some([lower_forces, lower_moments]),
         sliding: None,
-        residuals: None,
+        clamps: None,
     };
     (joint, loads)
 }
@@ -144,7 +144,12 @@ fn clamp_verdict(residuals: Vec<f64>, required: f64) -> Vec<Cell> {
     joint.assembly.load_ratio = 0.0;
     joint.assembly.clamp_load = required;
     loads.lower = None;
-    loads.residuals = Some(residuals);
+    let clamp = |residual: f64| ClampAt {
+        residual,
+        relief: 0.0,
+        shear: 0.0,
+    };
+    loads.clamps = Some(residuals.into_iter().map(clamp).collect());
     let result = verify_supplied(&joint, 0, &loads).unwrap();
     let tables = supplied_tables(&joint, &[(0, loads)]).unwrap();
     let is_r2 = |row: &&Vec<Cell>| row.first() == Some(&Cell::text("R2"));

@@ -11,7 +11,7 @@
 //! result (VDI 2230 Blatt 2:2014-12, 7.3.3.2). Per fastener type the bolt
 //! with the largest nominal stress of the additional loads is verified.
 
-use mcalc_core::calc::single::supplied::{SlipShares, Supplied};
+use mcalc_core::calc::single::supplied::{ClampAt, SlipShares, Supplied};
 use mcalc_core::calc::single::{supplied_tables, verify_supplied};
 use mcalc_core::calc::CalcError;
 use mcalc_core::model::Joint;
@@ -58,9 +58,9 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
                 .as_ref()
                 .map(|lower| [pick(&lower.added), pick(&lower.bending)]),
             sliding: Some(sliding),
-            residuals: Some(
+            clamps: Some(
                 of_type(kind.fastener)
-                    .map(|(_, bolt)| bolt.residual_clamp)
+                    .map(|(_, bolt)| clamp_at(bolt))
                     .collect(),
             ),
         };
@@ -82,9 +82,11 @@ pub fn highest(joint: &Joint, analysis: &Analysis) -> Vec<usize> {
             .iter()
             .enumerate()
             .filter(|(_, bolt)| bolt.fastener == kind);
-        let place = of_type
-            .map(|(index, _)| index)
-            .nth(result.preload.governing);
+        let place = of_type.map(|(index, _)| index).nth(
+            result
+                .taken
+                .map_or(result.preload.governing, |taken| taken.bolt),
+        );
         found.extend(place);
     }
     found
@@ -93,4 +95,13 @@ pub fn highest(joint: &Joint, analysis: &Analysis) -> Vec<usize> {
 /// The tables of the single-bolt verification with the loads of the model.
 pub fn tables(joint: &Joint, analysis: &Analysis) -> Result<Vec<ResultTable>, CalcError> {
     supplied_tables(joint, &supplied(joint, analysis))
+}
+
+/// The clamp loads of the model at one bolt.
+fn clamp_at(bolt: &mcalc_fem::result::BoltResult) -> ClampAt {
+    ClampAt {
+        residual: bolt.residual_clamp,
+        relief: bolt.plate_relief,
+        shear: bolt.interface_shear,
+    }
 }

@@ -62,8 +62,21 @@ pub struct Supplied {
     pub lower: Option<[Vec<f64>; 2]>,
     /// Sliding of the interfaces, where the model gives it.
     pub sliding: Option<SlipShares>,
-    /// Residual clamp load F_KR at every bolt, where the model gives it.
-    pub residuals: Option<Vec<f64>>,
+    /// Clamp loads at every bolt, where the model gives them.
+    pub clamps: Option<Vec<ClampAt>>,
+}
+
+/// Clamp loads of the model at one bolt in N.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ClampAt {
+    /// Residual clamp load F_KR under the working loads.
+    pub residual: f64,
+    /// Change of the plate force F_PA: clamp load under preload minus
+    /// residual clamp load.
+    pub relief: f64,
+    /// Transverse force the interface carries at the bolt under the
+    /// working loads, from transverse forces and torques alike.
+    pub shear: f64,
 }
 
 /// Sliding of the interfaces of the model.
@@ -119,6 +132,8 @@ pub struct Taken {
     pub clamp_required: f64,
     /// The bolt with the smallest residual clamp load F_KR and that load.
     pub residual: Option<(usize, f64)>,
+    /// What R5 asks of the governing bolt; none without clamp loads.
+    pub required: Option<super::supplied_preload::Required>,
 }
 
 impl Taken {
@@ -194,12 +209,17 @@ pub(super) fn take(
         slip: slip(joint, supplied.clamp),
         sliding: supplied.sliding,
         clamp_required: joint.assembly.clamp_load,
-        residual: supplied.residuals.as_deref().and_then(smallest),
+        required: None,
+        residual: supplied.clamps.as_deref().and_then(|clamps| {
+            let residuals: Vec<f64> = clamps.iter().map(|clamp| clamp.residual).collect();
+            smallest(&residuals)
+        }),
     })
 }
 
 /// Index and value of the smallest entry; none for no entry.
 fn smallest(values: &[f64]) -> Option<(usize, f64)> {
     let pairs = values.iter().copied().enumerate();
+    let pairs = pairs.filter(|(_, value)| value.is_finite());
     pairs.reduce(|found, next| if next.1 < found.1 { next } else { found })
 }
