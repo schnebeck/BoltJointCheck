@@ -65,7 +65,12 @@ pub fn couple(model: &mut Model, bolts: &mut [FemBolt]) {
 /// The bearing nodes of a bolt as contact pairs with the plate faces under
 /// them; the bolt side is the upper one under the head, the lower one at
 /// the nut.
-fn bearing_pairs(found: &[Tie], head: bool, interface: usize, friction: f64) -> Vec<Pair> {
+pub(crate) fn bearing_pairs(
+    found: &[Tie],
+    head: bool,
+    interface: usize,
+    friction: f64,
+) -> Vec<Pair> {
     let pair = |tie: &Tie| {
         let ends = if head {
             [tie.face[0], tie.node]

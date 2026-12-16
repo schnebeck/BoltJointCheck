@@ -81,8 +81,9 @@ Results come as tables in the program and as a PDF report.
 - **Elastic and linear:** the bodies stay elastic and deformations stay
   small. Plasticity, yielding of the bolts and dynamic loads are outside the
   model.
-- **Simplified bolts:** the FE kernel does not model thread flanks, washers
-  or chamfers, and the solid bolt is a smooth body of revolution.
+- **Simplified bolts:** the FE kernel does not model thread flanks or
+  chamfers, and the solid bolt is a smooth body of revolution; washers are
+  rings of their own that lie on the plates by contact.
 - **Simple shapes:** clamped parts are rectangles, discs or rings stacked
   along one axis, with optional adjoining tubes or blocks.
 - **German only:** the user interface, the results and the report.

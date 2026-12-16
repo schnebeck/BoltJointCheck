@@ -53,6 +53,8 @@ pub struct Shape {
     pub levels: Vec<f64>,
     /// For every layer the number of rings it fills.
     pub reach: Vec<usize>,
+    /// Rings around the axis that stay empty: one for a ring like a washer.
+    pub start: usize,
     /// Elements around the circumference.
     pub divisions: usize,
     /// Level of the preload cut, which is the middle section.
@@ -257,6 +259,7 @@ pub fn shape(
         engaged: seat.engaged,
         nut: seat.nut,
         cone: seat.cone,
+        start: 0,
         divisions: divisions(settings, level),
         radii,
         levels,

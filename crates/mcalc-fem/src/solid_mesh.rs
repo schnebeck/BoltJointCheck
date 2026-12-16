@@ -203,7 +203,8 @@ pub fn solid_mesh(shape: &Shape) -> SolidMesh {
         } else {
             layer + 1
         };
-        for (points, _) in plan.iter().filter(|(_, rings)| rings <= reach) {
+        let within = |rings: &usize| *rings > shape.start && rings <= reach;
+        for (points, _) in plan.iter().filter(|(_, rings)| within(rings)) {
             let mut sorted = *points;
             sorted.sort_unstable_by_key(|point| rank(*point, shape.divisions));
             let [a, b, c] = sorted.map(|point| builder.corner(layer, point));

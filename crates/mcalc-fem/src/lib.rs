@@ -79,6 +79,7 @@ pub mod support;
 pub mod tet;
 pub mod thread_span;
 pub mod trace;
+pub mod washers;
 pub mod watch;
 pub mod weld;
 pub mod weld_near;

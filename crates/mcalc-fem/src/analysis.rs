@@ -87,6 +87,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     watch.step(Step::Assemble);
     let points = points(joint)?;
     let mut mesh = mesh;
+    let washers = crate::washers::append(joint, &mut mesh)?;
     let solids = match options.mode {
         BoltMode::Solid => crate::solid_bolts::append(joint, &mut mesh)?,
         _ => Vec::new(),
@@ -96,6 +97,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         bolt.solid = Some(Box::new(part));
     }
     let mut setup = build(&mesh, joint, &bolts, options.ends.is_some())?;
+    crate::washers::materials(&mut setup.model, &washers);
     crate::solid_couple::couple(&mut setup.model, &mut bolts);
     let mut base = Base::new(&setup.model, &options.limits)?;
     let scale = options.solid_tie.unwrap_or(1.0);
@@ -109,6 +111,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     };
     let mut pairs = pairs(&mesh, friction.unwrap_or(given));
     pairs.extend(bearings);
+    pairs.extend(crate::washers::pairs(&mesh, &washers));
     let cone_start = pairs.len();
     pairs.extend(setup.cone_pairs.iter().map(|(_, pair)| *pair));
     let mut spots = places(&base, &pairs)?;
