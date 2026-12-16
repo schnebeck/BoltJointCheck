@@ -43,6 +43,7 @@ fn loads(joint: &Joint) -> Supplied {
         moments,
         clamp: CLAMP,
         stress_thread: None,
+        lower: None,
     }
 }
 
@@ -115,7 +116,7 @@ fn the_working_stress_of_r8_adds_the_bending_of_m_sa() {
 }
 
 #[test]
-fn a_load_ratio_leaves_the_alternating_stress_out() {
+fn a_load_ratio_without_the_lower_state_leaves_the_alternating_stress_out() {
     let mut joint = joint();
     joint.assembly.load_ratio = 0.5;
     let result = verify_supplied(&joint, 0, &loads(&joint)).unwrap();

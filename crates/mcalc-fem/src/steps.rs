@@ -14,6 +14,11 @@
 //! settles the contact again, starting from the slip of step 1. A solid
 //! bolt takes the preload at the faces of its cut and locks the cut in
 //! step 2 (see `solid_cut`).
+//!
+//! A joint whose lower working load is a share of the upper one, the load
+//! ratio of the assembly above zero, runs a further load step from the
+//! state after step 1 with the loads times that ratio. It gives the lower
+//! state of the alternating stress, VDI 2230 Blatt 2:2014-12, Eq. (93).
 
 use fem_contact::friction::Slide;
 use fem_contact::kernel::{Base, Contact, Settled, State};
@@ -48,6 +53,9 @@ pub struct Stage<'a> {
 #[derive(Debug, Clone)]
 pub struct Steps {
     pub settled: [Settled; 2],
+    /// The settled state under the lower working loads; none for a load
+    /// ratio of zero, where the lower state is the preload alone.
+    pub lower: Option<Settled>,
     pub closed: [Vec<bool>; 2],
     pub slides: [Slide; 2],
     pub seals: [Vec<(usize, f64)>; 2],
@@ -60,10 +68,11 @@ fn reference(coupling: usize, component: usize) -> Dof {
     }
 }
 
-/// Adds the working loads to the forces.
+/// Adds the working loads times `scale` to the forces.
 pub(crate) fn working_loads(
     base: &Base,
     stage: &Stage,
+    scale: f64,
     forces_out: &mut [f64],
 ) -> Result<(), Finding> {
     let sense = stage.setup.sense;
@@ -79,7 +88,7 @@ pub(crate) fn working_loads(
     };
     for load in &stage.joint.loads {
         let arm = [0, 1, 2].map(|axis| load.point[axis] - point[axis]);
-        let force = load.force;
+        let force = load.force.map(|part| scale * part);
         let turn = [
             arm[1] * force[2] - arm[2] * force[1],
             arm[2] * force[0] - arm[0] * force[2],
@@ -87,7 +96,7 @@ pub(crate) fn working_loads(
         ];
         for axis in 0..3 {
             base.load(forces_out, reference(coupling, axis), sense * force[axis])?;
-            let moment = sense * (load.moment[axis] + turn[axis]);
+            let moment = sense * (scale * load.moment[axis] + turn[axis]);
             base.load(forces_out, reference(coupling, 3 + axis), moment)?;
         }
     }
@@ -149,22 +158,60 @@ pub fn two_steps(
     state.slide.carry(contact.pairs, &state.closed, moves);
     state.rest();
 
-    let mut loaded = tighten;
-    let entries = beams(base, stage.bolts, &first.run, &mut loaded)?;
-    working_loads(base, stage, &mut loaded)?;
     let count = stage.bolts.len();
     gauge.before = Some((0..count).map(|index| ends(&first.run, index)).collect());
     gauge.sections = Some(gauge.solid_start(&first.run)?);
-    let start = Some(first.run.moves.as_slice());
+    let ratio = stage.joint.assembly.load_ratio;
+    let lower_state = (ratio > 0.0 && stage.ends.is_none()).then(|| state.clone());
     watch.step(Step::Load);
-    let mut rounds = JointRounds::new(watch, &gauge, stage.seal, start);
-    let settled = contact.settle_with(&mut state, &entries, &loaded, &mut rounds);
-    let second = settled.map_err(|error| rounds.finding(error))?;
-    let seal_second = rounds.seal;
+    let loading = Loading {
+        contact,
+        watch,
+        stage,
+        gauge: &gauge,
+        first: &first,
+    };
+    let (second, seal_second) = loading.settle(&mut state, 1.0)?;
+    let lower = match lower_state {
+        Some(mut lower_state) => Some(loading.settle(&mut lower_state, ratio)?.0),
+        None => None,
+    };
     Ok(Steps {
         settled: [first, second],
+        lower,
         closed: [closed_first, state.closed],
         slides: [slide_first, state.slide],
         seals: [seal_first, seal_second],
     })
+}
+
+/// A load step from the state after the preload.
+struct Loading<'a> {
+    contact: &'a Contact<'a>,
+    watch: &'a Watch,
+    stage: &'a Stage<'a>,
+    gauge: &'a Gauge<'a>,
+    first: &'a Settled,
+}
+
+impl Loading<'_> {
+    /// Settles the contact under the working loads times `scale`, starting
+    /// from `state`; returns the settled state and the O-ring forces.
+    fn settle(
+        &self,
+        state: &mut State,
+        scale: f64,
+    ) -> Result<(Settled, Vec<(usize, f64)>), Finding> {
+        let base = self.contact.base;
+        let mut loaded = tighten(base, self.stage)?;
+        let entries = beams(base, self.stage.bolts, &self.first.run, &mut loaded)?;
+        working_loads(base, self.stage, scale, &mut loaded)?;
+        let start = Some(self.first.run.moves.as_slice());
+        let mut rounds = JointRounds::new(self.watch, self.gauge, self.stage.seal, start);
+        let settled = self
+            .contact
+            .settle_with(state, &entries, &loaded, &mut rounds);
+        let found = settled.map_err(|error| rounds.finding(error))?;
+        Ok((found, rounds.seal))
+    }
 }

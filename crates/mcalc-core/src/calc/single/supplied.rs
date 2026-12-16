@@ -15,6 +15,11 @@
 //! Blatt 1:2015-11, Eq. (149), since a model gives the bending directly
 //! (Blatt 2, 7.4, R8). A global
 //! safety against slipping follows Eq. (94) with the residual clamp load.
+//!
+//! The alternating stress of R9 is (sigma_SAbo - sigma_SAbu) / 2 with both
+//! states of Eq. (93). For a load ratio of zero the lower state is the
+//! preload alone; for a ratio above zero the model gives F_SAu and M_SAu
+//! under the loads times the ratio, and without them R9 is not evaluated.
 
 use std::f64::consts::PI;
 
@@ -42,6 +47,9 @@ pub struct Supplied {
     /// F_SA and M_SA of the same model with the free loaded thread of the
     /// bolts at the stress diameter d_S, where the model gives them.
     pub stress_thread: Option<[Vec<f64>; 2]>,
+    /// F_SAu and M_SAu under the lower working loads, where the model gives
+    /// them.
+    pub lower: Option<[Vec<f64>; 2]>,
 }
 
 /// Global safety against slipping.
@@ -70,27 +78,33 @@ pub struct Taken {
     /// Nominal bending stress M_SA / W_S of that bolt.
     pub bending_stress: f64,
     /// The alternating stress is evaluated: the lower state is the preload
-    /// alone. Other load ratios need a second load case of the model.
+    /// alone, or the model gives the lower state.
     pub fatigue: bool,
+    /// F_SAu and the nominal stress sigma_SAbu of that bolt under the
+    /// lower working loads; none where the lower state is the preload.
+    pub lower: Option<[f64; 2]>,
     pub slip: Slip,
     /// Clamp load F_KP that the joint asks for at every bolting point.
     pub clamp_required: f64,
 }
 
 impl Taken {
-    /// F_SAmax and the alternating stress (sigma_SAbo - sigma_SAbu) / 2 with
-    /// sigma_SAbu = 0 for the preload alone.
+    /// F_SAmax and the alternating stress (sigma_SAbo - sigma_SAbu) / 2,
+    /// sigma_SAbu = 0 for the preload alone; the mean additional force is
+    /// (F_SAo + F_SAu) / 2.
     pub fn loading(&self) -> Loading {
-        let amplitude = if self.fatigue { self.stress / 2.0 } else { 0.0 };
         let additional = self.force.max(0.0);
+        let [lower_force, lower_stress] = self.lower.unwrap_or([0.0, 0.0]);
+        let (amplitude, mean) = if self.fatigue {
+            let mean = (additional + lower_force.max(0.0)) / 2.0;
+            ((self.stress - lower_stress).abs() / 2.0, mean)
+        } else {
+            (0.0, additional)
+        };
         Loading {
             additional,
             amplitude,
-            mean: if self.fatigue {
-                additional / 2.0
-            } else {
-                additional
-            },
+            mean,
             bending: self.bending_stress,
         }
     }
@@ -122,14 +136,19 @@ pub(super) fn take(
     }
     let area = thread.stress_area();
     let modulus = PI / 32.0 * thread.stress_diameter().powi(3);
-    let stress =
-        |index: usize| supplied.forces[index] / area + supplied.moments[index].abs() / modulus;
+    let nominal = |force: f64, moment: f64| force / area + moment.abs() / modulus;
+    let stress = |index: usize| nominal(supplied.forces[index], supplied.moments[index]);
     let mut bolt = 0;
     for index in 1..supplied.forces.len() {
         if stress(index) > stress(bolt) {
             bolt = index;
         }
     }
+    let lower = supplied.lower.as_ref().and_then(|[forces, moments]| {
+        let force = *forces.get(bolt)?;
+        Some([force, nominal(force, *moments.get(bolt)?)])
+    });
+    let ratio = joint.assembly.load_ratio;
     Ok(Taken {
         bolt,
         preload: supplied.preload,
@@ -137,7 +156,8 @@ pub(super) fn take(
         moment: supplied.moments[bolt].abs(),
         stress: stress(bolt),
         bending_stress: supplied.moments[bolt].abs() / modulus,
-        fatigue: joint.assembly.load_ratio == 0.0,
+        fatigue: ratio == 0.0 || lower.is_some(),
+        lower: lower.filter(|_| ratio > 0.0),
         slip: slip(joint, supplied.clamp),
         clamp_required: joint.assembly.clamp_load,
     })

@@ -90,6 +90,8 @@ fn explained(key: &str) -> Option<&'static str> {
         "sym.embedding_loss" => "glossary.embedding_loss",
         "sym.added_moment" => "glossary.added_moment",
         "sym.added_stress" => "glossary.added_stress",
+        "sym.added_force_lower" => "glossary.added_force_lower",
+        "sym.added_stress_lower" => "glossary.added_stress_lower",
         "sym.slip_global" => "glossary.slip_global",
         "sym.slip_required" => "glossary.slip_required",
         "sym.clamp_required" => "glossary.clamp_demand",

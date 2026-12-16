@@ -45,6 +45,7 @@ pub(super) fn span(
                 forces,
                 moments,
                 stress_thread: None,
+                lower: None,
                 ..supplied.clone()
             };
             verify_variant(joint, kind, loads, Some(&changed), false)
@@ -94,7 +95,7 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
                 Some(other.stress),
                 UNIT_STRESS,
             ));
-            if taken.fatigue && variant.checks.fatigue_limit.is_some() {
+            if other.fatigue && variant.checks.fatigue_limit.is_some() {
                 rows.push(fatigue());
             }
         }

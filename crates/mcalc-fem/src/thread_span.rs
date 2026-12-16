@@ -137,7 +137,7 @@ pub fn thread_span(span: &Span) -> Result<Option<ThreadSpan>, Finding> {
     Seals::apply(base, &steps.seals[1], &mut loaded)?;
     let mut added = extra;
     added.extend(beams(base, &bolts, &first, &mut loaded)?);
-    working_loads(base, &stage, &mut loaded)?;
+    working_loads(base, &stage, 1.0, &mut loaded)?;
     added.extend(springs(
         base,
         pairs,

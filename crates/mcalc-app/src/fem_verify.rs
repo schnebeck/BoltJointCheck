@@ -29,6 +29,12 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
         pairs.filter(move |(bolt, _)| bolt.fastener == kind)
     };
     let loads = |kind: &mcalc_fem::result::TypeResult| {
+        // The values of the bolts of this type, out of those of all bolts.
+        let pick = |values: &[f64]| -> Vec<f64> {
+            let pairs = bolts.iter().zip(values);
+            let own = pairs.filter(|(bolt, _)| bolt.fastener == kind.fastener);
+            own.map(|(_, value)| *value).collect()
+        };
         let found = Supplied {
             preload: kind.preload,
             forces: of_type(kind.fastener).map(|(_, bolt)| bolt.added).collect(),
@@ -36,14 +42,14 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
                 .map(|(_, bolt)| bolt.bending)
                 .collect(),
             clamp,
-            stress_thread: analysis.span.as_ref().map(|span| {
-                let pick = |values: &[f64]| -> Vec<f64> {
-                    let pairs = bolts.iter().zip(values);
-                    let own = pairs.filter(|(bolt, _)| bolt.fastener == kind.fastener);
-                    own.map(|(_, value)| *value).collect()
-                };
-                [pick(&span.added), pick(&span.bending)]
-            }),
+            stress_thread: analysis
+                .span
+                .as_ref()
+                .map(|span| [pick(&span.added), pick(&span.bending)]),
+            lower: analysis
+                .lower
+                .as_ref()
+                .map(|lower| [pick(&lower.added), pick(&lower.bending)]),
         };
         (kind.fastener, found)
     };

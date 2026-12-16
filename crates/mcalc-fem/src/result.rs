@@ -144,6 +144,16 @@ pub struct Sizes {
     pub welded: f64,
 }
 
+/// Additional bolt loads under the lower working loads, in the order of
+/// the bolts of the joint (VDI 2230 Blatt 2:2014-12, Eq. (93)).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct LowerLoads {
+    /// Additional bolt force F_SAu in N.
+    pub added: Vec<f64>,
+    /// Additional bending moment M_SAu in N mm, the largest along the bolt.
+    pub bending: Vec<f64>,
+}
+
 /// The whole result.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Analysis {
@@ -160,6 +170,9 @@ pub struct Analysis {
     /// F_SA and M_SA with the stress diameter d_S in the free thread, for
     /// the bolt models that take the core diameter d_3 there.
     pub span: Option<crate::thread_span::ThreadSpan>,
+    /// F_SAu and M_SAu of every bolt under the lower working loads, the
+    /// loads times the load ratio; none for a load ratio of zero.
+    pub lower: Option<LowerLoads>,
     /// The O-ring of every groove with a ring force.
     pub seals: Vec<SealResult>,
 }

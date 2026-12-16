@@ -74,7 +74,7 @@ fn taken_table(taken: &Taken, bolts: &[Bolt], preload: &super::Preload) -> Resul
         Cell::text(&bolts[taken.bolt].name),
         Cell::text(""),
     ];
-    ResultTable {
+    let mut table = ResultTable {
         title: "table.supplied",
         subject: String::new(),
         columns: report::quantity_columns(),
@@ -93,7 +93,15 @@ fn taken_table(taken: &Taken, bolts: &[Bolt], preload: &super::Preload) -> Resul
             quantity("sym.preload_permitted", preload.permitted / N_PER_KN, "kN"),
             quantity("sym.torque", preload.torque / NMM_PER_NM, "Nm"),
         ],
+    };
+    if let Some([force, stress]) = taken.lower {
+        let rows = [
+            quantity("sym.added_force_lower", force / N_PER_KN, "kN"),
+            quantity("sym.added_stress_lower", stress, "MPa"),
+        ];
+        table.rows.splice(6..6, rows);
     }
+    table
 }
 
 /// The tables of the verification of every fastener type in `supplied`,
