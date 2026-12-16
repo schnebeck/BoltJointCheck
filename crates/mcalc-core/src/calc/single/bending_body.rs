@@ -25,10 +25,8 @@
 
 use std::f64::consts::PI;
 
+use super::equations_eccentric::{cone_inertia, series_inertia, sleeve_inertia};
 use super::stack::{Layer, Solid};
-
-/// Factor 3 pi / 32 of Eq. (69).
-const CONE_FACTOR: f64 = 3.0 * PI / 32.0;
 
 /// Bending values of the clamped parts of one bolting point.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,9 +64,7 @@ fn joined(layers: &[Layer]) -> Vec<Layer> {
 
 /// Cone section between the diameters `ends`, Eq. (69) and (70).
 fn cone(solid: &Solid, length: f64, ends: [f64; 2], offset: f64) -> f64 {
-    let [small, large] = ends;
-    let cubes = small.powi(3) * large.powi(3) / (large.powi(3) - small.powi(3));
-    CONE_FACTOR * length * solid.tangent * cubes + offset * offset * PI / 4.0 * large * large
+    cone_inertia(length, solid.tangent, ends, offset)
 }
 
 /// The sections of the body for the layers from the head downwards.
@@ -153,19 +149,18 @@ pub fn bending_body(
     [breadth, width]: [f64; 2],
     limit: f64,
 ) -> BendingBody {
-    let sleeve = breadth.min(limit) * width.powi(3) / 12.0;
+    let sleeve = sleeve_inertia(breadth.min(limit), width);
     let hole = PI / 64.0 * solid.hole.powi(4);
     let found = sections(solid, layers, offset, sleeve);
-    let length: f64 = found.iter().map(|section| section.length).sum();
-    let geometric: f64 = found
+    let lengths: Vec<[f64; 2]> = found
         .iter()
-        .map(|section| section.length / section.inertia)
-        .sum();
+        .map(|section| [section.length, section.inertia])
+        .collect();
     let resilience = found
         .iter()
         .map(|section| section.length / (section.modulus * section.inertia))
         .sum();
-    let inertia = length / geometric;
+    let inertia = series_inertia(&lengths);
     BendingBody {
         inertia,
         inertia_net: inertia - hole,

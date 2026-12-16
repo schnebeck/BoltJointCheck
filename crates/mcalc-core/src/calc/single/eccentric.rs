@@ -22,10 +22,12 @@
 //! bending share counts with its amount: where it is negative, the fibre
 //! on the other side of the bolt carries it.
 
-use std::f64::consts::PI;
-
 use super::bending_body::{bending_body, BendingBody};
 use super::eccentric_layout::{layout, Layout};
+use super::equations::load_factor;
+use super::equations_eccentric::{
+    bending_stress_per_force, eccentric_resilience, opening_per_force,
+};
 use super::resilience::Resilience;
 use super::stack::layers;
 use crate::assembly::JointKind;
@@ -92,10 +94,9 @@ pub fn stress_per_force(
     [offset, lever]: [f64; 2],
     ratio: f64,
 ) -> f64 {
-    let core_inertia = PI / 64.0 * thread.d3.powi(4);
-    let arm = (lever - factor * offset).abs();
-    let bending = arm * ratio * thread.stress_diameter() / (2.0 * core_inertia);
-    factor / thread.stress_area() + bending
+    let core_inertia = std::f64::consts::PI / 64.0 * thread.d3.powi(4);
+    let stress = [thread.stress_diameter(), thread.stress_area()];
+    bending_stress_per_force(factor, [offset, lever], ratio, stress, core_inertia)
 }
 
 /// G of a through-bolt joint with the thinner one of the clamped bodies,
@@ -127,14 +128,19 @@ pub fn eccentric(
     let body = bending_body(&resilience.solid, &layers, found.offset, width, limit);
     let offset = found.offset;
     let parts = resilience.parts;
-    let parts_clamping = parts + offset * offset * body.resilience;
-    let parts_loading = parts + found.lever * offset * body.resilience;
-    let load_factor = (parts_loading + resilience.supplement) / (resilience.bolt + parts_clamping);
+    let parts_clamping = eccentric_resilience(parts, [offset, offset], body.resilience);
+    let parts_loading = eccentric_resilience(parts, [found.lever, offset], body.resilience);
+    let load_factor = load_factor(
+        parts_loading,
+        resilience.supplement,
+        resilience.bolt,
+        parts_clamping,
+    );
     let below = found.inertia + offset * found.edge * found.area;
     if below <= 0.0 {
         return Err(CalcError::EccentricOpens);
     }
-    let opening = (found.lever - offset) * found.edge * found.area / below;
+    let opening = opening_per_force([offset, found.lever], found.edge, found.area, found.inertia);
     let [bolt_share, clamp_share] = joint.assembly.introduction.factors(resilience.clamp_length);
     resilience.load_factor = load_factor;
     resilience.factor_bolt = bolt_share * load_factor;

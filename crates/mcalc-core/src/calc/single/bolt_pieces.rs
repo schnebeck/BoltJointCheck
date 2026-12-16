@@ -71,7 +71,7 @@ impl Piece {
 
     /// Bending resilience l_i / (E I_i) in 1/(N mm), Eq. (33).
     pub fn bending(&self) -> f64 {
-        self.length / (self.modulus * self.inertia)
+        bar_resilience(self.length, self.modulus, self.inertia)
     }
 }
 

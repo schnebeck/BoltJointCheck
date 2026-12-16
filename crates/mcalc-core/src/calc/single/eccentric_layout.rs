@@ -28,6 +28,7 @@
 
 use std::f64::consts::PI;
 
+use super::equations_eccentric::{segment_area, segment_inertia};
 use crate::calc::CalcError;
 use crate::eccentric::Eccentric;
 use crate::fastener::Fastener;
@@ -154,13 +155,11 @@ pub fn found(joint: &Joint, kind: usize, eccentric: &Eccentric) -> Found {
 /// I_BT = t c_T^3 (r_a^2 + 4 r_a r_i + r_i^2) / (36 r_s (r_a + r_i)) with
 /// the pitch t = 2 pi r_s / n.
 fn segment([inner, outer]: [f64; 2], radius: f64, count: usize, hole: f64) -> [f64; 2] {
-    let share = PI / count as f64;
-    let area = share * (outer * outer - inner * inner) - PI / 4.0 * hole * hole;
-    let pitch = 2.0 * share * radius;
-    let width = outer - inner;
-    let sum = outer * outer + 4.0 * outer * inner + inner * inner;
-    let inertia = pitch * width.powi(3) * sum / (36.0 * radius * (outer + inner));
-    [area, inertia]
+    let pitch = 2.0 * PI * radius / count as f64;
+    [
+        segment_area([inner, outer], count as f64, hole),
+        segment_inertia(pitch, [inner, outer], radius),
+    ]
 }
 
 /// The values of the guideline for the type `kind`; a value that is

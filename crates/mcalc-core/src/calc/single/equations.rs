@@ -18,7 +18,8 @@ use std::f64::consts::PI;
 /// Friction term of a thread with a flank angle of 60 degrees, Eq. (124).
 pub const FLANK_FRICTION: f64 = 1.155;
 
-/// Resilience l / (E A) of a cylindrical piece, Eq. (19) to (31).
+/// Resilience l / (E A) of a cylindrical piece, Eq. (19) to (31); with the
+/// second moment of area I in place of A its bending resilience, Eq. (33).
 pub fn bar_resilience(length: f64, modulus: f64, area: f64) -> f64 {
     length / (modulus * area)
 }
@@ -57,10 +58,11 @@ pub fn tapped_supplement(coefficient: f64, nut_resilience: f64) -> f64 {
     (coefficient - 1.0) * nut_resilience
 }
 
-/// Load factor Phi_K = (delta_P + delta_PZu) / (delta_S + delta_P), Eq. (80)
-/// and (82).
-pub fn load_factor(parts: f64, supplement: f64, bolt: f64) -> f64 {
-    (parts + supplement) / (bolt + parts)
+/// Load factor Phi = (delta_loading + delta_PZu) / (delta_S +
+/// delta_clamping): concentric with delta_P in both places, Eq. (80) and
+/// (82); eccentric with delta**_P and delta*_P, Eq. (91) and (92).
+pub fn load_factor(loading: f64, supplement: f64, bolt: f64, clamping: f64) -> f64 {
+    (loading + supplement) / (bolt + clamping)
 }
 
 /// Loss of preload by embedding F_Z = f_Z / (delta_S + delta_P), (R4/1).

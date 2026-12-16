@@ -54,8 +54,13 @@ Results come as tables in the program and as a PDF report.
 ## How far you can trust it
 
 - **Guideline examples:** the tests recompute examples B1, B2, B4 and B5 of
-  VDI 2230 Part 1, Annex B, and compare them with the printed numbers. They
-  match within 1 to 2 %, and the README explains every larger deviation.
+  VDI 2230 Part 1, Annex B. For B1, B2 and B5 every printed number is
+  checked twice: each equation, fed with the rounded values the guideline
+  prints, hits the printed result to its last digit, and the full
+  calculation of the sample project stays within its documented deviation.
+  Pages in `docs/validation/` (German) explain every deviation, such as table
+  values the guideline reads instead of calculating. All three examples
+  reach the guideline's overall verdict.
 - **Same mesh as CalculiX:** the FE kernel was checked against CalculiX on
   the same mesh, with the same contact state. Displacements and section
   forces agree to about 10⁻⁷.

@@ -41,9 +41,9 @@ fn b2_shear_stress_in_the_shank_matches_the_example() {
     assert_within(shear.load, 8400.0, 1e-3);
     assert_within(shear.area, 201.06, 1e-4);
     assert_within(shear.stress, 41.8, 2e-3);
-    // tau_B = 0.62 R_m,min with R_m,min = 1040 MPa of class 10.9.
-    assert_within(shear.strength, 644.8, 1e-9);
-    assert_within(shear.safety, 644.8 / (8400.0 / 201.06), 1e-3);
+    // tau_B = 0.62 R_m with R_m = 1000 N/mm^2 of class 10.9.
+    assert_within(shear.strength, 620.0, 1e-9);
+    assert_within(shear.safety, 620.0 / (8400.0 / 201.06), 1e-3);
     assert!(shear.safety >= SHEAR_SAFETY_REQUIRED);
 }
 

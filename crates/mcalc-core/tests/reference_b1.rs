@@ -110,7 +110,7 @@ fn resilience_rows(found: &Verification) -> Vec<Row> {
         row("R3", "Φ_K", "–")
             .printed(0.161, 3)
             .chain(r.load_factor, 5e-3)
-            .step(eq::load_factor(0.363, 0.171, 2.95)),
+            .step(eq::load_factor(0.363, 0.171, 2.95, 0.363)),
         row("R3", "n", "–")
             .printed(0.35, 2)
             .chain(r.introduction.expect("factor n"), 2e-2),
@@ -154,12 +154,12 @@ fn preload_rows(found: &Verification, stronger: &Verification) -> Vec<Row> {
             .step(1.8 * 26_921.0),
         row("R7", "F_Mzul 12.9", "kN")
             .printed(75.9, 1)
-            .table("Tab. A1")
+            .note("Tab. A1")
             .chain(stronger.preload.permitted * KILO, 5e-3)
             .step(permitted(1100.0)),
         row("R7", "F_Mzul 10.9", "kN")
             .printed(64.8, 1)
-            .table("Tab. A1")
+            .note("Tab. A1")
             .chain(preload.permitted * KILO, 5e-3)
             .step(permitted(940.0)),
     ]
@@ -250,7 +250,7 @@ fn surface_rows(found: &Verification) -> Vec<Row> {
             .step(60.0 - CLAMP_LENGTH - 2.0 * PITCH),
         row("R13", "M_A", "N·m")
             .printed(108.0, 0)
-            .table("Tab. A1")
+            .note("Tab. A1")
             .chain(found.preload.torque * KILO, 1e-2)
             .step(
                 eq::tightening_torque(

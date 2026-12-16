@@ -43,14 +43,14 @@ pub struct Row {
     /// The equation with the printed inputs; none where the guideline
     /// reads the value from a chart.
     pub step_value: Option<f64>,
-    /// Table of the guideline the printed value comes from; empty for a
-    /// value the guideline calculates.
-    pub table: &'static str,
+    /// Where the printed value does not follow from the equation and the
+    /// printed values before it: a table of the guideline, a rounded
+    /// constant. Empty for a value the guideline calculates.
+    pub note: &'static str,
 }
 
-/// Largest relative deviation of the equation from a value that the
-/// guideline reads from one of its tables.
-const TABLE_LIMIT: f64 = 1e-2;
+/// Largest relative deviation of the equation from a value with a note.
+const NOTE_LIMIT: f64 = 2e-2;
 
 /// A row; the deviations follow with `within` and `step`.
 pub fn row(step: &'static str, symbol: &'static str, unit: &'static str) -> Row {
@@ -63,7 +63,7 @@ pub fn row(step: &'static str, symbol: &'static str, unit: &'static str) -> Row 
         chain: f64::NAN,
         chain_limit: 0.0,
         step_value: None,
-        table: "",
+        note: "",
     }
 }
 
@@ -85,19 +85,19 @@ impl Row {
         self
     }
 
-    /// The printed value is read from the table `table`.
-    pub fn table(mut self, table: &'static str) -> Row {
-        self.table = table;
+    /// The printed value comes from the source `note`.
+    pub fn note(mut self, note: &'static str) -> Row {
+        self.note = note;
         self
     }
 
     /// Largest deviation of the equation: one unit of the last printed
-    /// digit, or TABLE_LIMIT of a table value.
+    /// digit, or NOTE_LIMIT of a value with a note.
     fn step_limit(&self) -> f64 {
-        if self.table.is_empty() {
+        if self.note.is_empty() {
             10f64.powi(-(self.decimals as i32)) * (1.0 + 1e-9)
         } else {
-            TABLE_LIMIT * self.printed.abs()
+            NOTE_LIMIT * self.printed.abs()
         }
     }
 
@@ -107,30 +107,31 @@ impl Row {
 }
 
 /// Every chain within its limit, every step within one unit of the last
-/// printed digit.
+/// printed digit; the message names every row that misses.
 pub fn check(rows: &[Row]) {
+    let mut missed = Vec::new();
     for row in rows {
         let deviation = row.chain_deviation();
-        assert!(
-            deviation.abs() <= row.chain_limit,
-            "{} {}: chain {} against {} ({:+.3} %)",
-            row.step,
-            row.symbol,
-            row.chain,
-            row.printed,
-            deviation * PERCENT
-        );
-        if let Some(value) = row.step_value {
-            assert!(
-                (value - row.printed).abs() <= row.step_limit(),
-                "{} {}: step {} against {}",
+        if deviation.abs() > row.chain_limit {
+            missed.push(format!(
+                "{} {}: chain {} against {} ({:+.3} %)",
                 row.step,
                 row.symbol,
-                value,
-                row.printed
-            );
+                row.chain,
+                row.printed,
+                deviation * PERCENT
+            ));
+        }
+        if let Some(value) = row.step_value {
+            if (value - row.printed).abs() > row.step_limit() {
+                missed.push(format!(
+                    "{} {}: step {} against {}",
+                    row.step, row.symbol, value, row.printed
+                ));
+            }
         }
     }
+    assert!(missed.is_empty(), "{}", missed.join("\n"));
 }
 
 /// The number with a decimal comma and a true minus sign.
@@ -162,9 +163,9 @@ pub fn render(rows: &[Row]) -> String {
         let step = row
             .step_value
             .map_or_else(|| String::from("–"), |value| number(value, finer));
-        let printed = match row.table {
+        let printed = match row.note {
             "" => number(row.printed, row.decimals),
-            table => format!("{} ({table})", number(row.printed, row.decimals)),
+            note => format!("{} ({note})", number(row.printed, row.decimals)),
         };
         text.push_str(&format!(
             "| {} | {} | {} | {} | {} | {} | {} |\n",

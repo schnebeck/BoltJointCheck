@@ -18,8 +18,10 @@
 //! stainless steel bolt of DIN EN ISO 3506-1 always A_S. The
 //! smallest cross-section of all interfaces governs and takes the whole
 //! F_Qmax, (R12/5); a bolt sheared in several interfaces counts as sheared
-//! in one. The shear strength is tau_B = (tau_B / R_m) R_m,min with the
-//! ratio of Table 7, (R12/6-2), and S_A = tau_B / tau_Qmax >= 1.1, (R12/7).
+//! in one. The shear strength is tau_B = (tau_B / R_m) R_m with the ratio
+//! of Table 7 and the nominal tensile strength R_m,nom of the class,
+//! (R12/6-2), as example B2 of the guideline takes 0.62 * 1000 N/mm^2 for
+//! class 10.9; S_A = tau_B / tau_Qmax >= 1.1, (R12/7).
 //!
 //! The bearing pressure on the hole wall of a clamped body of thickness h
 //! is held without plastic deformation up to h d_tau R_p0,2, Eq. (222),
@@ -147,7 +149,7 @@ pub fn shear(joint: &Joint, fastener: &Fastener, thread: &Thread, loads: &[f64])
     let sections = depths.iter().map(|depth| section(fastener, thread, *depth));
     let (diameter, area) = sections.min_by(|a, b| a.1.total_cmp(&b.1))?;
     let ratio = strength::shear_ratio(fastener.strength);
-    let strength = ratio * strength::tensile_strength(fastener.strength, fastener.diameter);
+    let strength = ratio * strength::nominal_tensile_strength(fastener.strength);
     let stress = load / area;
     Some(Shear {
         bolt,

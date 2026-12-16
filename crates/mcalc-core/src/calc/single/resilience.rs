@@ -149,7 +149,7 @@ pub fn resilience_with(
     let parts = solid.resilience(&layers);
     // Supplement delta_PZu for the load path through a tapped thread, Eq. (81).
     let supplement = tapped_supplement(w, pieces.nut.resilience());
-    let load_factor = load_factor(parts, supplement, bolt);
+    let load_factor = load_factor(parts, supplement, bolt, parts);
     let [bolt_share, clamp_share] = assembly.introduction.factors(clamp_length);
     Ok(Resilience {
         clamp_length,

@@ -53,6 +53,19 @@ pub fn tensile_strength(class: StrengthClass, d: f64) -> f64 {
     }
 }
 
+/// Nominal tensile strength R_m,nom in N/mm^2: one hundred times the first
+/// number of the class, for stainless steel the minimum value.
+pub fn nominal_tensile_strength(class: StrengthClass) -> f64 {
+    if let Some(number) = class.stainless() {
+        return 10.0 * f64::from(number);
+    }
+    match class {
+        StrengthClass::Class88 => 800.0,
+        StrengthClass::Class109 => 1000.0,
+        _ => 1200.0,
+    }
+}
+
 /// Shearing strength ratio tau_B / R_m of the bolt, Table 7.
 pub fn shear_ratio(class: StrengthClass) -> f64 {
     match (class, class.stainless()) {
