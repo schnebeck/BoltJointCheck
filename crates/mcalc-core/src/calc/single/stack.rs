@@ -35,20 +35,33 @@ pub struct Layer {
 /// the countersink of a countersunk head shortens the uppermost body. The first body of a tapped thread joint
 /// carries the internal thread and is not clamped.
 pub fn layers(joint: &Joint, fastener: &Fastener) -> Vec<Layer> {
+    layers_at(joint, fastener, false)
+}
+
+/// The layers of `layers` with the moduli at the operating temperatures
+/// when `hot`: E_PT of each body, a washer with the decrease of the bolt.
+pub fn layers_at(joint: &Joint, fastener: &Fastener, hot: bool) -> Vec<Layer> {
     let kind = joint.assembly.joint_kind;
+    let washer_ratio = match hot {
+        true => fastener.hot_modulus() / fastener.modulus_bolt,
+        false => 1.0,
+    };
     let unclamped = match kind {
         JointKind::Through => 0,
         JointKind::Tapped => 1,
     };
     let washer = |washer: &crate::fittings::Washer| Layer {
         thickness: washer.thickness,
-        modulus: washer.modulus,
+        modulus: washer.modulus * washer_ratio,
     };
     let sunk = fastener.sunk_depth();
     let top = joint.bodies.len().saturating_sub(1);
     let body = |(index, body): (usize, &crate::model::Body)| Layer {
         thickness: body.thickness - if index == top { sunk } else { 0.0 },
-        modulus: body.material.modulus,
+        modulus: match hot {
+            true => body.hot_modulus(),
+            false => body.material.modulus,
+        },
     };
     let bodies = joint.bodies.iter().enumerate().skip(unclamped).rev();
     let mut found: Vec<Layer> = fastener.washer_head.iter().map(washer).collect();

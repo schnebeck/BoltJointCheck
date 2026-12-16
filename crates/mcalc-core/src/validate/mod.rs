@@ -91,6 +91,9 @@ pub enum IssueKind {
     FrictionRadius,
     /// Values: number of load cycles N_Z, the fewest of finite life.
     LoadCycles,
+    /// Subject: the fastener type or the body. Values: own modulus at the
+    /// operating temperature, zero.
+    HotModulus,
     /// Values: bolt length, clamp length.
     BoltTooShort,
     /// Values: length below the interface, thickness of the tapped body.

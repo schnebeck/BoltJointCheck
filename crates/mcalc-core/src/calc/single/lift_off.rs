@@ -23,7 +23,7 @@
 //! - eccentric bolting point: F_Aab of Eq. (104) with M_B = 0, see
 //!   `eccentric`.
 
-use super::{verify_all, Verification};
+use super::{verify_all, yielding, Verification};
 use crate::model::Joint;
 
 /// Largest axial load F_Amax of the bolts of a verification.
@@ -40,9 +40,7 @@ fn opening_limit(joint: &Joint, found: &Verification) -> Option<f64> {
     }
     let fastener = &joint.fasteners[found.fastener];
     let preload = &found.preload;
-    let smallest = preload.permitted / fastener.tightening_factor
-        - preload.embedding_loss
-        - preload.thermal.max(0.0);
+    let smallest = yielding::smallest_in_service(fastener, preload);
     let relief = 1.0 - found.resilience.factor_clamp;
     (relief > 0.0).then(|| smallest / relief)
 }

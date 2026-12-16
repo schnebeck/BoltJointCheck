@@ -41,6 +41,7 @@ fn new_body(bodies: &[Body]) -> Body {
             adjoining: None,
             groove: None,
             temperature: mcalc_core::model::ROOM_TEMPERATURE,
+            modulus_hot: None,
         },
     }
 }

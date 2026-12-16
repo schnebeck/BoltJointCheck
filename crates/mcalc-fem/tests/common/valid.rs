@@ -54,6 +54,7 @@ fn body(shape: ShapeKind, sizes: [f64; 2], place: [f64; 2], thickness: f64) -> B
         adjoining: None,
         groove: None,
         temperature: mcalc_core::model::ROOM_TEMPERATURE,
+        modulus_hot: None,
     }
 }
 

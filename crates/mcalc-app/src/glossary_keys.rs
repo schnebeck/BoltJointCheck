@@ -164,6 +164,8 @@ fn explained(key: &str) -> Option<&'static str> {
         "sym.opening_limit" => "glossary.opening_limit",
         "sym.bending_upper" | "sym.bending_lower" => "glossary.bending_stress",
         "sym.thermal_change" => "glossary.thermal_change",
+        "sym.thermal_change_max" => "glossary.thermal_change_max",
+        "sym.thermal_change_min" => "glossary.thermal_change_min",
         "sym.preload_tabulated" => "glossary.preload_tabulated",
         "sym.hardening" => "glossary.hardening",
         "sym.plastic_modulus" => "glossary.plastic_modulus",

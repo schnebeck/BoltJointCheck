@@ -26,7 +26,7 @@ use super::bolt_pieces::{bolt_pieces, BoltPieces};
 use super::equations::{
     cone_tangent_tapped, cone_tangent_through, limit_diameter, load_factor, tapped_supplement,
 };
-use super::stack::{layers, Solid};
+use super::stack::{layers, layers_at, Solid};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Resilience {
@@ -42,6 +42,12 @@ pub struct Resilience {
     pub pieces: BoltPieces,
     /// Resilience delta_P of the clamped parts in mm/N.
     pub parts: f64,
+    /// delta_S E_SRT / E_ST with the modulus of the bolt at its operating
+    /// temperature, Eq. (117).
+    pub bolt_hot: f64,
+    /// delta_P with the moduli of the clamped parts at their operating
+    /// temperatures, delta_P E_PRT / E_PT of Eq. (117).
+    pub parts_hot: f64,
     /// Supplement delta_PZu of a tapped thread joint in mm/N, Eq. (81).
     pub supplement: f64,
     /// The deformation body of delta_P.
@@ -147,6 +153,8 @@ pub fn resilience_with(
     }
     let bolt = pieces.resilience();
     let parts = solid.resilience(&layers);
+    let bolt_hot = bolt * fastener.modulus_bolt / fastener.hot_modulus();
+    let parts_hot = solid.resilience(&layers_at(joint, fastener, true));
     // Supplement delta_PZu for the load path through a tapped thread, Eq. (81).
     let supplement = tapped_supplement(w, pieces.nut.resilience());
     let load_factor = load_factor(parts, supplement, bolt, parts);
@@ -158,6 +166,8 @@ pub fn resilience_with(
         bolt_bending: pieces.bending(),
         pieces,
         parts,
+        bolt_hot,
+        parts_hot,
         supplement,
         solid,
         cone_tangent: tangent,

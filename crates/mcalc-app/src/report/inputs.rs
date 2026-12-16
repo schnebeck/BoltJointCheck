@@ -7,7 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use mcalc_core::model::{Body, Joint, Load};
+use mcalc_core::model::{Body, Joint, Load, ROOM_TEMPERATURE};
 
 use super::content::TextTable;
 use super::fasteners;
@@ -102,6 +102,27 @@ fn materials(bodies: &[Body]) -> TextTable {
     table("input.materials", input_materials::head(), 1, rows)
 }
 
+/// E_PT of every body away from room temperature or with an own value,
+/// marked when it is the own one.
+fn hot_moduli(bodies: &[Body]) -> Option<TextTable> {
+    let head = vec![
+        tr("input.name").to_string(),
+        with_unit(tr("material.modulus_hot"), "MPa"),
+        tr("eccentric.own").to_string(),
+    ];
+    let warm = |body: &&Body| body.temperature != ROOM_TEMPERATURE || body.modulus_hot.is_some();
+    let row = |body: &Body| {
+        let own = if body.modulus_hot.is_some() { "x" } else { "" };
+        vec![
+            body.name.clone(),
+            number(body.hot_modulus()),
+            own.to_string(),
+        ]
+    };
+    let rows: Vec<Vec<String>> = bodies.iter().filter(warm).map(row).collect();
+    (!rows.is_empty()).then(|| table("material.hot_title", head, 0, rows))
+}
+
 fn loads(loads: &[Load]) -> TextTable {
     let mut head = vec![tr("input.name").to_string()];
     head.extend(lengths(&["x", "y", "z"]));
@@ -163,6 +184,7 @@ pub fn tables(joint: &Joint) -> Vec<TextTable> {
     let mut tables = vec![bodies(&joint.bodies)];
     tables.extend(structures(&joint.bodies));
     tables.push(materials(&joint.bodies));
+    tables.extend(hot_moduli(&joint.bodies));
     tables.extend(fasteners::tables(joint));
     tables.extend([
         patterns::table(joint),

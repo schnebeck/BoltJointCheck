@@ -34,6 +34,7 @@ fn sleeve() -> Joint {
         adjoining: None,
         groove: None,
         temperature: mcalc_core::model::ROOM_TEMPERATURE,
+        modulus_hot: None,
     });
     joint
 }

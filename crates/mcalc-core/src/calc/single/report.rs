@@ -12,6 +12,7 @@ use super::{
     report_shear, verify_all, Verification,
 };
 use crate::calc::CalcError;
+use crate::fastener::Fastener;
 use crate::model::{Bolt, Joint};
 use crate::table::{Cell, Column, ResultTable};
 
@@ -48,13 +49,13 @@ fn type_tables(result: &Verification, joint: &Joint) -> Vec<ResultTable> {
     if let Some(engagement) = &result.checks.engagement {
         tables.push(report_engagement::table(engagement));
     }
-    tables.push(preload_table(result, &bolts));
+    let fastener = &joint.fasteners[result.fastener];
+    tables.push(preload_table(result, &bolts, fastener));
     tables.extend(super::report_yielding::table(result));
     tables.push(resilience_table(result));
     tables.extend(super::report_outer::table(result, &bolts));
     tables.extend(report_eccentric::table(result, joint.assembly.load_ratio));
     tables.push(demands_table(result, &bolts));
-    let fastener = &joint.fasteners[result.fastener];
     tables.extend(report_countersunk::table(result, fastener, joint));
     tables
 }
@@ -112,7 +113,7 @@ pub(super) fn resilience_table(result: &Verification) -> ResultTable {
     }
 }
 
-fn preload_table(result: &Verification, bolts: &[Bolt]) -> ResultTable {
+fn preload_table(result: &Verification, bolts: &[Bolt], fastener: &Fastener) -> ResultTable {
     let preload = &result.preload;
     let governing = vec![
         Cell::Label("sym.governing_bolt"),
@@ -126,11 +127,26 @@ fn preload_table(result: &Verification, bolts: &[Bolt]) -> ResultTable {
             "kN",
         ),
         governing,
-        quantity("sym.thermal_change", preload.thermal / N_PER_KN, "kN"),
+        quantity(
+            "sym.thermal_change",
+            preload.thermal.change / N_PER_KN,
+            "kN",
+        ),
         quantity("sym.preload_min", preload.required_min / N_PER_KN, "kN"),
         quantity("sym.preload_max", preload.required_max / N_PER_KN, "kN"),
         quantity("sym.preload_permitted", preload.permitted / N_PER_KN, "kN"),
     ];
+    // With moduli that drop at the operating temperature Delta F_Vth of
+    // Eq. (117) depends on the preload: at F_Mzul for R8 and at
+    // F_Mzul / alpha_A - F_Z for R12.
+    let thermal = preload.thermal;
+    if thermal.modulus_loss != 0.0 {
+        let room = preload.permitted / fastener.tightening_factor - preload.embedding_loss;
+        let smallest = thermal.at(room) / N_PER_KN;
+        rows.insert(3, quantity("sym.thermal_change_min", smallest, "kN"));
+        let largest = thermal.at(preload.permitted) / N_PER_KN;
+        rows.insert(3, quantity("sym.thermal_change_max", largest, "kN"));
+    }
     // A tightening beyond the yield point is controlled by angle or yield,
     // not by torque; R13 does not apply.
     if result.checks.yielding.is_none() {

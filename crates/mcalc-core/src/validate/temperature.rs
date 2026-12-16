@@ -37,6 +37,10 @@ pub fn check(joint: &Joint, issues: &mut Vec<Issue>) {
         if warm && body.material.known_expansion().is_none() {
             issues.push(Issue::new(IssueKind::ExpansionMissing, &body.name, ""));
         }
+        if let Some(modulus) = body.modulus_hot.filter(|modulus| *modulus <= 0.0) {
+            let issue = Issue::new(IssueKind::HotModulus, &body.name, "");
+            issues.push(issue.with([modulus, 0.0]));
+        }
         if let Some(limit) = passed_limit(body.temperature) {
             let issue = Issue::new(IssueKind::BodyTemperature, &body.name, "");
             issues.push(issue.with([body.temperature, limit]));
@@ -44,6 +48,10 @@ pub fn check(joint: &Joint, issues: &mut Vec<Issue>) {
     }
     for kind in joint.used_fasteners() {
         let fastener = &joint.fasteners[kind];
+        if let Some(modulus) = fastener.modulus_hot.filter(|modulus| *modulus <= 0.0) {
+            let issue = Issue::new(IssueKind::HotModulus, &fastener.name, "");
+            issues.push(issue.with([modulus, 0.0]));
+        }
         if let Some(limit) = passed_limit(fastener.temperature) {
             let issue = Issue::new(IssueKind::BoltTemperature, &fastener.name, "");
             issues.push(issue.with([fastener.temperature, limit]));

@@ -24,6 +24,7 @@
 
 use super::equations;
 use super::resilience::Resilience;
+use super::thermal::Thermal;
 use crate::assembly::{Assembly, JointKind};
 use crate::calc::rigid::BoltLoad;
 use crate::data::thread::Thread;
@@ -75,8 +76,8 @@ pub struct Preload {
     pub tabulated: f64,
     /// Tightening torque M_A for F_Mzul in N mm, (R13/1).
     pub torque: f64,
-    /// Thermal preload change Delta F_Vth, (R4/2); positive for a loss.
-    pub thermal: f64,
+    /// Thermal preload change, (R4/2) and Eq. (117); positive for a loss.
+    pub thermal: Thermal,
     pub demands: Vec<Demand>,
 }
 
@@ -164,18 +165,18 @@ pub(super) struct Common {
     relief: f64,
     /// Tightening factor alpha_A.
     tightening_factor: f64,
-    /// Thermal preload change Delta F_Vth.
-    thermal: f64,
+    /// Thermal preload change, Eq. (117) and (118).
+    thermal: Thermal,
 }
 
 impl Common {
-    /// `thermal` is the thermal preload change Delta F_Vth, (R4/2).
+    /// `thermal` is the thermal preload change, Eq. (117) and (118).
     pub(super) fn new(
         fastener: &Fastener,
         thread: &Thread,
         proof_stress: f64,
         resilience: &Resilience,
-        thermal: f64,
+        thermal: Thermal,
     ) -> Common {
         Common {
             embedding_loss: equations::embedding_loss(
@@ -205,8 +206,10 @@ fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: f64) -
     // 2230 Blatt 1, 3.2, at Eq. (7)). (R5/1) asks for the largest relief of
     // the joint; under such a load that is the state without the load.
     let relieved = common.relief * load.axial;
-    let loss = common.embedding_loss + common.thermal.max(0.0);
-    let clamp_residual = common.permitted / common.tightening_factor - relieved - loss;
+    // (R12/1) with Delta F_Vth of Eq. (117) at the preload at room
+    // temperature F_Mzul / alpha_A - F_Z.
+    let room = common.permitted / common.tightening_factor - common.embedding_loss;
+    let clamp_residual = room - relieved - common.thermal.at(room).max(0.0);
     let slip_safety = (clamp_friction > 0.0).then(|| clamp_residual / clamp_friction);
     Demand {
         axial: load.axial,
@@ -220,7 +223,7 @@ fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: f64) -
             clamp_required,
             relieved.max(0.0),
             common.embedding_loss,
-            common.thermal.max(0.0),
+            common.thermal.change.max(0.0),
         ),
         clamp_residual,
         slip_safety,

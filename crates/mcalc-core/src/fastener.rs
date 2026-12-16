@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::assembly::{Counterbore, HeadKind, JointKind, StrengthClass};
 use crate::countersunk::Countersunk;
 use crate::data::fastener as sizes;
+use crate::data::hot_moduli;
 use crate::data::parts;
 use crate::eccentric::Eccentric;
 use crate::endurance::Endurance;
@@ -111,6 +112,10 @@ pub struct Fastener {
     /// Operating temperature of the bolt in degC.
     #[serde(default = "room_temperature")]
     pub temperature: f64,
+    /// Young's modulus E_ST of the bolt at the operating temperature; none
+    /// takes the derived value of `Fastener::hot_modulus`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modulus_hot: Option<f64>,
 }
 
 /// Coefficient of thermal expansion of the heat-treated low-alloy
@@ -120,6 +125,26 @@ pub const BOLT_EXPANSION: f64 = 11.5;
 
 fn bolt_expansion() -> f64 {
     BOLT_EXPANSION
+}
+
+impl Fastener {
+    /// E_ST: the own value, or E_S with a decrease after Table A10.
+    pub fn hot_modulus(&self) -> f64 {
+        self.modulus_hot
+            .unwrap_or_else(|| self.derived_hot_modulus())
+    }
+
+    /// E_S with the decrease that Table A10 gives for the heat-resistant
+    /// tempering steels 1.5511 to 1.7711, for a stainless steel bolt that
+    /// of X5CrNi18-10. Table A10 lists the materials of DIN EN 10269, not
+    /// the ones of DIN EN ISO 898-1; their decrease is an assumption.
+    pub fn derived_hot_modulus(&self) -> f64 {
+        let row = match self.strength.stainless() {
+            Some(_) => &hot_moduli::AUSTENITIC,
+            None => &hot_moduli::FERRITIC,
+        };
+        self.modulus_bolt * row.ratio(self.temperature)
+    }
 }
 
 impl Fastener {
@@ -164,6 +189,7 @@ impl Fastener {
             standard: false,
             expansion: BOLT_EXPANSION,
             temperature: ROOM_TEMPERATURE,
+            modulus_hot: None,
         }
     }
 

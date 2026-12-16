@@ -162,6 +162,7 @@ fn shank_lines(lines: &mut Lines) {
         kind.endurance.rolled_after.then(|| "SG".to_string())
     });
     lines.value("endurance.cycles", "", |kind| kind.endurance.cycles);
+    lines.value("assembly.bolt_modulus_hot", "MPa", |kind| kind.modulus_hot);
     lines.value("shank.friction_radius", UNIT_LENGTH, |kind| {
         kind.friction_radius
     });

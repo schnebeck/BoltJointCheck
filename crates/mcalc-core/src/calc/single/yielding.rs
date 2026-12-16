@@ -106,12 +106,17 @@ pub fn yielding(
         hardening,
     } = fastener.beyond_yield?;
     let embedding = preload.embedding_loss;
-    let forces = [hardening, additional, embedding, preload.thermal];
+    let forces = [
+        hardening,
+        additional,
+        embedding,
+        preload.thermal.at(preload.permitted),
+    ];
     let at = |friction| after_yield(fastener, thread, proof_stress, friction, forces);
     let smooth = at(fastener.friction_thread);
     let rough = at(friction_thread_max);
-    let loss = preload.thermal.max(0.0);
-    let preload_min = (rough.preload - loss).min(rough.assembly - embedding - loss);
+    let less_loss = |at: f64| at - preload.thermal.at(at).max(0.0);
+    let preload_min = less_loss(rough.preload).min(less_loss(rough.assembly - embedding));
     let section = fastener.smallest_section(thread);
     Some(Yielding {
         hardening,
@@ -137,11 +142,7 @@ pub(super) fn smallest_preload(
             apply(preload, found);
             found.preload_min
         }
-        None => {
-            preload.permitted / fastener.tightening_factor
-                - preload.embedding_loss
-                - preload.thermal.max(0.0)
-        }
+        None => smallest_in_service(fastener, preload),
     }
 }
 
@@ -154,4 +155,11 @@ fn apply(preload: &mut Preload, found: &Yielding) {
         let residual = demand.clamp_residual;
         demand.slip_safety = (friction > 0.0).then(|| residual / friction);
     }
+}
+
+/// F_Mzul / alpha_A - F_Z less the thermal loss of Eq. (117) at this
+/// preload, (R12/1).
+pub fn smallest_in_service(fastener: &Fastener, preload: &Preload) -> f64 {
+    let room = preload.permitted / fastener.tightening_factor - preload.embedding_loss;
+    room - preload.thermal.at(room).max(0.0)
 }

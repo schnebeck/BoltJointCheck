@@ -45,6 +45,7 @@ fn issue_key(kind: IssueKind) -> &'static str {
         IssueKind::BoreSize => "issue.bore_size",
         IssueKind::FrictionRadius => "issue.friction_radius",
         IssueKind::LoadCycles => "issue.load_cycles",
+        IssueKind::HotModulus => "issue.hot_modulus",
         IssueKind::BoltTooShort => "issue.bolt_too_short",
         IssueKind::BoltTooLong => "issue.bolt_too_long",
         IssueKind::OuterTooSmall => "issue.outer_too_small",

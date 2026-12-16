@@ -12,9 +12,11 @@ use mcalc_core::assembly::{HeadKind, StrengthClass};
 use mcalc_core::data::embedding::{Loading, Roughness};
 use mcalc_core::data::{strength, thread};
 use mcalc_core::fastener::Fastener;
+use mcalc_core::model::ROOM_TEMPERATURE;
 use mcalc_core::seat::{set_seat, Seat};
 
 use super::input_assembly::{coarse, fine, hinted_row, row};
+use super::input_eccentric::guideline;
 use super::{
     cells, input_endurance, input_shank, input_yielding, list_choice, norm_marks, seat_choice,
 };
@@ -139,7 +141,7 @@ fn tightening(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
     ui.end_row();
 }
 
-/// Operating temperature and thermal expansion of the bolt.
+/// Operating temperature, thermal expansion and hot modulus of the bolt.
 fn thermal(ui: &mut Ui, fastener: &mut Fastener) {
     let keys = [
         "assembly.bolt_temperature",
@@ -152,6 +154,15 @@ fn thermal(ui: &mut Ui, fastener: &mut Fastener) {
     hinted_row(ui, keys[0], keys[1], tr("unit.expansion"), |ui| {
         cells::number(ui, &mut fastener.expansion);
     });
+    // E_ST matters only away from room temperature.
+    if fastener.temperature != ROOM_TEMPERATURE || fastener.modulus_hot.is_some() {
+        let derived = fastener.derived_hot_modulus();
+        let keys = [
+            "assembly.bolt_modulus_hot",
+            "assembly.bolt_modulus_hot_hint",
+        ];
+        guideline(ui, keys, &mut fastener.modulus_hot, Some(derived), "MPa");
+    }
 }
 
 /// Sets the property class; a change between steel and stainless steel

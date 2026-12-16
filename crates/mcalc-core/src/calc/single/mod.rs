@@ -145,8 +145,8 @@ fn verify_variant(
     let opening = eccentric.map_or(0.0, |found| found.opening);
     // The model of class II or higher runs without temperatures.
     let thermal_of = |found: &Resilience| match supplied {
-        None => thermal::preload_change(joint, fastener, found.bolt, found.parts),
-        Some(_) => 0.0,
+        None => thermal::preload_change(joint, fastener, found),
+        Some(_) => thermal::Thermal::default(),
     };
     let common_of = |found: &Resilience| {
         preload::Common::new(fastener, &thread, proof_stress, found, thermal_of(found))

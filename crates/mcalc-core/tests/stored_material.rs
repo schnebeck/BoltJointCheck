@@ -7,6 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use mcalc_core::calc::single::thermal::Thermal;
 use mcalc_core::calc::single::verify;
 use mcalc_core::material::NOT_GIVEN;
 use mcalc_core::project::Project;
@@ -65,7 +66,7 @@ fn a_warm_body_without_expansion_keeps_the_preload() {
         .iter()
         .any(|issue| issue.kind == IssueKind::ExpansionMissing));
     let found = verify(&project.joint).expect("calculates");
-    assert_eq!(found.preload.thermal, 0.0);
+    assert_eq!(found.preload.thermal, Thermal::default());
 }
 
 #[test]

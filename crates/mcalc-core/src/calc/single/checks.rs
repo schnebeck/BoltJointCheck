@@ -124,9 +124,10 @@ pub fn checks(
 ) -> Result<Checks, CalcError> {
     let assembly = &joint.assembly;
     let additional_load = loading.additional;
-    // A thermal gain of preload, Delta F_Vth < 0, raises the bolt load;
-    // a loss counts as none, (R8/1) and (R10/2).
-    let bolt_load = preload.permitted + additional_load - preload.thermal.min(0.0);
+    // A thermal gain of preload, Delta F_Vth < 0 of Eq. (117) at F_Mzul,
+    // raises the bolt load; a loss counts as none, (R8/1) and (R10/2).
+    let gain = |at: f64| preload.thermal.at(at).min(0.0);
+    let bolt_load = preload.permitted + additional_load - gain(preload.permitted);
 
     // (R8/2) and (R8/3) on the smallest cross-section A_0 with d_0; Eq.
     // (149) adds the bending of the largest additional moment.
@@ -151,8 +152,8 @@ pub fn checks(
     // F_Mmin = F_Vmin + F_Z of Eq. (135), plus F_SAmax; a thermal loss
     // counts as none. Beyond the yield point (R10/3) takes 1.4 F_MTab for
     // the spread of the yield point in assembly and service alike.
-    let pressing =
-        preload.permitted - preload.embedding_loss + additional_load - preload.thermal.min(0.0);
+    let largest = preload.permitted - preload.embedding_loss;
+    let pressing = largest + additional_load - gain(largest);
     let [assembled, pressing] = match fastener.beyond_yield {
         Some(_) => [YIELD_SPREAD * preload.tabulated; 2],
         None => [preload.permitted, pressing],

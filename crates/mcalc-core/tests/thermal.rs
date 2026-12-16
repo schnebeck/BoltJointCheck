@@ -7,6 +7,8 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use mcalc_core::assembly::StrengthClass;
+use mcalc_core::calc::single::thermal::Thermal;
 use mcalc_core::calc::single::{verify, Verification};
 use mcalc_core::model::Joint;
 use mcalc_core::project::Project;
@@ -29,30 +31,62 @@ fn joint() -> Joint {
 
 /// Delta F_Vth of Eq. (R4/2) for a lengthening difference of 100 K over
 /// the clamp length at alpha = 11.5e-6 / K.
+/// Delta F'_Vth of Eq. (118) for 100 K difference over l_K = 42 mm with
+/// the resiliences at the operating temperature.
 fn hundred_kelvin(found: &Verification) -> f64 {
     let resilience = &found.resilience;
-    11.5e-6 * 100.0 * 42.0 / (resilience.bolt + resilience.parts)
+    11.5e-6 * 100.0 * 42.0 / (resilience.bolt_hot + resilience.parts_hot)
+}
+
+/// The joint with the bolt and every body at `temperature` and moduli that
+/// stay as at room temperature.
+fn heated_with_room_moduli(temperature: f64) -> Joint {
+    let mut joint = joint();
+    let fastener = &mut joint.fasteners[0];
+    fastener.temperature = temperature;
+    fastener.modulus_hot = Some(fastener.modulus_bolt);
+    for body in &mut joint.bodies {
+        body.temperature = temperature;
+        body.modulus_hot = Some(body.material.modulus);
+    }
+    joint
 }
 
 #[test]
 fn room_temperature_changes_nothing() {
     let found = verify(&joint()).unwrap();
-    assert_eq!(found.preload.thermal, 0.0);
+    assert_eq!(found.preload.thermal, Thermal::default());
 }
 
 #[test]
 fn equal_heating_of_equal_materials_changes_nothing() {
-    let mut joint = joint();
-    joint.fasteners[0].temperature = 120.0;
-    for body in &mut joint.bodies {
-        body.temperature = 120.0;
-    }
-    let found = verify(&joint).unwrap();
-    assert!(
-        found.preload.thermal.abs() < 1e-9,
-        "{}",
-        found.preload.thermal
-    );
+    let found = verify(&heated_with_room_moduli(120.0)).unwrap();
+    let thermal = found.preload.thermal;
+    assert!(thermal.change.abs() < 1e-9, "{thermal:?}");
+    assert!(thermal.modulus_loss.abs() < 1e-12, "{thermal:?}");
+}
+
+/// Eq. (117): lower moduli at the same lengthening lose a share of the
+/// preload, (R12/1) at F_Mzul / alpha_A - F_Z, (R5/1) not at all.
+#[test]
+fn lower_moduli_lose_a_share_of_the_preload() {
+    let room = verify(&heated_with_room_moduli(120.0)).unwrap();
+    let mut joint = heated_with_room_moduli(120.0);
+    joint.fasteners[0].modulus_hot = None;
+    let hot = verify(&joint).unwrap();
+    let r = &hot.resilience;
+    let fastener = &joint.fasteners[0];
+    let ratio = fastener.modulus_bolt / fastener.hot_modulus();
+    assert_within(r.bolt_hot, r.bolt * ratio, 1e-12);
+    let share = 1.0 - (r.bolt + r.parts) / (r.bolt_hot + r.parts_hot);
+    assert!(share > 0.0);
+    assert_within(hot.preload.thermal.modulus_loss, share, 1e-12);
+    let preload = &hot.preload;
+    let at_room = preload.permitted / fastener.tightening_factor - preload.embedding_loss;
+    let loss = preload.thermal.at(at_room);
+    let lowered = room.preload.demands[0].clamp_residual - preload.demands[0].clamp_residual;
+    assert_within(lowered, loss, 1e-9);
+    assert_within(preload.required_min, room.preload.required_min, 1e-9);
 }
 
 #[test]
@@ -62,12 +96,15 @@ fn a_hotter_bolt_loses_preload_and_needs_more() {
     joint.fasteners[0].temperature = 120.0;
     let hot = verify(&joint).unwrap();
     let loss = hundred_kelvin(&hot);
-    assert_within(hot.preload.thermal, loss, 1e-9);
-    // (R5/1): the loss adds to F_Mmin; (R12/1): it lowers F_KRmin.
+    assert_within(hot.preload.thermal.change, loss, 1e-9);
+    // (R5/1): Delta F'_Vth adds to F_Mmin; (R12/1): Delta F_Vth of Eq.
+    // (117) lowers F_KRmin.
     let raised = hot.preload.required_min - room.preload.required_min;
     assert_within(raised, loss, 1e-9);
-    let lowered = room.preload.demands[0].clamp_residual - hot.preload.demands[0].clamp_residual;
-    assert_within(lowered, loss, 1e-9);
+    let preload = &hot.preload;
+    let at_room = preload.permitted / joint.fasteners[0].tightening_factor - preload.embedding_loss;
+    let lowered = room.preload.demands[0].clamp_residual - preload.demands[0].clamp_residual;
+    assert_within(lowered, preload.thermal.at(at_room), 1e-9);
     // (R8/1): a loss does not lower F_Smax.
     assert_within(hot.checks.bolt_load, room.checks.bolt_load, 1e-12);
 }
@@ -79,7 +116,9 @@ fn hotter_parts_raise_the_bolt_load() {
     joint.bodies[1].temperature = 120.0;
     let hot = verify(&joint).unwrap();
     let gain = hundred_kelvin(&hot);
-    assert_within(hot.preload.thermal, -gain, 1e-9);
+    assert_within(hot.preload.thermal.change, -gain, 1e-9);
+    // Bolt at room temperature and a body material outside Table A10.
+    assert_eq!(hot.preload.thermal.modulus_loss, 0.0);
     // (R8/1): F_Smax = F_Mzul + F_SA - Delta F_Vth with the gain.
     assert_within(hot.checks.bolt_load - room.checks.bolt_load, gain, 1e-9);
     // (R5/1) and (R12/1) count a gain as none.
@@ -113,4 +152,38 @@ fn temperatures_beyond_the_bolt_range_are_warned() {
     assert!(found
         .iter()
         .all(|issue| issue.kind.severity() == Severity::Warning));
+}
+
+/// Table A10: linear between 20 degC and the tabulated temperatures, the
+/// ferritic row for a steel bolt, X5CrNi18-10 for a stainless one, the
+/// row of a body whose material name names a material of the table.
+#[test]
+fn moduli_at_temperature_follow_table_a10() {
+    let mut joint = joint();
+    let fastener = &mut joint.fasteners[0];
+    fastener.temperature = 110.0;
+    let modulus = fastener.modulus_bolt;
+    assert_within(fastener.hot_modulus(), modulus * 203.5 / 211.0, 1e-12);
+    fastener.temperature = 800.0;
+    assert_within(fastener.hot_modulus(), modulus * 127.0 / 211.0, 1e-12);
+    fastener.strength = StrengthClass::A2Class70;
+    fastener.temperature = 300.0;
+    assert_within(fastener.hot_modulus(), modulus * 179.0 / 200.0, 1e-12);
+    fastener.modulus_hot = Some(150_000.0);
+    assert_eq!(fastener.hot_modulus(), 150_000.0);
+    let body = &mut joint.bodies[1];
+    body.temperature = 400.0;
+    assert_eq!(body.hot_modulus(), body.material.modulus);
+    body.material.name = "X21 CrMoNiV 12-1".to_string();
+    assert_within(
+        body.hot_modulus(),
+        body.material.modulus * 179.0 / 216.0,
+        1e-12,
+    );
+    body.material.name = "Stahl 1.4980".to_string();
+    assert_within(
+        body.hot_modulus(),
+        body.material.modulus * 183.0 / 211.0,
+        1e-12,
+    );
 }

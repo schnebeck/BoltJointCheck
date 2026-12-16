@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::adjoining::Adjoining;
 use crate::assembly::Assembly;
+use crate::data::hot_moduli;
 use crate::fastener::Fastener;
 use crate::fem::FemSetup;
 use crate::groove::Groove;
@@ -55,6 +56,25 @@ pub struct Body {
     /// `ROOM_TEMPERATURE`.
     #[serde(default = "room_temperature")]
     pub temperature: f64,
+    /// Young's modulus E_PT at the operating temperature; none takes the
+    /// derived value of `Body::hot_modulus`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modulus_hot: Option<f64>,
+}
+
+impl Body {
+    /// E_PT: the own value, or E with the decrease of Table A10 for a
+    /// material that the table lists, E itself for any other.
+    pub fn hot_modulus(&self) -> f64 {
+        self.modulus_hot
+            .unwrap_or_else(|| self.derived_hot_modulus())
+    }
+
+    pub fn derived_hot_modulus(&self) -> f64 {
+        let ratio =
+            hot_moduli::row_of(&self.material.name).map_or(1.0, |row| row.ratio(self.temperature));
+        self.material.modulus * ratio
+    }
 }
 
 /// Temperature at assembly in degC.
