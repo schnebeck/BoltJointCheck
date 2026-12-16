@@ -108,6 +108,7 @@ moment = [0.0, 0.0, 0.0]
 joint_kind = "through"
 friction_interface = 0.15
 interfaces = 1.0
+slip_required = 1.2
 load_ratio = 0.0
 bedding_height = 17.5
 clamp_load = 0.0

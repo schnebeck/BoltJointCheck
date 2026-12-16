@@ -20,8 +20,13 @@ fn meta() -> Meta {
 }
 
 fn verdict(sample: &Sample) -> Verdict {
+    verdict_with(sample, |_| {})
+}
+
+fn verdict_with(sample: &Sample, change: impl FnOnce(&mut Session)) -> Verdict {
     let mut session = Session::default();
     session.show_sample(sample).expect("sample");
+    change(&mut session);
     session.confirm();
     let blocks = report::blocks(&session, &meta()).expect("blocks");
     let found = blocks.iter().find_map(|block| match block {
@@ -46,4 +51,16 @@ fn examples_are_fulfilled_as_in_the_guideline() {
         let failing = found.lines.join("; ");
         assert_eq!(found.outcome, Outcome::Passed, "{}: {failing}", sample.key);
     }
+}
+
+/// B4 reaches S_G = 1.13: it holds against 1 as its file requires, and
+/// stays under the usual 1.2, as the guideline states.
+#[test]
+fn b4_stays_under_the_usual_slip_safety() {
+    let found = verdict_with(&samples::CONNECTING_ROD, |session| {
+        session.joint.assembly.slip_required = 1.2;
+    });
+    assert_eq!(found.outcome, Outcome::Warned, "{}", found.headline);
+    assert_eq!(found.lines.len(), 1, "{:?}", found.lines);
+    assert!(found.lines[0].starts_with("R12"), "{:?}", found.lines);
 }

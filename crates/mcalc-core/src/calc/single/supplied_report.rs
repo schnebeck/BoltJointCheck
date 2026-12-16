@@ -44,7 +44,7 @@ pub(super) fn stainless_fatigue_row() -> Vec<Cell> {
 }
 
 /// Rows of R2 and R12 from the model.
-pub(super) fn clamp_rows(taken: &Taken) -> Vec<Vec<Cell>> {
+pub(super) fn clamp_rows(taken: &Taken, required: f64) -> Vec<Vec<Cell>> {
     let mut rows = Vec::new();
     if taken.clamp_required > 0.0 {
         rows.push(remark("R2", "sym.clamp_required", "verdict.not_evaluated"));
@@ -57,7 +57,7 @@ pub(super) fn clamp_rows(taken: &Taken) -> Vec<Vec<Cell>> {
             Cell::Label("sym.slip_global"),
             Cell::Number(safety),
             Cell::text(""),
-            report_checks::verdict(safety > 1.0),
+            report_checks::slip_verdict(safety, required),
         ],
     });
     rows

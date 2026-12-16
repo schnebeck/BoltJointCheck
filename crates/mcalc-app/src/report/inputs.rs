@@ -164,6 +164,7 @@ fn assembly(joint: &Joint) -> TextTable {
             "",
         ),
         value("assembly.interfaces", assembly.interfaces, ""),
+        value("assembly.slip_required", assembly.slip_required, ""),
         value("assembly.load_ratio", assembly.load_ratio, ""),
         value(
             "assembly.bedding_height",

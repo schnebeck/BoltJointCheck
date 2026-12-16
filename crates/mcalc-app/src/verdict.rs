@@ -8,11 +8,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Every verification row of the result tables ends in the label
-//! `verdict.fulfilled` or `verdict.failed`. The verdict counts them over all calculations, the one with
-//! the loads of the finite element method included. It is passed when
-//! every row holds, failed with the failing rows named when one does not,
-//! and failed as well when a calculation broke off. Rows without a verdict,
-//! such as those without a load, do not count.
+//! `verdict.fulfilled` or `verdict.failed`, or `verdict.below_required` for
+//! a safety that holds but stays under the value the user requires. The
+//! verdict counts them over all calculations, the one with the loads of
+//! the finite element method included. It is passed when every row holds,
+//! warned with those rows named when some stay under the required value,
+//! failed with the failing rows named when one does not hold, and failed
+//! as well when a calculation broke off. Rows without a verdict, such as
+//! those without a load, do not count.
 
 use mcalc_core::table::{Cell, ResultTable};
 
@@ -24,10 +27,13 @@ use crate::texts::{cell_text, table_title};
 
 pub const FULFILLED: &str = "verdict.fulfilled";
 pub const FAILED: &str = "verdict.failed";
+pub const WARNED: &str = "verdict.below_required";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Outcome {
     Passed,
+    /// Every row holds, but some stay under the required safety.
+    Warned,
     Failed,
     /// The verification with the loads of the finite element method is
     /// still to come.
@@ -57,6 +63,8 @@ struct Tally {
     fulfilled: usize,
     /// Step, quantity and table of each failing row.
     failed: Vec<String>,
+    /// Step, quantity and table of each row under the required safety.
+    warned: Vec<String>,
     broken: bool,
     pending: bool,
 }
@@ -68,10 +76,12 @@ impl Tally {
                 if row.contains(&Cell::Label(FULFILLED)) {
                     self.fulfilled += 1;
                 }
+                let line = || fill("verdict.line", &[&naming(row), &table_title(table)]);
                 if row.contains(&Cell::Label(FAILED)) {
-                    let name = naming(row);
-                    let title = table_title(table);
-                    self.failed.push(fill("verdict.line", &[&name, &title]));
+                    self.failed.push(line());
+                }
+                if row.contains(&Cell::Label(WARNED)) {
+                    self.warned.push(line());
                 }
             }
         }
@@ -102,7 +112,7 @@ fn tally(session: &Session, checked: &Checked) -> Tally {
 /// The verdict of the confirmed input; none while no row has a verdict.
 pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
     let tally = tally(session, checked);
-    let total = tally.fulfilled + tally.failed.len();
+    let total = tally.fulfilled + tally.warned.len() + tally.failed.len();
     if !tally.failed.is_empty() || tally.broken {
         let mut lines = tally.failed.clone();
         if tally.broken {
@@ -126,6 +136,14 @@ pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
             outcome: Outcome::Pending,
             headline,
             lines: Vec::new(),
+        });
+    }
+    if !tally.warned.is_empty() {
+        let counts = [tally.warned.len().to_string(), total.to_string()];
+        return Some(Verdict {
+            outcome: Outcome::Warned,
+            headline: fill("verdict.some_warned", &[&counts[0], &counts[1]]),
+            lines: tally.warned,
         });
     }
     (total > 0).then(|| Verdict {

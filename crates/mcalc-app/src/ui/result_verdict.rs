@@ -17,7 +17,7 @@ use mcalc_core::table::Cell;
 
 use super::cells;
 use crate::session::{Checked, Session};
-use crate::verdict::{self, Outcome, FAILED, FULFILLED};
+use crate::verdict::{self, Outcome, FAILED, FULFILLED, WARNED};
 
 const STROKE_WIDTH: f32 = 1.5;
 const MARGIN: f32 = 8.0;
@@ -27,6 +27,7 @@ pub fn color(visuals: &Visuals, cell: &Cell) -> Option<Color32> {
     match cell {
         Cell::Label(key) if *key == FULFILLED => Some(green(visuals)),
         Cell::Label(key) if *key == FAILED => Some(visuals.error_fg_color),
+        Cell::Label(key) if *key == WARNED => Some(visuals.warn_fg_color),
         _ => None,
     }
 }
@@ -46,6 +47,7 @@ pub fn show(ui: &mut Ui, session: &Session, checked: &Checked) {
     };
     let color = match found.outcome {
         Outcome::Passed => green(ui.visuals()),
+        Outcome::Warned => ui.visuals().warn_fg_color,
         Outcome::Failed => ui.visuals().error_fg_color,
         Outcome::Pending => {
             ui.weak(found.headline);

@@ -91,6 +91,7 @@ fn explained(key: &str) -> Option<&'static str> {
         "sym.added_moment" => "glossary.added_moment",
         "sym.added_stress" => "glossary.added_stress",
         "sym.slip_global" => "glossary.slip_global",
+        "sym.slip_required" => "glossary.slip_required",
         "sym.clamp_required" => "glossary.clamp_demand",
         "sym.preload_max" => "glossary.preload_max",
         "sym.preload_permitted" => "glossary.preload_permitted",

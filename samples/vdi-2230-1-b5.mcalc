@@ -104,6 +104,7 @@ moment = [0.0, 0.0, 0.0]
 joint_kind = "tapped"
 friction_interface = 0.15
 interfaces = 1.0
+slip_required = 1.2
 load_ratio = 0.3
 bedding_height = 35.0
 clamp_load = 0.0

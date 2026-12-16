@@ -68,6 +68,8 @@ pub struct Checks {
     pub engagement: Option<Engagement>,
     /// Smallest safety S_G against slipping and the index of its bolt, (R12/4).
     pub slip: Option<(usize, f64)>,
+    /// Safety S_G,erf against slipping that the user requires.
+    pub slip_required: f64,
     /// Load capacity of a countersunk head; none for other heads.
     pub head_capacity: Option<HeadCapacity>,
     /// Shearing and hole bearing after slipping, R12; none without
@@ -199,6 +201,7 @@ pub fn checks(
         nut_carries,
         engagement: None,
         slip: smallest_slip_safety(preload),
+        slip_required: joint.assembly.slip_required,
         head_capacity: head_capacity(fastener, thread, bolt_load),
         shear: None,
         yielding: None,

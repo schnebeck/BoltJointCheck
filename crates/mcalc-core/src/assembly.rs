@@ -128,6 +128,14 @@ pub struct Counterbore {
     pub diameter: f64,
 }
 
+/// Usual safety against slipping under a static transverse load, VDI 2230
+/// Blatt 1, R12; 1.8 is usual under an alternating one.
+pub const SLIP_REQUIRED: f64 = 1.2;
+
+pub fn slip_required_default() -> f64 {
+    SLIP_REQUIRED
+}
+
 /// Data of the single-bolt verification that hold for the whole joint.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Assembly {
@@ -136,6 +144,10 @@ pub struct Assembly {
     pub friction_interface: f64,
     /// Number q_F of interfaces that transmit the transverse force.
     pub interfaces: f64,
+    /// Safety S_G,erf against slipping that the user requires; R12 holds
+    /// above 1 (R12/4) and warns below this value.
+    #[serde(default = "slip_required_default")]
+    pub slip_required: f64,
     /// Lower axial working load divided by the upper one.
     pub load_ratio: f64,
     /// Height h_F of the parts that act as elastic bedding of a bolt row.
@@ -168,6 +180,7 @@ impl Assembly {
             joint_kind: JointKind::Through,
             friction_interface: 0.15,
             interfaces: 1.0,
+            slip_required: SLIP_REQUIRED,
             load_ratio: 0.0,
             bedding_height: 17.5,
             clamp_load: 0.0,

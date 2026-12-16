@@ -23,6 +23,18 @@ pub(super) fn verdict(fulfilled: bool) -> Cell {
     }
 }
 
+/// Verdict of a safety against slipping: failed up to 1 (R12/4), below the
+/// required S_G,erf when it lies under that value, fulfilled from there.
+pub(super) fn slip_verdict(safety: f64, required: f64) -> Cell {
+    if safety <= 1.0 {
+        verdict(false)
+    } else if safety < required {
+        Cell::Label("verdict.below_required")
+    } else {
+        verdict(true)
+    }
+}
+
 /// Row of a verification: step of the standard, quantity, value, unit, verdict.
 pub(super) fn check(
     step: &str,
@@ -63,7 +75,6 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
     let preload = &result.preload;
     let checks = &result.checks;
     let at_least_one = |value: f64| value >= 1.0;
-    let above_one = |value: f64| value > 1.0;
     let preload_ratio = preload.permitted / preload.required_max;
     // With loads from a model the required preloads of R5 and R6 are not
     // determined, so the comparison of R7 has no place.
@@ -161,14 +172,31 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
             ],
         });
     }
+    let required = checks.slip_required;
     match &result.taken {
-        Some(taken) => rows.extend(supplied_report::clamp_rows(taken)),
-        None => rows.push(safety(
-            "R12",
-            "sym.slip_safety",
-            checks.slip.map(|slip| slip.1),
-            above_one,
-        )),
+        Some(taken) => rows.extend(supplied_report::clamp_rows(taken, required)),
+        None => rows.push(match checks.slip {
+            Some((_, value)) => vec![
+                Cell::text("R12"),
+                Cell::Label("sym.slip_safety"),
+                Cell::Number(value),
+                Cell::text(""),
+                slip_verdict(value, required),
+            ],
+            None => safety("R12", "sym.slip_safety", None, |_| true),
+        }),
+    }
+    let slip_found = rows
+        .last()
+        .is_some_and(|row| row.iter().any(|cell| matches!(cell, Cell::Number(_))));
+    if slip_found {
+        rows.push(vec![
+            Cell::text("R12"),
+            Cell::Label("sym.slip_required"),
+            Cell::Number(required),
+            Cell::text(""),
+            Cell::text(""),
+        ]);
     }
     if let Some((index, _)) = checks.slip {
         rows.push(vec![

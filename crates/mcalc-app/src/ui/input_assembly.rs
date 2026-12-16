@@ -93,6 +93,10 @@ pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
             &mut assembly.friction_interface,
         );
         coarse(ui, "assembly.interfaces", "", &mut assembly.interfaces);
+        let keys = ["assembly.slip_required", "assembly.slip_required_hint"];
+        hinted_row(ui, keys[0], keys[1], "", |ui| {
+            cells::number(ui, &mut assembly.slip_required);
+        });
         fine(ui, "assembly.load_ratio", &mut assembly.load_ratio);
         coarse(
             ui,
