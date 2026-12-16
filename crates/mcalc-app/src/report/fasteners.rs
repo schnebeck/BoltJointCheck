@@ -16,6 +16,7 @@ use mcalc_core::countersunk::Countersunk;
 use mcalc_core::fastener::Fastener;
 use mcalc_core::fittings::Washer;
 use mcalc_core::model::Joint;
+use mcalc_core::shank::MAX_SECTIONS;
 
 use super::content::TextTable;
 use crate::i18n::{fill, tr};
@@ -139,6 +140,29 @@ fn bolt_lines(lines: &mut Lines) {
         kind.counterbore.map(|bore| bore.diameter)
     });
     countersink_lines(lines);
+    shank_lines(lines);
+}
+
+/// Sections of the shank and the values of a tightening beyond the yield
+/// point.
+fn shank_lines(lines: &mut Lines) {
+    for index in 0..MAX_SECTIONS {
+        let name = fill("shank.report_row", &[&(index + 1).to_string()]);
+        lines.text(&name, UNIT_LENGTH, |kind| {
+            let section = kind.shank_sections.get(index)?;
+            Some(format!(
+                "{} / {}",
+                number(section.length),
+                number(section.diameter)
+            ))
+        });
+    }
+    lines.value("yielding.friction_max", "", |kind| {
+        kind.beyond_yield.map(|values| values.friction_thread_max)
+    });
+    lines.value("yielding.hardening", "", |kind| {
+        kind.beyond_yield.map(|values| values.hardening)
+    });
 }
 
 /// Head and countersink of the countersunk types.

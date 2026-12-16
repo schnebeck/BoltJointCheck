@@ -111,6 +111,28 @@ pub fn comparative_stress(tension: f64, torsion: f64, torsion_share: f64) -> f64
     (tension * tension + 3.0 * (torsion_share * torsion).powi(2)).sqrt()
 }
 
+/// Plastic polar section modulus W_Ppl = pi/12 d_0^3 of the smallest
+/// cross-section, Eq. (162) and example B4.
+pub fn plastic_polar_modulus(diameter: f64) -> f64 {
+    PI / 12.0 * diameter.powi(3)
+}
+
+/// Preload F_V1 after the first loading of a bolt tightened beyond the
+/// yield point, Eq. (163): the force at which the hardened bolt yields
+/// under tension and the share `torsion_share` of the torsion `torsion`,
+/// less the additional load, the embedding and a thermal gain
+/// `thermal_gain` < 0 of the preload.
+pub fn preload_after_yield(
+    area: f64,
+    yield_stress: f64,
+    torsion: f64,
+    torsion_share: f64,
+    [additional, embedding, thermal_gain]: [f64; 3],
+) -> f64 {
+    let tension = (yield_stress.powi(2) - 3.0 * (torsion_share * torsion).powi(2)).sqrt();
+    area * tension - additional + thermal_gain - embedding
+}
+
 /// Fatigue limit sigma_ASV = 0.85 (150 / d + 45) of bolts rolled before
 /// heat treatment, (R9/5-1).
 pub fn fatigue_limit_rolled_before(diameter: f64) -> f64 {

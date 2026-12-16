@@ -22,6 +22,7 @@ use super::equations::{
 use super::head_capacity::{head_capacity, HeadCapacity};
 use super::preload::{thread_term, Preload};
 use super::shear::Shear;
+use super::yielding::Yielding;
 use crate::calc::CalcError;
 use crate::data::thread::Thread;
 use crate::fastener::Fastener;
@@ -29,6 +30,8 @@ use crate::model::Joint;
 
 /// Share k_tau of the torsional stress that remains in service, (R8/4).
 const TORSION_SHARE: f64 = 0.5;
+/// Factor on F_MTab for the spread of the yield point, (R10/3).
+const YIELD_SPREAD: f64 = 1.4;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Checks {
@@ -65,6 +68,9 @@ pub struct Checks {
     /// Shearing and hole bearing after slipping, R12; none without
     /// transverse load.
     pub shear: Option<Shear>,
+    /// Preloads after the first loading of a bolt tightened beyond the
+    /// yield point.
+    pub yielding: Option<Yielding>,
 }
 
 /// Additional load of the bolt that the checks start from.
@@ -118,11 +124,12 @@ pub fn checks(
     // a loss counts as none, (R8/1) and (R10/2).
     let bolt_load = preload.permitted + additional_load - preload.thermal.min(0.0);
 
-    let stress_diameter = thread.stress_diameter();
-    // Eq. (149): tension and the bending of the largest additional moment.
-    let tension = bolt_load / thread.stress_area() + loading.bending;
+    // (R8/2) and (R8/3) on the smallest cross-section A_0 with d_0; Eq.
+    // (149) adds the bending of the largest additional moment.
+    let [smallest_diameter, smallest_area] = fastener.smallest_section(thread);
+    let tension = bolt_load / smallest_area + loading.bending;
     let moment = thread_moment(preload.permitted, thread.d2, thread_term(fastener, thread));
-    let torsion = moment / polar_modulus(stress_diameter);
+    let torsion = moment / polar_modulus(smallest_diameter);
     let working_stress = comparative_stress(tension, torsion, TORSION_SHARE);
 
     let amplitude = loading.amplitude;
@@ -134,10 +141,15 @@ pub fn checks(
 
     // (R10/2): the largest preload in service F_Vmax = F_Mzul - F_Z, as
     // F_Mmin = F_Vmin + F_Z of Eq. (135), plus F_SAmax; a thermal loss
-    // counts as none.
+    // counts as none. Beyond the yield point (R10/3) takes 1.4 F_MTab for
+    // the spread of the yield point in assembly and service alike.
     let pressing =
         preload.permitted - preload.embedding_loss + additional_load - preload.thermal.min(0.0);
-    let bearings = bearing::bearings(joint, fastener, preload.permitted, pressing)?;
+    let [assembled, pressing] = match fastener.beyond_yield {
+        Some(_) => [YIELD_SPREAD * preload.tabulated; 2],
+        None => [preload.permitted, pressing],
+    };
+    let bearings = bearing::bearings(joint, fastener, assembled, pressing)?;
     let worst = *bearing::governing(&bearings);
     let nut_carries = assembly
         .has_nut()
@@ -160,5 +172,6 @@ pub fn checks(
         slip: smallest_slip_safety(preload),
         head_capacity: head_capacity(fastener, thread, bolt_load),
         shear: None,
+        yielding: None,
     })
 }

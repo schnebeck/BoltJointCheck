@@ -7,7 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{report_eccentric, report_shear, span, supplied_report, Verification};
+use super::{report_eccentric, report_shear, report_yielding, span, supplied_report, Verification};
 use crate::fittings::Nut;
 use crate::model::Bolt;
 use crate::table::{Cell, Column, ResultTable};
@@ -23,7 +23,7 @@ pub(super) fn verdict(fulfilled: bool) -> Cell {
 }
 
 /// Row of a verification: step of the standard, quantity, value, unit, verdict.
-fn check(
+pub(super) fn check(
     step: &str,
     key: &'static str,
     value: f64,
@@ -87,28 +87,14 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
             at_least_one,
         ),
     };
-    rows.extend([
-        check(
-            "R8",
-            "sym.working_stress",
-            checks.working_stress,
-            UNIT_STRESS,
-            None,
-        ),
-        safety(
-            "R8",
-            "sym.yield_safety",
-            Some(checks.yield_safety),
-            at_least_one,
-        ),
-        check(
-            "R9",
-            report_eccentric::amplitude_key(result),
-            checks.amplitude,
-            UNIT_STRESS,
-            None,
-        ),
-    ]);
+    rows.extend(report_yielding::rows(result));
+    rows.push(check(
+        "R9",
+        report_eccentric::amplitude_key(result),
+        checks.amplitude,
+        UNIT_STRESS,
+        None,
+    ));
     if let Some(limit) = checks.fatigue_limit {
         rows.push(check("R9", "sym.fatigue_limit", limit, UNIT_STRESS, None));
     }

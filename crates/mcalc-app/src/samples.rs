@@ -53,8 +53,7 @@ pub const COUPLING: Sample = Sample {
     file: "vdi-2230-1-b2.mcalc",
 };
 
-/// VDI 2230 Blatt 1:2015-11, Annex B, example B4, with a plain shank bolt
-/// in place of the waisted bolt of the example.
+/// VDI 2230 Blatt 1:2015-11, Annex B, example B4.
 pub const CONNECTING_ROD: Sample = Sample {
     key: "sample.connecting_rod",
     text: include_str!("../../../samples/vdi-2230-1-b4.mcalc"),

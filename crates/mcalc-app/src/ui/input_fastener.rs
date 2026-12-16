@@ -15,7 +15,7 @@ use mcalc_core::fastener::Fastener;
 use mcalc_core::seat::{set_seat, Seat};
 
 use super::input_assembly::{coarse, fine, hinted_row, row};
-use super::{cells, list_choice, norm_marks, seat_choice};
+use super::{cells, input_shank, input_yielding, list_choice, norm_marks, seat_choice};
 use crate::i18n::{fill, tr};
 use crate::texts::{loading_text, pitch_name, plain_number, roughness_text, size_name};
 
@@ -187,4 +187,6 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
     let label = tr("assembly.fitted");
     let hint = tr("assembly.fitted_hint");
     ui.checkbox(&mut fastener.fitted, label).on_hover_text(hint);
+    input_yielding::show(ui, fastener);
+    input_shank::show(ui, fastener);
 }

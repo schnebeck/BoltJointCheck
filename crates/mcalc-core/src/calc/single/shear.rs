@@ -96,11 +96,10 @@ fn interface_depths(joint: &Joint, fastener: &Fastener) -> Vec<f64> {
 /// since the strength of its shank is not known, 5.5.6.3.
 fn section(fastener: &Fastener, thread: &Thread, depth: f64) -> (f64, f64) {
     let stainless = fastener.strength.stainless().is_some();
-    if depth < fastener.shank_length && !stainless {
-        let diameter = fastener.shank_diameter();
-        return (diameter, PI / 4.0 * diameter * diameter);
+    match fastener.shank_diameter_at(depth) {
+        Some(diameter) if !stainless => (diameter, PI / 4.0 * diameter * diameter),
+        _ => (thread.stress_diameter(), thread.stress_area()),
     }
-    (thread.stress_diameter(), thread.stress_area())
 }
 
 /// Hole wall of the clamped body with the smallest safety.

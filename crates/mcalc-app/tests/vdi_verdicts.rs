@@ -31,10 +31,16 @@ fn verdict(sample: &Sample) -> Verdict {
     found.expect("verdict")
 }
 
-/// Examples B1, B2 and B5 end with every check fulfilled.
+/// Examples B1, B2, B4 and B5 end with every check fulfilled.
 #[test]
 fn examples_are_fulfilled_as_in_the_guideline() {
-    for sample in [samples::PISTON, samples::COUPLING, samples::CYLINDER_COVER] {
+    let examples = [
+        samples::PISTON,
+        samples::COUPLING,
+        samples::CONNECTING_ROD,
+        samples::CYLINDER_COVER,
+    ];
+    for sample in examples {
         let found = verdict(&sample);
         let failing = found.lines.join("; ");
         assert_eq!(found.outcome, Outcome::Passed, "{}: {failing}", sample.key);

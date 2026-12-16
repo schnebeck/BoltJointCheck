@@ -39,6 +39,8 @@ pub mod input_materials;
 mod input_oring;
 mod input_outer;
 pub mod input_patterns;
+mod input_shank;
+mod input_yielding;
 pub mod inputs;
 pub mod list_choice;
 pub mod load_marks;

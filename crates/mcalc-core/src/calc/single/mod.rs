@@ -41,6 +41,7 @@ mod report_eccentric;
 mod report_engagement;
 mod report_outer;
 mod report_shear;
+mod report_yielding;
 pub mod resilience;
 pub mod shear;
 mod span;
@@ -49,6 +50,7 @@ pub mod supplied;
 mod supplied_report;
 pub mod thermal;
 mod usable;
+pub mod yielding;
 
 use self::checks::{Checks, Loading};
 use self::eccentric::Eccentricity;
@@ -178,9 +180,9 @@ fn verify_variant(
     };
     // The smallest preload in service, F_Mzul / alpha_A - F_Z - Delta F_Vth
     // with a thermal gain counted as none, (R12/1).
-    let smallest = preload.permitted / fastener.tightening_factor
-        - preload.embedding_loss
-        - preload.thermal.max(0.0);
+    let additional = loading.additional;
+    let beyond = yielding::yielding(fastener, &thread, proof_stress, &preload, additional);
+    let smallest = yielding::smallest_preload(fastener, &mut preload, beyond.as_ref());
     let eccentric = eccentric.map(|found| found.with_preload(smallest, resilience.factor_clamp));
     let mut checks = checks::checks(joint, fastener, &thread, proof_stress, &preload, loading)?;
     // The transverse loads of a model that delivers the axial bolt loads
@@ -190,6 +192,7 @@ fn verify_variant(
         Some(_) => shear::rigid_shears(joint, kind),
     };
     checks.shear = shear::shear(joint, fastener, &thread, &shears);
+    checks.yielding = beyond;
     if !assembly.has_nut() {
         let found = engagement::engagement(joint, kind, &thread, resilience.clamp_length)?;
         checks.engagement = Some(found);

@@ -37,5 +37,7 @@ pub mod outer_diameter;
 pub mod pattern;
 pub mod project;
 pub mod seat;
+pub mod shank;
 pub mod table;
 pub mod validate;
+pub mod yielding;

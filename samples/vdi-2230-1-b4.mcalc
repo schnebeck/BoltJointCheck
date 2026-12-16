@@ -11,11 +11,19 @@
 # leaves 1 mm of wall on the side of the load, so the edges lie 5.5 mm and
 # 6.5 mm from the bolt axis. The load acts a = 9.6 mm from the middle of
 # the interface, that is 9.1 mm from the bolt axis. The interface is 25 mm
-# broad; its bearing area is A_D = 272 - 63.6 = 208.4 mm^2. The example
-# uses a necked-down bolt with a centring collar, tightened beyond the
-# yield point; the bolt here is a plain shank bolt M8 of class 12.9, so
-# the clamped parts, the opening limit and F_Kerf follow the example and
-# the values that depend on the bolt do not.
+# broad; its bearing area is A_D = 272 - 63.6 = 208.4 mm^2.
+#
+# The bolt is the waisted bolt M8 of class 12.9 of the example: from the
+# head 22 mm of the waist d_T = 0.9 d_3 = 5.82 mm, 6 mm of the centring
+# collar of 9 mm, again 15 mm of the waist, then 2 mm of free thread down
+# to the nut. The diameter of the collar follows from delta_S = 8.62e-6
+# mm/N of the example. The bolt is tightened angle-controlled beyond the
+# yield point with mu_G from 0.08 to 0.14 and k_v = 1.15. The limiting
+# surface pressure 990 N/mm^2 is the value the example extrapolates from
+# the 770 N/mm^2 of Table A9 for the tensile strength 900 N/mm^2.
+#
+# The head bears on the rod, the nut on the cap, so the centring collar
+# lies in the interface 25 mm under the head.
 #
 # The two bodies are 13 mm wide in the plane of the load, so that head and
 # nut lie on them whole; in the example the parts are wider at head and nut
@@ -24,24 +32,6 @@
 
 format = 1
 calculations = ["rigid_body", "single_bolt"]
-
-[[joint.bodies]]
-name = "Pleuel"
-shape = "rectangle"
-size_a = 13.0
-size_b = 25.0
-x = 0.0
-z = 0.0
-thickness = 25.0
-
-[joint.bodies.material]
-name = "Cq 45"
-modulus = 205000.0
-limit_pressure = 770.0
-tensile_strength = 900.0
-shear_strength = 600.0
-proof_stress = 430.0
-expansion = 11.1
 
 [[joint.bodies]]
 name = "Deckel"
@@ -55,7 +45,25 @@ thickness = 20.0
 [joint.bodies.material]
 name = "Cq 45"
 modulus = 205000.0
-limit_pressure = 770.0
+limit_pressure = 990.0
+tensile_strength = 900.0
+shear_strength = 600.0
+proof_stress = 430.0
+expansion = 11.1
+
+[[joint.bodies]]
+name = "Pleuel"
+shape = "rectangle"
+size_a = 13.0
+size_b = 25.0
+x = 0.0
+z = 0.0
+thickness = 25.0
+
+[joint.bodies.material]
+name = "Cq 45"
+modulus = 205000.0
+limit_pressure = 990.0
 tensile_strength = 900.0
 shear_strength = 600.0
 proof_stress = 430.0
@@ -80,6 +88,22 @@ tightening_factor = 1.0
 utilization = 0.9
 embedding = 0.011
 turned = "head"
+
+[[joint.fasteners.shank_sections]]
+length = 22.0
+diameter = 5.82
+
+[[joint.fasteners.shank_sections]]
+length = 6.0
+diameter = 9.0
+
+[[joint.fasteners.shank_sections]]
+length = 15.0
+diameter = 5.82
+
+[joint.fasteners.beyond_yield]
+friction_thread_max = 0.14
+hardening = 1.15
 
 [joint.fasteners.nut]
 class = "12"

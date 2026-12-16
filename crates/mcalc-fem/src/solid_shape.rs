@@ -112,6 +112,39 @@ fn split(low: f64, high: f64, step: f64, levels: &mut Vec<f64>) {
     }
 }
 
+/// The lower ends of the sections of the shank from the head downwards,
+/// each with its radius: the listed sections, then the plain shank of the
+/// radius `plain`. An end near a level in `keys` moves onto it, any other
+/// end above `base` becomes a level of its own.
+fn section_ends(
+    fastener: &Fastener,
+    head: f64,
+    plain: f64,
+    d: f64,
+    base: f64,
+    keys: &mut Vec<f64>,
+) -> Vec<(f64, f64)> {
+    let mut ends = Vec::new();
+    let mut depth = 0.0;
+    for section in &fastener.shank_sections {
+        depth += section.length;
+        ends.push((head - depth, section.diameter / 2.0));
+    }
+    ends.push((head - fastener.shank_length.max(0.0), plain));
+    for end in ends.iter_mut() {
+        let near = keys
+            .iter()
+            .copied()
+            .find(|key| (key - end.0).abs() < 0.15 * d);
+        match near {
+            Some(key) => end.0 = key,
+            None if end.0 > base => keys.push(end.0),
+            None => {}
+        }
+    }
+    ends
+}
+
 /// The outline of a bolt of the type `fastener` at the seat.
 pub fn shape(
     fastener: &Fastener,
@@ -145,6 +178,7 @@ pub fn shape(
         return Err(Finding::Settings);
     }
     let mut radii = vec![thread_radius, shank_radius, head_radius, outer];
+    radii.extend(fastener.shank_sections.iter().map(|s| s.diameter / 2.0));
     radii.sort_by(f64::total_cmp);
     radii.dedup_by(|a, b| (*a - *b).abs() <= 1e-9 * d);
     let reach_of = |radius: f64| {
@@ -165,15 +199,7 @@ pub fn shape(
         seat.head,
         seat.head + k,
     ];
-    let shank_end = seat.head - fastener.shank_length.max(0.0);
-    let snapped = keys
-        .iter()
-        .copied()
-        .find(|key| (key - shank_end).abs() < 0.15 * d);
-    let shank_end = snapped.unwrap_or(shank_end);
-    if shank_end > base && snapped.is_none() {
-        keys.push(shank_end);
-    }
+    let ends = section_ends(fastener, seat.head, shank_radius, d, base, &mut keys);
     keys.sort_by(f64::total_cmp);
     let mut levels = vec![bottom];
     for key in keys {
@@ -188,10 +214,11 @@ pub fn shape(
         .windows(2)
         .map(|pair| {
             let mid = (pair[0] + pair[1]) / 2.0;
+            let section = ends.iter().find(|(end, _)| mid > *end);
             let radius = if mid > seat.head {
                 head_radius
-            } else if mid > shank_end {
-                shank_radius
+            } else if let Some((_, radius)) = section {
+                *radius
             } else if mid > base {
                 thread_radius
             } else {

@@ -16,6 +16,8 @@ use crate::data::parts;
 use crate::eccentric::Eccentric;
 use crate::fittings::{Nut, NutClass, Turned, Washer};
 use crate::model::{room_temperature, ROOM_TEMPERATURE};
+use crate::shank::ShankSection;
+use crate::yielding::BeyondYield;
 
 /// One type of bolting point. Lengths in mm, stresses in N/mm^2.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -33,6 +35,10 @@ pub struct Fastener {
     pub hole_diameter: f64,
     /// Length l_1 of the unthreaded shank inside the clamp length.
     pub shank_length: f64,
+    /// Sections of the shank from the head downwards, such as a waist or
+    /// a centring collar; the plain shank takes the rest of l_1.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shank_sections: Vec<ShankSection>,
     /// Nominal length l of the bolt, measured from the head bearing
     /// surface; for a countersunk head the overall length with the head.
     pub bolt_length: f64,
@@ -54,6 +60,10 @@ pub struct Fastener {
     pub tightening_factor: f64,
     /// Utilization nu of the yield point during tightening.
     pub utilization: f64,
+    /// Tightening beyond the yield point, yield- or angle-controlled; none
+    /// for a tightening within the elastic range.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beyond_yield: Option<BeyondYield>,
     /// Amount of embedding f_Z.
     pub embedding: f64,
     /// The part that the tightening tool turns in a through-bolt joint.
@@ -112,6 +122,7 @@ impl Fastener {
             head_diameter: 16.6,
             hole_diameter: 13.5,
             shank_length: 20.0,
+            shank_sections: Vec::new(),
             bolt_length: 60.0,
             outer_diameter: 40.0,
             outer_derived: false,
@@ -121,6 +132,7 @@ impl Fastener {
             friction_head: 0.12,
             tightening_factor: 1.6,
             utilization: 0.9,
+            beyond_yield: None,
             embedding: 0.011,
             turned: Turned::Head,
             interface_bearing: None,

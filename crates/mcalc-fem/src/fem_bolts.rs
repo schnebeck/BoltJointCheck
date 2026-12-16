@@ -32,6 +32,7 @@ use fem_contact::beam::{stiffness, Matrix, Section};
 use mcalc_core::calc::single::bolt_pieces::{BoltPieces, Piece};
 use mcalc_core::calc::single::point::{point, Point};
 use mcalc_core::model::Joint;
+use mcalc_core::shank::MAX_SECTIONS;
 
 use crate::beam_chain::{chain, Link};
 use crate::finding::Finding;
@@ -142,6 +143,7 @@ fn cylinder(pieces: &BoltPieces, clamp_length: f64) -> BoltPieces {
     };
     BoltPieces {
         head: pieces.head,
+        sections: [plain(0.0); MAX_SECTIONS],
         shank: plain(clamp_length),
         thread: plain(0.0),
         engaged: plain(pieces.engaged.length),
@@ -160,7 +162,7 @@ pub fn stiffnesses(point: &Point, length: f64, mode: BoltMode) -> (Section, Matr
     let clamp_length = point.resilience.clamp_length;
     match mode {
         BoltMode::Guideline => {
-            let beams = [pieces.thread, pieces.shank];
+            let beams = pieces.free_from_foot();
             let matrix = chain(&links(&pieces, length, &beams));
             (equivalent(&pieces, length), matrix)
         }

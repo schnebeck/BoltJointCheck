@@ -48,7 +48,9 @@ fn type_tables(result: &Verification, joint: &Joint) -> Vec<ResultTable> {
     if let Some(engagement) = &result.checks.engagement {
         tables.push(report_engagement::table(engagement));
     }
-    tables.extend([preload_table(result, &bolts), resilience_table(result)]);
+    tables.push(preload_table(result, &bolts));
+    tables.extend(super::report_yielding::table(result));
+    tables.push(resilience_table(result));
     tables.extend(super::report_outer::table(result, &bolts));
     tables.extend(report_eccentric::table(result, joint.assembly.load_ratio));
     tables.push(demands_table(result, &bolts));
@@ -57,7 +59,7 @@ fn type_tables(result: &Verification, joint: &Joint) -> Vec<ResultTable> {
     tables
 }
 
-fn quantity(key: &'static str, value: f64, unit: &str) -> Vec<Cell> {
+pub(super) fn quantity(key: &'static str, value: f64, unit: &str) -> Vec<Cell> {
     vec![Cell::Label(key), Cell::Number(value), Cell::text(unit)]
 }
 
@@ -117,23 +119,28 @@ fn preload_table(result: &Verification, bolts: &[Bolt]) -> ResultTable {
         Cell::text(&bolts[preload.governing].name),
         Cell::text(""),
     ];
+    let mut rows = vec![
+        quantity(
+            "sym.embedding_loss",
+            preload.embedding_loss / N_PER_KN,
+            "kN",
+        ),
+        governing,
+        quantity("sym.thermal_change", preload.thermal / N_PER_KN, "kN"),
+        quantity("sym.preload_min", preload.required_min / N_PER_KN, "kN"),
+        quantity("sym.preload_max", preload.required_max / N_PER_KN, "kN"),
+        quantity("sym.preload_permitted", preload.permitted / N_PER_KN, "kN"),
+    ];
+    // A tightening beyond the yield point is controlled by angle or yield,
+    // not by torque; R13 does not apply.
+    if result.checks.yielding.is_none() {
+        rows.push(quantity("sym.torque", preload.torque / NMM_PER_NM, "Nm"));
+    }
     ResultTable {
         title: "table.preload",
         subject: String::new(),
         columns: quantity_columns(),
-        rows: vec![
-            quantity(
-                "sym.embedding_loss",
-                preload.embedding_loss / N_PER_KN,
-                "kN",
-            ),
-            governing,
-            quantity("sym.thermal_change", preload.thermal / N_PER_KN, "kN"),
-            quantity("sym.preload_min", preload.required_min / N_PER_KN, "kN"),
-            quantity("sym.preload_max", preload.required_max / N_PER_KN, "kN"),
-            quantity("sym.preload_permitted", preload.permitted / N_PER_KN, "kN"),
-            quantity("sym.torque", preload.torque / NMM_PER_NM, "Nm"),
-        ],
+        rows,
     }
 }
 

@@ -19,6 +19,10 @@
 //! its form and allows the values of Eq. (30) and (31) as an
 //! approximation, so it takes l_SK = 0.4 d of Eq. (31).
 //!
+//! The shank is the sections of the type, such as a waist or a centring
+//! collar, and the plain shank over the rest of l_1, each a piece of its
+//! own, Eq. (19) with delta_1, delta_2 and so on.
+//!
 //! Shank and free thread lie between the bearing planes and together span
 //! the clamp length l_K. Head, engaged core and nut region stand for the
 //! compliance of the load transfer at the two ends; they have no length of
@@ -28,9 +32,10 @@ use std::f64::consts::PI;
 
 use super::equations::bar_resilience;
 use crate::assembly::{HeadKind, JointKind};
-use crate::data::thread::Thread;
+use crate::data::thread::{circle_area, Thread};
 use crate::fastener::Fastener;
 use crate::model::Joint;
+use crate::shank::MAX_SECTIONS;
 
 /// Substitutional extension length of the head over d, Eq. (30) and (31).
 const HEAD_LENGTH_HEXAGON: f64 = 0.5;
@@ -79,6 +84,10 @@ impl Piece {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoltPieces {
     pub head: Piece,
+    /// The listed sections of the shank from the head downwards; the
+    /// unused ones have no length.
+    pub sections: [Piece; MAX_SECTIONS],
+    /// The plain shank under the listed sections.
     pub shank: Piece,
     pub thread: Piece,
     pub engaged: Piece,
@@ -86,8 +95,19 @@ pub struct BoltPieces {
 }
 
 impl BoltPieces {
-    pub fn all(&self) -> [Piece; 5] {
-        [self.head, self.shank, self.thread, self.engaged, self.nut]
+    pub fn all(&self) -> Vec<Piece> {
+        let mut found = vec![self.head];
+        found.extend(self.sections);
+        found.extend([self.shank, self.thread, self.engaged, self.nut]);
+        found
+    }
+
+    /// The pieces between the bearing planes from the foot upwards: free
+    /// thread, plain shank and the listed sections.
+    pub fn free_from_foot(&self) -> Vec<Piece> {
+        let mut found = vec![self.thread, self.shank];
+        found.extend(self.sections.iter().rev());
+        found
     }
 
     /// Axial resilience delta_S of the bolt in mm/N.
@@ -130,7 +150,11 @@ pub fn bolt_pieces(
     let modulus = fastener.modulus_bolt;
     let nominal = thread.nominal_area();
     let core = thread.core_area();
-    let shank = PI / 4.0 * fastener.shank_diameter().powi(2);
+    let shank = circle_area(fastener.shank_diameter());
+    let mut sections = [Piece::round(0.0, nominal, modulus); MAX_SECTIONS];
+    for (slot, section) in sections.iter_mut().zip(&fastener.shank_sections) {
+        *slot = Piece::round(section.length, circle_area(section.diameter), modulus);
+    }
     let head_factor = match fastener.head_kind {
         HeadKind::Hexagon => HEAD_LENGTH_HEXAGON,
         HeadKind::Socket | HeadKind::Countersunk => HEAD_LENGTH_SOCKET,
@@ -138,7 +162,8 @@ pub fn bolt_pieces(
     let free = clamp_length - fastener.shank_length;
     BoltPieces {
         head: Piece::round(head_factor * thread.d, nominal, modulus),
-        shank: Piece::round(fastener.shank_length, shank, modulus),
+        sections,
+        shank: Piece::round(fastener.plain_shank_length().max(0.0), shank, modulus),
         thread: Piece::round(free, core, modulus),
         engaged: Piece::round(ENGAGED_CORE_LENGTH * thread.d, core, modulus),
         nut: nut(joint, fastener, thread),

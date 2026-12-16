@@ -42,7 +42,10 @@ pub struct Demand {
     pub clamp_required: f64,
     /// Minimum assembly preload F_Mmin, (R5/1).
     pub preload_min: f64,
-    /// Smallest residual clamp load F_KRmin, (R12/1).
+    /// Relief F_PA = (1 - Phi) F_A of the interface, (R5/1).
+    pub relieved: f64,
+    /// Smallest residual clamp load F_KRmin, (R12/1), or F_KR1min of a
+    /// bolt tightened beyond the yield point, Eq. (164).
     pub clamp_residual: f64,
     /// Safety against slipping S_G, (R12/4); none without transverse load.
     pub slip_safety: Option<f64>,
@@ -60,6 +63,9 @@ pub struct Preload {
     pub required_max: f64,
     /// Permitted assembly preload F_Mzul, (R7/2).
     pub permitted: f64,
+    /// Assembly preload F_MTab of Tables A1 to A4 at nu and mu_Gmin; it
+    /// differs from F_Mzul beyond the yield point.
+    pub tabulated: f64,
     /// Tightening torque M_A for F_Mzul in N mm, (R13/1).
     pub torque: f64,
     /// Thermal preload change Delta F_Vth, (R4/2); positive for a loss.
@@ -72,16 +78,36 @@ pub fn thread_term(fastener: &Fastener, thread: &Thread) -> f64 {
     equations::thread_term(thread.pitch, thread.d2, fastener.friction_thread)
 }
 
-/// Permitted assembly preload F_Mzul of a shank bolt, (R7/2) with d_0 = d_S.
+/// Assembly preload of (R7/2) at the utilization `utilization` of the
+/// yield point and the coefficient of friction `friction` in the thread,
+/// with the smallest cross-section A_0 and its diameter d_0: A_S and d_S of
+/// a shank bolt, A_T and d_T of a waisted bolt.
+pub fn preload_at(
+    fastener: &Fastener,
+    thread: &Thread,
+    proof_stress: f64,
+    [utilization, friction]: [f64; 2],
+) -> f64 {
+    let [diameter, area] = fastener.smallest_section(thread);
+    let term = equations::thread_term(thread.pitch, thread.d2, friction);
+    equations::permitted_preload(area, diameter, utilization, proof_stress, thread.d2, term)
+}
+
+/// Assembly preload F_MTab of Tables A1 to A4: (R7/2) with nu and mu_Gmin.
+pub fn tabulated_preload(fastener: &Fastener, thread: &Thread, proof_stress: f64) -> f64 {
+    let values = [fastener.utilization, fastener.friction_thread];
+    preload_at(fastener, thread, proof_stress, values)
+}
+
+/// Permitted assembly preload F_Mzul: F_MTab, or F_MTab / nu of a bolt
+/// tightened beyond the yield point, (R7/2) with nu = 1.
 pub(super) fn permitted_preload(fastener: &Fastener, thread: &Thread, proof_stress: f64) -> f64 {
-    equations::permitted_preload(
-        thread.stress_area(),
-        thread.stress_diameter(),
-        fastener.utilization,
-        proof_stress,
-        thread.d2,
-        thread_term(fastener, thread),
-    )
+    let utilization = match fastener.beyond_yield {
+        Some(_) => 1.0,
+        None => fastener.utilization,
+    };
+    let values = [utilization, fastener.friction_thread];
+    preload_at(fastener, thread, proof_stress, values)
 }
 
 /// Friction diameter D_Km of the part that is turned and the factor on the
@@ -123,6 +149,7 @@ fn tightening_torque(fastener: &Fastener, kind: JointKind, thread: &Thread, prel
 pub(super) struct Common {
     embedding_loss: f64,
     permitted: f64,
+    tabulated: f64,
     /// Share 1 - Phi of the axial load that relieves the interface.
     relief: f64,
     /// Tightening factor alpha_A.
@@ -147,6 +174,7 @@ impl Common {
                 resilience.parts,
             ),
             permitted: permitted_preload(fastener, thread, proof_stress),
+            tabulated: tabulated_preload(fastener, thread, proof_stress),
             relief: 1.0 - resilience.factor_clamp,
             tightening_factor: fastener.tightening_factor,
             thermal,
@@ -170,6 +198,7 @@ fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: f64) -
     Demand {
         axial: load.axial,
         shear,
+        relieved,
         clamp_friction,
         clamp_opening,
         clamp_required,
@@ -225,6 +254,7 @@ pub(super) fn preload(
         governing,
         required_max: fastener.tightening_factor * required_min,
         permitted,
+        tabulated: common.tabulated,
         torque: tightening_torque(fastener, assembly.joint_kind, thread, permitted),
         thermal: common.thermal,
         demands,

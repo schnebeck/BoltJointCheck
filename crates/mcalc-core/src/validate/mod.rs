@@ -71,6 +71,20 @@ pub enum IssueKind {
     HeadTooSmall,
     /// Values: shank length, clamp length.
     ShankTooLong,
+    /// Values: number of listed shank sections, their largest number.
+    ShankSections,
+    /// Values: length and diameter of a shank section, one of them not
+    /// positive.
+    ShankSectionSize,
+    /// Values: diameter of a shank section, hole diameter.
+    ShankSectionWide,
+    /// Values: length of the listed shank sections, shank length l_1.
+    ShankSectionsLong,
+    /// Values: largest coefficient of friction in the thread mu_Gmax, the
+    /// smallest one mu_Gmin.
+    YieldFriction,
+    /// Values: hardening coefficient k_v, its largest value.
+    YieldHardening,
     /// Values: bolt length, clamp length.
     BoltTooShort,
     /// Values: length below the interface, thickness of the tapped body.

@@ -15,6 +15,7 @@ use crate::assembly::{HeadKind, JointKind};
 use crate::calc::single::resilience::clamp_length;
 use crate::fastener::Fastener;
 use crate::model::Joint;
+use crate::shank::MAX_SECTIONS;
 
 fn check_sizes(joint: &Joint, fastener: &Fastener, issues: &mut Vec<Issue>) {
     let mut report = |kind: IssueKind, values: [f64; 2]| {
@@ -79,6 +80,59 @@ fn check_countersunk(joint: &Joint, fastener: &Fastener, issues: &mut Vec<Issue>
     }
 }
 
+/// The listed sections of the shank: no more than MAX_SECTIONS, each with
+/// a size, each through the hole, all within the shank length l_1.
+fn check_sections(fastener: &Fastener, issues: &mut Vec<Issue>) {
+    let mut report = |kind: IssueKind, values: [f64; 2]| {
+        issues.push(Issue::new(kind, &fastener.name, "").with(values));
+    };
+    let sections = &fastener.shank_sections;
+    if sections.len() > MAX_SECTIONS {
+        report(
+            IssueKind::ShankSections,
+            [sections.len() as f64, MAX_SECTIONS as f64],
+        );
+    }
+    for section in sections {
+        if section.length <= 0.0 || section.diameter <= 0.0 {
+            report(
+                IssueKind::ShankSectionSize,
+                [section.length, section.diameter],
+            );
+        } else if section.diameter > fastener.hole_diameter {
+            let values = [section.diameter, fastener.hole_diameter];
+            report(IssueKind::ShankSectionWide, values);
+        }
+    }
+    let listed = fastener.shank_length - fastener.plain_shank_length();
+    if fastener.plain_shank_length() < -1e-9 * fastener.shank_length.abs().max(1.0) {
+        report(
+            IssueKind::ShankSectionsLong,
+            [listed, fastener.shank_length],
+        );
+    }
+}
+
+/// Hardening coefficient k_v beyond which a value counts as a typing error.
+const HARDENING_MAX: f64 = 1.5;
+
+/// The values of a bolt tightened beyond the yield point.
+fn check_yielding(fastener: &Fastener, issues: &mut Vec<Issue>) {
+    let Some(values) = fastener.beyond_yield else {
+        return;
+    };
+    let mut report = |kind: IssueKind, values: [f64; 2]| {
+        issues.push(Issue::new(kind, &fastener.name, "").with(values));
+    };
+    let friction = [values.friction_thread_max, fastener.friction_thread];
+    if friction[0] < friction[1] {
+        report(IssueKind::YieldFriction, friction);
+    }
+    if !(1.0..=HARDENING_MAX).contains(&values.hardening) {
+        report(IssueKind::YieldHardening, [values.hardening, HARDENING_MAX]);
+    }
+}
+
 fn check_lengths(joint: &Joint, fastener: &Fastener, issues: &mut Vec<Issue>) {
     let mut report = |kind: IssueKind, values: [f64; 2]| {
         issues.push(Issue::new(kind, &fastener.name, "").with(values));
@@ -111,6 +165,8 @@ pub fn check(joint: &Joint, issues: &mut Vec<Issue>) {
         let fastener = &joint.fasteners[*index];
         check_sizes(joint, fastener, issues);
         check_countersunk(joint, fastener, issues);
+        check_sections(fastener, issues);
+        check_yielding(fastener, issues);
         super::eccentric::check(joint, *index, issues);
         if joint.bodies.len() >= 2 {
             check_lengths(joint, fastener, issues);
