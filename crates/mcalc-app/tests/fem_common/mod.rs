@@ -63,6 +63,7 @@ pub fn quick(joint: &Joint, _: &Stop) -> Result<Analysis, Finding> {
         sizes,
         span: None,
         lower: None,
+        raised: None,
         seals: Vec::new(),
     })
 }

@@ -20,6 +20,11 @@
 //! states of Eq. (93). For a load ratio of zero the lower state is the
 //! preload alone; for a ratio above zero the model gives F_SAu and M_SAu
 //! under the loads times the ratio, and without them R9 is not evaluated.
+//!
+//! The model shows slipping directly (Blatt 2, 7.4, R12): an interface
+//! whose whole closed area slides under the working loads lets the joint
+//! slip; one that slides as a whole only under the loads raised by the
+//! required safety S_G,erf holds with less than that safety.
 
 use std::f64::consts::PI;
 
@@ -50,7 +55,24 @@ pub struct Supplied {
     /// F_SAu and M_SAu under the lower working loads, where the model gives
     /// them.
     pub lower: Option<[Vec<f64>; 2]>,
+    /// Sliding of the interfaces, where the model gives it.
+    pub sliding: Option<SlipShares>,
 }
+
+/// Sliding of the interfaces of the model.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SlipShares {
+    /// Largest share of the closed area of an interface that slides under
+    /// the working loads.
+    pub working: f64,
+    /// The factor S_G,erf on the loads and the largest sliding share under
+    /// them, none for a step that did not settle; none where the step with
+    /// raised loads did not run.
+    pub raised: Option<(f64, Option<f64>)>,
+}
+
+/// Sliding share from which an interface slides as a whole.
+pub const WHOLE_SLIDE: f64 = 0.999;
 
 /// Global safety against slipping.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -84,6 +106,8 @@ pub struct Taken {
     /// lower working loads; none where the lower state is the preload.
     pub lower: Option<[f64; 2]>,
     pub slip: Slip,
+    /// Sliding of the interfaces of the model.
+    pub sliding: Option<SlipShares>,
     /// Clamp load F_KP that the joint asks for at every bolting point.
     pub clamp_required: f64,
 }
@@ -159,6 +183,7 @@ pub(super) fn take(
         fatigue: ratio == 0.0 || lower.is_some(),
         lower: lower.filter(|_| ratio > 0.0),
         slip: slip(joint, supplied.clamp),
+        sliding: supplied.sliding,
         clamp_required: joint.assembly.clamp_load,
     })
 }

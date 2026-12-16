@@ -154,6 +154,17 @@ pub struct LowerLoads {
     pub bending: Vec<f64>,
 }
 
+/// The interfaces under the working loads times the required safety
+/// against slipping S_G,erf (VDI 2230 Blatt 2:2014-12, 7.4, R12).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RaisedSlip {
+    /// The factor S_G,erf on the loads.
+    pub scale: f64,
+    /// Largest share of the closed area that slides, over all interfaces;
+    /// none when the step did not settle.
+    pub sliding_share: Option<f64>,
+}
+
 /// The whole result.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Analysis {
@@ -173,6 +184,9 @@ pub struct Analysis {
     /// F_SAu and M_SAu of every bolt under the lower working loads, the
     /// loads times the load ratio; none for a load ratio of zero.
     pub lower: Option<LowerLoads>,
+    /// Sliding of the interfaces under the loads times S_G,erf; none where
+    /// that step does not run.
+    pub raised: Option<RaisedSlip>,
     /// The O-ring of every groove with a ring force.
     pub seals: Vec<SealResult>,
 }

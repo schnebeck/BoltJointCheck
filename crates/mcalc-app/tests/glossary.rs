@@ -70,6 +70,7 @@ fn analysis(joint: &Joint) -> Analysis {
         sizes: Sizes::default(),
         span: None,
         lower: None,
+        raised: None,
         seals: vec![SealResult {
             body: 0,
             force: [1500.0, 1400.0],

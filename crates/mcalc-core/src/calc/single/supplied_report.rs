@@ -11,7 +11,7 @@
 //! that need what the model does not deliver carry the remark that they
 //! are not evaluated.
 
-use super::supplied::{Slip, Supplied, Taken};
+use super::supplied::{Slip, SlipShares, Supplied, Taken, WHOLE_SLIDE};
 use super::{
     report, report_bearing, report_checks, report_countersunk, report_engagement, report_shear,
     verify_supplied,
@@ -22,6 +22,7 @@ use crate::table::{Cell, ResultTable};
 
 const N_PER_KN: f64 = 1000.0;
 const NMM_PER_NM: f64 = 1000.0;
+const PERCENT: f64 = 100.0;
 
 fn remark(step: &str, key: &'static str, remark: &'static str) -> Vec<Cell> {
     vec![
@@ -60,7 +61,40 @@ pub(super) fn clamp_rows(taken: &Taken, required: f64) -> Vec<Vec<Cell>> {
             report_checks::slip_verdict(safety, required),
         ],
     });
+    if let (Some(shares), false) = (taken.sliding, taken.slip == Slip::NoLoad) {
+        rows.push(sliding_row(shares));
+    }
     rows
+}
+
+/// R12 from the sliding of the model: slipping as a whole under the
+/// working loads fails, under the loads times S_G,erf stays below it.
+fn sliding_row(shares: SlipShares) -> Vec<Cell> {
+    let share_row = |key: &'static str, share: f64, verdict: Cell| {
+        vec![
+            Cell::text("R12"),
+            Cell::Label(key),
+            Cell::Number(share * PERCENT),
+            Cell::text("%"),
+            verdict,
+        ]
+    };
+    let working = "sym.slip_share_working";
+    if shares.working >= WHOLE_SLIDE {
+        return share_row(working, shares.working, report_checks::verdict(false));
+    }
+    match shares.raised {
+        Some((_, Some(share))) => {
+            let verdict = if share >= WHOLE_SLIDE {
+                Cell::Label("verdict.below_required")
+            } else {
+                report_checks::verdict(true)
+            };
+            share_row("sym.slip_share_raised", share, verdict)
+        }
+        Some((_, None)) => remark("R12", "sym.slip_share_raised", "verdict.not_evaluated"),
+        None => share_row(working, shares.working, report_checks::verdict(true)),
+    }
 }
 
 fn quantity(key: &'static str, value: f64, unit: &str) -> Vec<Cell> {

@@ -64,6 +64,7 @@ fn analysis(sliding: f64, state: Sliding) -> Analysis {
         sizes: Sizes::default(),
         span: None,
         lower: None,
+        raised: None,
         seals: Vec::new(),
     }
 }
