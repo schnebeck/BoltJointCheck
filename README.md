@@ -674,7 +674,7 @@ Das Modell entspricht der Modellklasse II nach Blatt 2, 7.2.2.4: Körper als Vol
 
 | Schritt | Mit den Ergebnissen der FE-Rechnung |
 | --- | --- |
-| R2 | Das Modell rechnet mit der kleinsten Vorspannkraft im Betrieb F_Vmin = F_Mzul/α_A − F_Z; teilweises Abheben ist zugelassen und steht als Flächenanteil in der Tabelle der Trennfuge. Eine geforderte Klemmkraft F_KP wird nicht ausgewertet. |
+| R2 | Das Modell rechnet mit der kleinsten Vorspannkraft im Betrieb F_Vmin = F_Mzul/α_A − F_Z; teilweises Abheben ist zugelassen und steht als Flächenanteil in der Tabelle der Trennfuge. Jede Stelle einer Trennfuge gehört zur Schraube mit der nächsten Achse; die Pressung dieser Stellen ergibt die Restklemmkraft F_KR je Schraube, bei mehreren Trennfugen die kleinste. Eine geforderte Klemmkraft F_KP ist erfüllt, wenn die kleinste Restklemmkraft F_KR,min eines Schraubentyps sie erreicht; das Protokoll nennt die Schraube dazu. Die Klemmkraft gegen Gleiten F_KQ prüft R12 direkt im Modell. |
 | R3 | F_SA = F_S − F_V und M_SA = M_S − M_V sind die Schnittgrößen des Balkens, Gl. (90). Nachgewiesen wird je Schraubentyp die Schraube mit der größten Nennspannung F_SA/A_S + M_SA/W_S. |
 | R4 | F_Z nach Blatt 1 mit δ_P nach Blatt 1. |
 | R5, R6 | Eine erforderliche Mindestvorspannkraft wird nicht iterativ bestimmt; der Vergleich F_Mzul gegen F_Mmax entfällt. |

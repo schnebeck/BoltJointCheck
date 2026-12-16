@@ -58,6 +58,11 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
                 .as_ref()
                 .map(|lower| [pick(&lower.added), pick(&lower.bending)]),
             sliding: Some(sliding),
+            residuals: Some(
+                of_type(kind.fastener)
+                    .map(|(_, bolt)| bolt.residual_clamp)
+                    .collect(),
+            ),
         };
         (kind.fastener, found)
     };

@@ -59,6 +59,7 @@ fn model_loads_with_stress_diameter_stand_beside_the_verification() {
         stress_thread: None,
         lower: None,
         sliding: None,
+        residuals: None,
     };
     let without = verify_supplied(&joint, 0, &plain).expect("verification");
     assert!(without.span.is_none());

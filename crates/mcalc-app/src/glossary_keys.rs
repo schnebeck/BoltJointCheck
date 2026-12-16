@@ -97,6 +97,8 @@ fn explained(key: &str) -> Option<&'static str> {
         "sym.slip_share_working" => "glossary.slip_share_working",
         "sym.slip_share_raised" => "glossary.slip_share_raised",
         "sym.clamp_required" => "glossary.clamp_demand",
+        "sym.clamp_residual_min" => "glossary.clamp_residual_min",
+        "sym.smallest_clamp_bolt" => "glossary.smallest_clamp_bolt",
         "sym.preload_max" => "glossary.preload_max",
         "sym.preload_permitted" => "glossary.preload_permitted",
         "sym.torque" => "glossary.torque",

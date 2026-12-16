@@ -25,6 +25,11 @@
 //! whose whole closed area slides under the working loads lets the joint
 //! slip; one that slides as a whole only under the loads raised by the
 //! required safety S_G,erf holds with less than that safety.
+//!
+//! The model gives the residual clamp load F_KR at every bolt as well; R2
+//! asks of the smallest one at least the clamp load F_KP for sealing
+//! (Blatt 2, 7.4, R2). The preload of the model is the smallest one in
+//! service, F_Vmin.
 
 use std::f64::consts::PI;
 
@@ -57,6 +62,8 @@ pub struct Supplied {
     pub lower: Option<[Vec<f64>; 2]>,
     /// Sliding of the interfaces, where the model gives it.
     pub sliding: Option<SlipShares>,
+    /// Residual clamp load F_KR at every bolt, where the model gives it.
+    pub residuals: Option<Vec<f64>>,
 }
 
 /// Sliding of the interfaces of the model.
@@ -110,6 +117,8 @@ pub struct Taken {
     pub sliding: Option<SlipShares>,
     /// Clamp load F_KP that the joint asks for at every bolting point.
     pub clamp_required: f64,
+    /// The bolt with the smallest residual clamp load F_KR and that load.
+    pub residual: Option<(usize, f64)>,
 }
 
 impl Taken {
@@ -185,5 +194,12 @@ pub(super) fn take(
         slip: slip(joint, supplied.clamp),
         sliding: supplied.sliding,
         clamp_required: joint.assembly.clamp_load,
+        residual: supplied.residuals.as_deref().and_then(smallest),
     })
+}
+
+/// Index and value of the smallest entry; none for no entry.
+fn smallest(values: &[f64]) -> Option<(usize, f64)> {
+    let pairs = values.iter().copied().enumerate();
+    pairs.reduce(|found, next| if next.1 < found.1 { next } else { found })
 }

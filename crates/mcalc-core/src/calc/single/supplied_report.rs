@@ -48,7 +48,16 @@ pub(super) fn stainless_fatigue_row() -> Vec<Cell> {
 pub(super) fn clamp_rows(taken: &Taken, required: f64) -> Vec<Vec<Cell>> {
     let mut rows = Vec::new();
     if taken.clamp_required > 0.0 {
-        rows.push(remark("R2", "sym.clamp_required", "verdict.not_evaluated"));
+        rows.push(match taken.residual {
+            Some((_, residual)) => vec![
+                Cell::text("R2"),
+                Cell::Label("sym.clamp_residual_min"),
+                Cell::Number(residual),
+                Cell::text("N"),
+                report_checks::verdict(residual >= taken.clamp_required),
+            ],
+            None => remark("R2", "sym.clamp_required", "verdict.not_evaluated"),
+        });
     }
     rows.push(match taken.slip {
         Slip::NoLoad => remark("R12", "sym.slip_global", "verdict.no_load"),
@@ -128,6 +137,24 @@ fn taken_table(taken: &Taken, bolts: &[Bolt], preload: &super::Preload) -> Resul
             quantity("sym.torque", preload.torque / NMM_PER_NM, "Nm"),
         ],
     };
+    if let Some((bolt, residual)) = taken.residual {
+        table.rows.push(vec![
+            Cell::Label("sym.smallest_clamp_bolt"),
+            Cell::text(&bolts[bolt].name),
+            Cell::text(""),
+        ]);
+        table.rows.push(quantity(
+            "sym.clamp_residual_min",
+            residual / N_PER_KN,
+            "kN",
+        ));
+        if taken.clamp_required > 0.0 {
+            let required = taken.clamp_required / N_PER_KN;
+            table
+                .rows
+                .push(quantity("sym.clamp_required", required, "kN"));
+        }
+    }
     if let Some([force, stress]) = taken.lower {
         let rows = [
             quantity("sym.added_force_lower", force / N_PER_KN, "kN"),
