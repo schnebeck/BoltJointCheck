@@ -19,7 +19,8 @@ use crate::i18n::{fill, tr};
 use crate::texts::{plain_number, thread_name};
 
 const UNIT_LENGTH: &str = "mm";
-const LIST_HEIGHT: f32 = 170.0;
+/// Share of the window height the list fills before it scrolls.
+const LIST_SHARE: f32 = 0.75;
 
 /// Column heads, also for the report.
 pub fn head() -> Vec<String> {
@@ -54,9 +55,13 @@ pub fn show(ui: &mut Ui, bolts: &[Bolt], fasteners: &[Fastener]) {
         .default_open(true)
         .show(ui, |ui| {
             hint::text(ui, "input.bolt_places_hint");
+            // Below the first screen of the input the room left in the
+            // viewport is small; the least height keeps the list whole.
+            let height = ui.ctx().content_rect().height() * LIST_SHARE;
             egui::ScrollArea::vertical()
                 .id_salt("bolt_places_list")
-                .max_height(LIST_HEIGHT)
+                .max_height(height)
+                .min_scrolled_height(height)
                 .show(ui, |ui| {
                     egui::Grid::new("bolt_places").striped(true).show(ui, |ui| {
                         cells::head(ui, &head());
