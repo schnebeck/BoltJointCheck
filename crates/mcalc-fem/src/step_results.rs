@@ -18,7 +18,7 @@ use crate::fem_bolts::FemBolt;
 use crate::finding::Finding;
 use crate::load_step::Raised;
 use crate::outcome::{bolt_results, interface_state};
-use crate::result::{LowerLoads, RaisedSlip, TypeResult};
+use crate::result::{LowerLoads, RaisedSlip, TypeResult, Wedge};
 use crate::solid_section::solid_results;
 use crate::steps::Steps;
 
@@ -80,3 +80,38 @@ pub fn raised_slip(
     };
     Some(found)
 }
+
+/// Forces of every countersunk head on its cone from the pressure and the
+/// friction of its pairs. `owned` holds the bolt of every pair; `pairs` and
+/// `stresses` start at the first cone pair. The force on the plate is the
+/// pressure against the normal and the friction along the tangents.
+pub fn wedges(
+    pairs: &[Pair],
+    owned: &[(usize, Pair)],
+    stresses: &[[f64; 3]],
+    bolts: usize,
+) -> Vec<Option<Wedge>> {
+    let mut found: Vec<Option<Wedge>> = vec![None; bolts];
+    for ((pair, (bolt, _)), stress) in pairs.iter().zip(owned).zip(stresses) {
+        let [pressure, along, across] = *stress;
+        let [first, normal, second] = pair.frame;
+        let force: [f64; 3] = [0, 1, 2].map(|axis| {
+            let share =
+                -pressure * normal[axis] + SHEAR * (along * first[axis] + across * second[axis]);
+            share * pair.area
+        });
+        // The plan direction away from the axis is the normal turned outward.
+        let plan = normal[0].hypot(normal[2]).max(f64::MIN_POSITIVE);
+        let outward = [-normal[0] / plan, -normal[2] / plan];
+        let wedge = found[*bolt].get_or_insert(Wedge {
+            axial: 0.0,
+            radial: 0.0,
+        });
+        wedge.axial -= force[1];
+        wedge.radial += force[0] * outward[0] + force[2] * outward[1];
+    }
+    found
+}
+
+/// Sign of the shear stresses of a pair as a force on its lower side.
+const SHEAR: f64 = 1.0;

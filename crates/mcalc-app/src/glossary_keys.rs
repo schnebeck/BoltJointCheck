@@ -73,6 +73,7 @@ fn explained(key: &str) -> Option<&'static str> {
         "col.fem_added" | "sym.added_force" => "glossary.added_force",
         "col.compare_axial" => "glossary.compare_axial",
         "col.compare_shear" => "glossary.compare_shear",
+        "col.compare_torque" => "glossary.compare_torque",
         "col.fem_bending" => "glossary.bolt_bending",
         "col.fem_bending_mid" => "glossary.bolt_bending_mid",
         "col.fem_bending_preload" => "glossary.bolt_bending_preload",

@@ -40,6 +40,7 @@ pub fn quick(joint: &Joint, _: &Stop) -> Result<Analysis, Finding> {
         residual_clamp: 5000.0,
         plate_relief: 100.0,
         interface_shear: 50.0,
+        interface_torque: 0.0,
     };
     let face = InterfaceResult {
         bodies: [0, 1],
@@ -64,6 +65,7 @@ pub fn quick(joint: &Joint, _: &Stop) -> Result<Analysis, Finding> {
         span: None,
         lower: None,
         raised: None,
+        wedges: Vec::new(),
         seals: Vec::new(),
     })
 }

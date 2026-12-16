@@ -32,6 +32,7 @@ fn analysis(sliding: f64, state: Sliding) -> Analysis {
         residual_clamp: 5000.0,
         plate_relief: 100.0,
         interface_shear: 50.0,
+        interface_torque: 0.0,
     };
     let face = InterfaceResult {
         bodies: [0, 1],
@@ -65,6 +66,7 @@ fn analysis(sliding: f64, state: Sliding) -> Analysis {
         span: None,
         lower: None,
         raised: None,
+        wedges: Vec::new(),
         seals: Vec::new(),
     }
 }

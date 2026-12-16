@@ -33,6 +33,7 @@ pub mod check_measure;
 pub mod check_rings;
 pub mod check_topology;
 pub mod cone;
+pub mod cone_bearing;
 pub mod contact;
 pub mod extrude;
 pub mod extrude_adjoining;

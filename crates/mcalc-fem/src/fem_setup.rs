@@ -9,7 +9,9 @@
 
 //! Every bolt has two reference points: number 2 i at its foot and number
 //! 2 i + 1 under its head. They are distributing couplings of the bearing
-//! rings, or rigid ones where the settings of the joint ask for them. The
+//! rings, or rigid ones where the settings of the joint ask for them. A
+//! countersunk head of a beam bolt bears on its cone through contact
+//! pairs instead (see `cone_bearing`). The
 //! held face is held as the module `support` describes, wholly or along
 //! its surface only. The load face follows one more reference point like
 //! a rigid body; the loads of the joint act there. A node belongs to one
@@ -17,10 +19,11 @@
 //! then the load face. The held face and the load face lie on different
 //! bodies, so the loads pass through the joint.
 
-use fem_contact::{Dof, Model};
+use fem_contact::{Dof, Model, Pair};
 use mcalc_core::fem::{BodyFace, Face, HeadCoupling};
 use mcalc_core::model::Joint;
 
+use crate::cone_bearing::{bolt_cone, couple_cone};
 use crate::fem_bolts::FemBolt;
 use crate::finding::Finding;
 use crate::joint_model::joint_model;
@@ -30,6 +33,9 @@ pub struct Setup {
     pub model: Model,
     /// Reference point of the load face with its place.
     pub load: Option<(usize, [f64; 3])>,
+    /// Contact pairs between countersunk heads and their cones, each with
+    /// the index of its bolt.
+    pub cone_pairs: Vec<(usize, Pair)>,
     /// Sign of the loads at the load face. The loads of a joint pull at
     /// its upper part; a load face below the held body takes the opposite
     /// loads, which strain the joint in the same way.
@@ -65,6 +71,7 @@ pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], ends: bool) -> Resul
     // The rings of a solid bolt only measure the motion of the plates.
     let solid = bolts.iter().any(|bolt| bolt.solid.is_some());
     let spread = joint.fem.coupling == HeadCoupling::Distributing || solid;
+    let mut cone_pairs = Vec::new();
     for (bolt, beam) in bolts.iter().enumerate() {
         let sets = &mesh.bolts[bolt];
         let below = if sets.nut.is_empty() {
@@ -80,7 +87,18 @@ pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], ends: bool) -> Resul
             // The held foot of the first bolt stays rigid: a distributing
             // coupling has no motions of its own to hold.
             let held = ends && bolt == 0 && point == beam.foot;
-            if spread && !held {
+            let on_cone = point == beam.head && beam.solid.is_none();
+            let cone = bolt_cone(mesh, joint, bolt).filter(|_| on_cone);
+            let friction = joint.fasteners[beam.fastener].friction_head;
+            let group = mesh.interfaces.len();
+            let coupled = cone.and_then(|(cone, top)| {
+                couple_cone(&mut model, mesh, (&cone, top), &free, point, friction, group)
+            });
+            if let Some(pairs) = coupled {
+                let count = pairs.len();
+                crate::trace::line(|| format!("bolt {bolt}: {count} pairs on the cone"));
+                cone_pairs.extend(pairs.into_iter().map(|pair| (bolt, pair)));
+            } else if spread && !held {
                 model.couple_spread(point, &free);
             } else {
                 model.couple(point, &free);
@@ -99,6 +117,7 @@ pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], ends: bool) -> Resul
         return Ok(Setup {
             model,
             load: None,
+            cone_pairs,
             sense: 1.0,
         });
     }
@@ -118,6 +137,7 @@ pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], ends: bool) -> Resul
     Ok(Setup {
         model,
         load: Some((reference, point)),
+        cone_pairs,
         sense: if load.body < support.body { -1.0 } else { 1.0 },
     })
 }

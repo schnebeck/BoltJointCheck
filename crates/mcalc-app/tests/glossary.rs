@@ -37,6 +37,7 @@ fn analysis(joint: &Joint) -> Analysis {
             residual_clamp: 5000.0,
             plate_relief: 100.0,
             interface_shear: 50.0,
+            interface_torque: 0.0,
         }
     };
     let face = InterfaceResult {
@@ -71,6 +72,7 @@ fn analysis(joint: &Joint) -> Analysis {
         span: None,
         lower: None,
         raised: None,
+        wedges: Vec::new(),
         seals: vec![SealResult {
             body: 0,
             force: [1500.0, 1400.0],

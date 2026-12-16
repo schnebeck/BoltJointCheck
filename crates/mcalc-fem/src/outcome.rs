@@ -78,6 +78,7 @@ pub fn bolt_results(
             residual_clamp: clamp.map_or(f64::NAN, |clamp| clamp.residual),
             plate_relief: clamp.map_or(f64::NAN, |clamp| clamp.relief),
             interface_shear: clamp.map_or(f64::NAN, |clamp| clamp.shear),
+            interface_torque: clamp.map_or(f64::NAN, |clamp| clamp.torque),
         }
     };
     bolts.iter().enumerate().map(result).collect()

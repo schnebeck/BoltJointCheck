@@ -45,6 +45,9 @@ pub struct BoltResult {
     /// Transverse force the interface carries at the bolt in N; see
     /// `bolt_clamp`.
     pub interface_shear: f64,
+    /// Size of the torque about the bolt axis that the interface carries
+    /// at the bolt in N mm; see `bolt_clamp`.
+    pub interface_torque: f64,
 }
 
 /// One interface under the working loads.
@@ -165,6 +168,16 @@ pub struct RaisedSlip {
     pub sliding_share: Option<f64>,
 }
 
+/// Forces of a countersunk head on the cone of its countersink in N.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Wedge {
+    /// Force along the bolt axis, into the plate.
+    pub axial: f64,
+    /// Sum of the radial forces outward over the cone: the wedge force
+    /// that spreads the countersink.
+    pub radial: f64,
+}
+
 /// The whole result.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Analysis {
@@ -187,6 +200,9 @@ pub struct Analysis {
     /// Sliding of the interfaces under the loads times S_G,erf; none where
     /// that step does not run.
     pub raised: Option<RaisedSlip>,
+    /// Forces of every countersunk head on its cone under the preload, in
+    /// the order of the bolts; none for other heads.
+    pub wedges: Vec<Option<Wedge>>,
     /// The O-ring of every groove with a ring force.
     pub seals: Vec<SealResult>,
 }

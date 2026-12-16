@@ -29,7 +29,7 @@ use crate::outcome::{bolt_results, interface_results, type_results};
 use crate::result::{Analysis, Sizes, Sliding};
 use crate::settings::MeshSettings;
 use crate::solid_section::solid_results;
-use crate::step_results::{lower_loads, raised_slip};
+use crate::step_results::{lower_loads, raised_slip, wedges};
 use crate::steps::{two_steps, Stage, Steps};
 use crate::thread_span::{thread_span, Span};
 use crate::watch::{Step, Stop, Watch};
@@ -151,6 +151,8 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     };
     let mut pairs = pairs(&mesh, friction.unwrap_or(given));
     pairs.extend(bearings);
+    let cone_start = pairs.len();
+    pairs.extend(setup.cone_pairs.iter().map(|(_, pair)| *pair));
     let mut spots = places(&base, &pairs)?;
     spots.extend(beam_entries(&base, &bolts)?);
     base.prepare(&spots)?;
@@ -199,6 +201,12 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     let mut bolt_values = bolt_results(&bolts, &first.run, &second.run, &clamps);
     let mut types = type_results(joint, &points, &bolts, &first.run);
     let lower = lower_loads(&setup.model, &bolts, &steps, &types)?;
+    let wedges = wedges(
+        &pairs[cone_start..],
+        &setup.cone_pairs,
+        &first.stresses[cone_start..],
+        bolts.len(),
+    );
     let raised = raised_slip(&pairs, &steps, friction.unwrap_or(given), bodies.len());
     let (before, after) = (&first.run, &second.run);
     solid_results(
@@ -239,6 +247,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         span,
         lower,
         raised,
+        wedges,
         seals: crate::seal_result::seal_results(joint, &seal, &steps),
     })
 }

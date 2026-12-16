@@ -16,7 +16,9 @@
 //! several interfaces in a stack; the interface with the smallest clamp
 //! force under load counts. The shear the same pairs carry under load,
 //! less the shear under preload, is the transverse force the interface
-//! takes at the bolt: the counterpart of F_Q of rigid body mechanics. The
+//! takes at the bolt: the counterpart of F_Q of rigid body mechanics. Its
+//! moment about the bolt axis, less that under preload, is the torque the
+//! interface passes on at the bolt, the counterpart of M_Y. The
 //! interfaces are planes, so the tangents of all their pairs agree.
 
 use fem_contact::Pair;
@@ -35,11 +37,14 @@ pub struct BoltClamp {
     /// Transverse force the interface carries at the bolt under the
     /// working loads.
     pub shear: f64,
+    /// Size of the torque about the bolt axis that the interface carries
+    /// at the bolt under the working loads, in N mm.
+    pub torque: f64,
 }
 
-/// Clamp force and the shear along the two tangents of one bolt at one
-/// interface.
-type Share = [f64; 3];
+/// Clamp force, the shear along the two tangents and its moment about the
+/// bolt axis of one bolt at one interface.
+type Share = [f64; 4];
 
 /// Index of the bolt nearest to the place in plan.
 fn nearest(bolts: &[FemBolt], place: [f64; 3]) -> usize {
@@ -55,22 +60,30 @@ fn nearest(bolts: &[FemBolt], place: [f64; 3]) -> usize {
 
 /// Clamp force and shear of every bolt and interface in one step.
 fn sums(
+    places: (&[[f64; 3]], &[FemBolt]),
     owners: &[usize],
     pairs: &[Pair],
     closed: &[bool],
     stresses: &[[f64; 3]],
     shape: (usize, usize),
 ) -> Vec<Vec<Share>> {
-    let mut found = vec![vec![[0.0; 3]; shape.1]; shape.0];
+    let (nodes, bolts) = places;
+    let mut found = vec![vec![[0.0; 4]; shape.1]; shape.0];
     for (index, pair) in pairs.iter().enumerate() {
         // Pairs under heads and nuts lie beyond the interfaces.
         if !closed[index] || pair.group >= shape.1 {
             continue;
         }
-        let share = &mut found[owners[index]][pair.group];
+        let owner = owners[index];
+        let share = &mut found[owner][pair.group];
         for (sum, stress) in share.iter_mut().zip(stresses[index]) {
             *sum += stress * pair.area;
         }
+        // Moment about the axis of the shear along x and z.
+        let place = nodes[pair.lower];
+        let arm = [place[0] - bolts[owner].foot[0], place[2] - bolts[owner].foot[2]];
+        let [_, along, across] = stresses[index];
+        share[3] += (arm[1] * along - arm[0] * across) * pair.area;
     }
     found
 }
@@ -92,8 +105,9 @@ pub fn bolt_clamps(
         .collect();
     let shape = (bolts.len(), interfaces);
     let [first, second] = &steps.settled;
-    let before = sums(&owners, pairs, &steps.closed[0], &first.stresses, shape);
-    let after = sums(&owners, pairs, &steps.closed[1], &second.stresses, shape);
+    let places = (nodes, bolts);
+    let before = sums(places, &owners, pairs, &steps.closed[0], &first.stresses, shape);
+    let after = sums(places, &owners, pairs, &steps.closed[1], &second.stresses, shape);
     let clamp = |bolt: usize| {
         let mut face = 0;
         for index in 1..interfaces {
@@ -101,12 +115,13 @@ pub fn bolt_clamps(
                 face = index;
             }
         }
-        let [clamp, along, across] = after[bolt][face];
-        let [preload, along_before, across_before] = before[bolt][face];
+        let [clamp, along, across, turn] = after[bolt][face];
+        let [preload, along_before, across_before, turn_before] = before[bolt][face];
         BoltClamp {
             residual: clamp,
             relief: preload - clamp,
             shear: (along - along_before).hypot(across - across_before),
+            torque: (turn - turn_before).abs(),
         }
     };
     (0..bolts.len()).map(clamp).collect()

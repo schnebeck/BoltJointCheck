@@ -33,6 +33,7 @@ use mcalc_core::table::{Cell, Column, ResultTable};
 use mcalc_fem::result::{Analysis, BoltResult};
 
 const PERCENT: f64 = 100.0;
+const NMM_PER_NM: f64 = 1000.0;
 
 /// Rigid body mechanics at one bolt: its loads and Phi_n.
 struct Rigid {
@@ -78,16 +79,16 @@ fn columns() -> Vec<Column> {
     vec![
         Column::text("col.bolt"),
         Column::text("col.compare_source"),
-        Column::number("col.compare_axial", "", 1),
-        Column::number("col.compare_shear", "", 1),
-        Column::number("col.fem_added", "", 1),
-        Column::text("col.unit"),
+        Column::number("col.compare_axial", "N", 1),
+        Column::number("col.compare_shear", "N", 1),
+        Column::number("col.fem_added", "N", 1),
+        Column::number("col.compare_torque", "N m", 2),
     ]
 }
 
 /// The three rows of one bolt: FE, rigid body mechanics and deviation, so
 /// that the values of one quantity stand below each other.
-fn rows(name: &str, quantities: [Pair; 3]) -> Vec<Vec<Cell>> {
+fn rows(name: &str, quantities: [Pair; 4]) -> Vec<Vec<Cell>> {
     let mut fem = vec![Cell::text(name), Cell::Label("compare.fem")];
     let mut rigid = vec![Cell::text(""), Cell::Label("compare.rigid")];
     let mut delta = vec![Cell::text(""), Cell::Label("compare.delta")];
@@ -96,9 +97,6 @@ fn rows(name: &str, quantities: [Pair; 3]) -> Vec<Vec<Cell>> {
         rigid.push(Cell::Number(pair.1));
         delta.push(deviation(pair));
     }
-    fem.push(Cell::text("N"));
-    rigid.push(Cell::text("N"));
-    delta.push(Cell::text("%"));
     vec![fem, rigid, delta]
 }
 
@@ -108,15 +106,19 @@ pub fn table(joint: &Joint, analysis: &Analysis) -> Option<ResultTable> {
     if rigid.len() != analysis.bolts.len() {
         return None;
     }
-    let quantities = |(bolt, rigid): (&BoltResult, &Rigid)| -> [Pair; 3] {
+    let quantities = |(bolt, rigid): (&BoltResult, &Rigid)| -> [Pair; 4] {
         let axial = rigid.load.axial;
         [
             (bolt.added + bolt.plate_relief, axial),
             (bolt.interface_shear, rigid.load.shear_magnitude()),
             (bolt.added, rigid.factor * axial),
+            (
+                bolt.interface_torque / NMM_PER_NM,
+                rigid.load.torque.abs() / NMM_PER_NM,
+            ),
         ]
     };
-    let found: Vec<[Pair; 3]> = analysis.bolts.iter().zip(&rigid).map(quantities).collect();
+    let found: Vec<[Pair; 4]> = analysis.bolts.iter().zip(&rigid).map(quantities).collect();
     let names = analysis.bolts.iter().map(|bolt| bolt.name.as_str());
     let rows = names
         .zip(&found)

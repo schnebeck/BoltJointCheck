@@ -88,3 +88,25 @@ fn a_joint_outside_rigid_body_mechanics_has_no_comparison() {
     let joint = sample_joint(&samples::PATTERN);
     assert!(fem_compare::table(&joint, &made_up(&joint)).is_some());
 }
+
+/// Column of the torque about the bolt axis in N m.
+const TORQUE: usize = 5;
+
+/// The flywheel of example B3 turns its single bolt about the bolt axis:
+/// rigid body mechanics gives the bolt no axial or transverse force but
+/// the whole torque, which the interface passes on by friction in the
+/// model as well. The shank takes a small part in torsion.
+#[test]
+fn the_torque_about_the_bolt_axis_is_compared() {
+    let joint = sample_joint(&samples::FLYWHEEL);
+    let analysis = analyse(&joint, &Options::default()).expect("an analysis");
+    let table = fem_compare::table(&joint, &analysis).expect("a comparison");
+    let [fem, rigid, delta] = &table.rows[..] else {
+        panic!("one bolt: {:?}", table.rows);
+    };
+    println!("FE {fem:?}\nrigid {rigid:?}\ndelta {delta:?}");
+    assert_eq!(number(&rigid[AXIAL]), 0.0);
+    let torque = number(&rigid[TORQUE]);
+    assert!(torque > 0.0, "{torque}");
+    assert!(number(&delta[TORQUE]).abs() < SHEAR_LIMIT, "{delta:?}");
+}
