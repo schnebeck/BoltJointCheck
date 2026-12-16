@@ -50,7 +50,8 @@ impl IssueKind {
             | IssueKind::ExpansionMissing
             | IssueKind::BoltTemperature
             | IssueKind::PlateCircle
-            | IssueKind::PlateEccentric => Severity::Warning,
+            | IssueKind::PlateEccentric
+            | IssueKind::RowShearLine => Severity::Warning,
             _ => Severity::Error,
         }
     }
@@ -88,9 +89,10 @@ impl IssueKind {
             | IssueKind::HeadOverEdge
             | IssueKind::NutOverEdge
             | IssueKind::MixedDiameters => Section::Bolts,
-            IssueKind::NoLoads | IssueKind::PlateCircle | IssueKind::PlateEccentric => {
-                Section::Loads
-            }
+            IssueKind::NoLoads
+            | IssueKind::PlateCircle
+            | IssueKind::PlateEccentric
+            | IssueKind::RowShearLine => Section::Loads,
             IssueKind::FemBody
             | IssueKind::FemSameBody
             | IssueKind::FemPreload

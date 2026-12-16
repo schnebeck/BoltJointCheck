@@ -42,6 +42,7 @@
 //!   other. A single bolt or a bolt row then carries a moment about its
 //!   own line as well.
 
+use super::row_shear::row_shear;
 use super::CalcError;
 use crate::geometry::lowest_along;
 use crate::model::Joint;
@@ -138,21 +139,45 @@ pub fn distribute(joint: &Joint) -> Result<(Resultant, Vec<BoltLoad>), CalcError
         false => (axial_slope(&offsets, &total)?, 0.0),
     };
     let (twist, torque) = twist_rate(&offsets, &total);
+    let uneven = uneven_shear(joint, &total);
     let loads = offsets
         .iter()
-        .map(|offset| BoltLoad {
+        .zip(uneven)
+        .map(|(offset, extra)| BoltLoad {
             axial: (total.force[1] + PLATE_SHARE * total.plate_force) / count
                 + shift
                 + slope[0] * offset[0]
                 + slope[1] * offset[1],
             shear: [
-                total.force[0] / count + twist * offset[1],
-                total.force[2] / count - twist * offset[0],
+                total.force[0] / count + twist * offset[1] + extra[0],
+                total.force[2] / count - twist * offset[0] + extra[1],
             ],
             torque: torque / count,
         })
         .collect();
     Ok((total, loads))
+}
+
+/// Deviation of every bolt from its even share of the transverse force
+/// along a bolt row, VDI 2230 Blatt 2, 6.6.3.2; zero where the joint has
+/// no such row or does not ask for it.
+fn uneven_shear(joint: &Joint, total: &Resultant) -> Vec<[f64; 2]> {
+    let count = joint.bolts().len();
+    let row = joint
+        .assembly
+        .row_shear
+        .then(|| row_shear(joint, total.centroid))
+        .flatten();
+    let Some(row) = row else {
+        return vec![[0.0; 2]; count];
+    };
+    let [ex, ez] = row.direction;
+    let along = total.force[0] * ex + total.force[2] * ez;
+    let even = 1.0 / count as f64;
+    row.shares
+        .iter()
+        .map(|share| [(share - even) * along * ex, (share - even) * along * ez])
+        .collect()
 }
 
 /// Transverse force per unit of distance from S caused by the moment about

@@ -173,6 +173,9 @@ fn assembly(joint: &Joint) -> TextTable {
     if assembly.tilt_edge {
         rows.push(text("assembly.tilt_edge", tr("assembly.tilt_edge_on")));
     }
+    if assembly.row_shear {
+        rows.push(text("assembly.row_shear", tr("assembly.row_shear_on")));
+    }
     rows.extend(loading::rows(assembly));
     let head = ["col.quantity", "col.value", "col.unit"].map(|key| tr(key).to_string());
     TextTable {

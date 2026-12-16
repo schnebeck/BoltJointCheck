@@ -191,6 +191,8 @@ fn explained(key: &str) -> Option<&'static str> {
         "sym.shear_safety" => "glossary.shear_safety",
         "sym.shear_planes" => "glossary.shear_planes",
         "sym.shear_reduction" => "glossary.shear_reduction",
+        "sym.row_ratio" => "glossary.row_ratio",
+        "sym.row_largest" => "glossary.row_largest",
         "sym.shear_interaction" => "glossary.shear_interaction",
         "sym.hole_factor" => "glossary.hole_factor",
         "sym.hole_length" => "glossary.hole_length",

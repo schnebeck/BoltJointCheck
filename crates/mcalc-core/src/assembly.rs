@@ -149,6 +149,11 @@ pub struct Assembly {
     /// 6.3.1.4); otherwise about the centroid of the bolt array.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tilt_edge: bool,
+    /// The bolts form a row in the direction of the transverse load, and
+    /// the elastic plate shares the force along the row unevenly (VDI 2230
+    /// Blatt 2, 6.6.3.2); otherwise every bolt carries an even share.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub row_shear: bool,
 }
 
 impl Assembly {
@@ -163,6 +168,7 @@ impl Assembly {
             clamp_load: 0.0,
             introduction: Introduction::RigidModel,
             tilt_edge: false,
+            row_shear: false,
         }
     }
 

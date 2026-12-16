@@ -8,6 +8,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::rigid::{distribute, BoltLoad, Resultant};
+use super::row_shear::row_shear;
 use super::CalcError;
 use crate::model::{Bolt, Joint};
 use crate::table::{Cell, Column, ResultTable};
@@ -17,11 +18,41 @@ const NMM_PER_NM: f64 = 1000.0;
 
 pub fn tables(joint: &Joint) -> Result<Vec<ResultTable>, CalcError> {
     let (total, loads) = distribute(joint)?;
-    Ok(vec![
+    let mut tables = vec![
         bolt_table(&joint.bolts(), &loads),
         extremes_table(&joint.bolts(), &loads),
         resultant_table(&total),
-    ])
+    ];
+    tables.extend(row_table(joint, &total));
+    Ok(tables)
+}
+
+/// Pitch and transverse stiffness ratio of a bolt row that shares the
+/// transverse force unevenly, VDI 2230 Blatt 2, Eq. (67).
+fn row_table(joint: &Joint, total: &Resultant) -> Option<ResultTable> {
+    if !joint.assembly.row_shear {
+        return None;
+    }
+    let row = row_shear(joint, total.centroid)?;
+    let largest = row.shares.iter().copied().fold(0.0, f64::max);
+    Some(ResultTable {
+        title: "table.row_shear",
+        subject: String::new(),
+        columns: vec![
+            Column::text("col.quantity"),
+            Column::number("col.value", "", 3),
+            Column::text("col.unit"),
+        ],
+        rows: vec![
+            label_row("sym.row_pitch", row.pitch, "mm"),
+            label_row("sym.row_ratio", row.ratio, ""),
+            label_row("sym.row_largest", largest, ""),
+        ],
+    })
+}
+
+fn label_row(key: &'static str, value: f64, unit: &str) -> Vec<Cell> {
+    vec![Cell::Label(key), Cell::Number(value), Cell::text(unit)]
 }
 
 fn quantity_row(symbol: &str, value: f64, unit: &str) -> Vec<Cell> {

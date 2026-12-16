@@ -94,6 +94,9 @@ pub enum IssueKind {
     /// Subject: the load. Internal pressure on a circular plate together
     /// with an eccentric fastener type.
     PlateEccentric,
+    /// Uneven transverse forces along a bolt row are asked for, but the
+    /// bolts do not lie on one line.
+    RowShearLine,
     /// Values: chamfer d_ha at the hole, bearing diameter d_W of the head.
     ChamferSize,
     /// Values: own friction radius r_a, zero.
