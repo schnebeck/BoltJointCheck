@@ -70,7 +70,7 @@ fn triangle_area([a, b, c]: [[f64; 3]; 3]) -> f64 {
 
 /// Frame of a pair at the node: first tangent around the axis, normal of
 /// the cone out of the plate, second tangent down the cone.
-fn frame(cone: &Fitted, node: [f64; 3]) -> [[f64; 3]; 3] {
+pub(crate) fn frame(cone: &Fitted, node: [f64; 3]) -> [[f64; 3]; 3] {
     let along = [node[0] - cone.center[0], node[2] - cone.center[1]];
     let length = along[0].hypot(along[1]).max(f64::MIN_POSITIVE);
     let radial = [along[0] / length, along[1] / length];

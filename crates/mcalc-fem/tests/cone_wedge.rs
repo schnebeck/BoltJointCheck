@@ -49,3 +49,48 @@ fn the_cone_takes_the_preload_and_a_wedge_force() {
         assert!(share > 0.9 * sliding && share < 1.0 / half.tan(), "{share}");
     }
 }
+
+/// The solid bolt takes the countersunk head as the cone of the
+/// countersink and comes close to the beam in its additional force.
+#[test]
+fn a_solid_bolt_seats_its_countersunk_head_in_the_cone() {
+    let joint = sample();
+    let beam = analyse(&joint, &Options::default()).unwrap_or_else(|f| panic!("beam {f:?}"));
+    let options = Options {
+        mode: mcalc_fem::BoltMode::Solid,
+        ..Options::default()
+    };
+    let solid = analyse(&joint, &options).unwrap_or_else(|f| panic!("solid {f:?}"));
+    for (beam, solid) in beam.bolts.iter().zip(&solid.bolts) {
+        println!(
+            "{}: F_SA beam {:.1} N, solid {:.1} N; M_SA beam {:.0}, solid {:.0} N mm",
+            beam.name, beam.added, solid.added, beam.bending, solid.bending
+        );
+        assert!(solid.added.is_finite() && solid.bending.is_finite());
+    }
+    let largest = |analysis: &mcalc_fem::Analysis| {
+        analysis.bolts.iter().map(|bolt| bolt.added.abs()).fold(0.0, f64::max)
+    };
+    let ratio = largest(&solid) / largest(&beam);
+    assert!((0.5..2.0).contains(&ratio), "solid over beam {ratio}");
+}
+
+/// With contact in the bearings the head of the solid bolt bears on the
+/// cone through pairs along the normal of the cone and carries the preload.
+#[test]
+fn a_solid_countersunk_head_bears_on_the_cone_by_contact() {
+    let mut joint = sample();
+    joint.fem.solid.bearing = mcalc_core::fem_solid::Bearing::Contact;
+    let options = Options {
+        mode: mcalc_fem::BoltMode::Solid,
+        ..Options::default()
+    };
+    let solid = analyse(&joint, &options).unwrap_or_else(|f| panic!("solid {f:?}"));
+    for bolt in &solid.bolts {
+        println!(
+            "{}: preload {:.0} N, F_SA {:.1} N, M_SA {:.0} N mm",
+            bolt.name, bolt.preload, bolt.added, bolt.bending
+        );
+        assert!(bolt.added.is_finite() && bolt.added.abs() < 0.01 * bolt.preload);
+    }
+}

@@ -16,6 +16,10 @@
 //! which the thread is merged. The bearing planes and the engaged length
 //! come from the node sets of the mesh, so the bolt fits the plates.
 //!
+//! A countersunk head is the cone of its countersink instead (see
+//! `solid_cone`); the section near the head then lies half a diameter
+//! under the bottom of the head.
+//!
 //! Node levels lie at every change of section, at the cut of the preload
 //! and at the three sections of the reference calculation: half a diameter
 //! above the start of the clamp length, its middle and half a diameter
@@ -29,6 +33,7 @@ use mcalc_core::fem::MeshLevel;
 use mcalc_core::fem_solid::{SolidSettings, ThreadDiameter};
 
 use crate::finding::Finding;
+use crate::solid_cone::HeadCone;
 
 /// Height of a nut over d where the table has no row.
 const NUT_HEIGHT: f64 = 0.9;
@@ -55,7 +60,8 @@ pub struct Shape {
     /// Levels of the section near the thread and under the head.
     pub low: usize,
     pub high: usize,
-    /// Level where the clamp length starts and level of the head bearing.
+    /// Level where the clamp length starts and level of the bottom of the
+    /// head: the head bearing, or the inner edge of a countersunk cone.
     pub base: usize,
     pub head: usize,
     /// Radius of the clearance hole; bearing faces lie outside it.
@@ -66,6 +72,8 @@ pub struct Shape {
     pub engaged: Option<[f64; 2]>,
     /// Height of the nut bearing plane of a through-bolt joint.
     pub nut: Option<f64>,
+    /// The cone of a countersunk head.
+    pub cone: Option<HeadCone>,
 }
 
 /// Where the bolt meets the plates: heights from the mesh sets.
@@ -78,6 +86,8 @@ pub struct Seat {
     /// Bearing plane of the nut, or the range of the engaged thread.
     pub nut: Option<f64>,
     pub engaged: Option<[f64; 2]>,
+    /// The cone of a countersunk head; `head` is then its seat.
+    pub cone: Option<HeadCone>,
 }
 
 /// Diameter of the free loaded thread for the setting.
@@ -154,13 +164,18 @@ pub fn shape(
     seat: Seat,
 ) -> Result<Shape, Finding> {
     let d = thread.d;
-    let k = settings
-        .head_height
-        .or_else(|| head_height(fastener.head_kind, d))
-        .ok_or(Finding::Settings)?;
+    let k = match seat.cone {
+        Some(cone) => cone.crown() - seat.head,
+        None => settings
+            .head_height
+            .or_else(|| head_height(fastener.head_kind, d))
+            .ok_or(Finding::Settings)?,
+    };
     let thread_radius = thread_diameter(thread, settings.thread) / 2.0;
     let shank_radius = d / 2.0;
-    let head_radius = fastener.head_diameter / 2.0;
+    let head_radius = seat.cone.map_or(fastener.head_diameter / 2.0, |cone| cone.outer());
+    // The bottom of the head: the bearing plane, or the inner edge of the cone.
+    let under = seat.cone.map_or(seat.head, |cone| cone.under());
     let (bottom, base, outer) = match (seat.nut, seat.engaged) {
         (Some(plane), _) => {
             let height = parts::nut(d).map_or(NUT_HEIGHT * d, |[_, m]| m);
@@ -195,10 +210,12 @@ pub fn shape(
         base,
         base + gap,
         middle,
-        seat.head - gap,
+        under - gap,
+        under,
         seat.head,
         seat.head + k,
     ];
+    keys.extend(seat.cone.map(|cone| cone.rim()));
     let ends = section_ends(fastener, seat.head, shank_radius, d, base, &mut keys);
     keys.sort_by(f64::total_cmp);
     let mut levels = vec![bottom];
@@ -215,7 +232,7 @@ pub fn shape(
         .map(|pair| {
             let mid = (pair[0] + pair[1]) / 2.0;
             let section = ends.iter().find(|(end, _)| mid > *end);
-            let radius = if mid > seat.head {
+            let radius = if mid > under {
                 head_radius
             } else if let Some((_, radius)) = section {
                 *radius
@@ -232,13 +249,14 @@ pub fn shape(
         turn: seat.turn,
         cut: find(middle)?,
         low: find(base + gap)?,
-        high: find(seat.head - gap)?,
+        high: find(under - gap)?,
         base: find(base)?,
-        head: find(seat.head)?,
+        head: find(under)?,
         hole: fastener.hole_diameter / 2.0,
         thread: thread_radius,
         engaged: seat.engaged,
         nut: seat.nut,
+        cone: seat.cone,
         divisions: divisions(settings, level),
         radii,
         levels,

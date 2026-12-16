@@ -24,11 +24,13 @@
 use std::ops::Range;
 
 use mcalc_core::data::thread::lookup;
+use mcalc_core::geometry::stack_layers;
 use mcalc_core::model::Joint;
 
 use crate::finding::Finding;
 use crate::mesh::Mesh;
 use crate::solid_mesh::solid_mesh;
+use crate::solid_cone::HeadCone;
 use crate::solid_shape::{shape, Seat};
 
 /// Stiffness of a locking spring of the cut over modulus times diameter.
@@ -98,7 +100,19 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<SolidPart>, Finding>
         })?;
         let sets = mesh.bolts.get(bolt).ok_or(missing.clone())?;
         let [low, high] = heights(mesh, &sets.head).ok_or(missing.clone())?;
-        if fastener.countersunk.is_some() || high - low > 1e-6 * thread.d {
+        let cone = match fastener.cone() {
+            Some(cone) => {
+                let top = stack_layers(joint).last().map(|span| span[1]);
+                let top = top.ok_or(missing.clone())?;
+                Some(HeadCone {
+                    cone,
+                    top,
+                    shank: thread.d / 2.0,
+                })
+            }
+            None => None,
+        };
+        if cone.is_none() && high - low > 1e-6 * thread.d {
             return Err(Finding::SolidHead { bolt });
         }
         let nut = heights(mesh, &sets.nut).map(|[low, _]| low);
@@ -111,9 +125,10 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<SolidPart>, Finding>
         let seat = Seat {
             axis,
             turn: turn(middle, axis, 1e-6 * thread.d),
-            head: (low + high) / 2.0,
+            head: cone.map_or((low + high) / 2.0, |cone| cone.seat()),
             nut,
             engaged,
+            cone,
         };
         let outline = shape(fastener, &thread, &joint.fem.solid, joint.fem.mesh, seat)?;
         let local = solid_mesh(&outline);
@@ -136,7 +151,10 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<SolidPart>, Finding>
         };
         let outside = |node: &[f64; 3]| radius(node) >= outline.hole - tolerance;
         let at = |height: f64, node: &[f64; 3]| (node[1] - height).abs() <= tolerance;
-        let head = select(&|node| at(seat.head, node) && outside(node));
+        let head = match cone {
+            Some(cone) => select(&|node| cone.bears(radius(node), node[1])),
+            None => select(&|node| at(seat.head, node) && outside(node)),
+        };
         let nut_nodes = nut.map_or(Vec::new(), |plane| {
             select(&|node| at(plane, node) && outside(node))
         });

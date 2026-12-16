@@ -12,7 +12,8 @@
 //! bearing face, the bearing face of the nut and the surface of the
 //! engaged thread are tied to the plate faces next to them (see
 //! `solid_tie`); with contact in the bearings, head and nut nodes become
-//! contact pairs against those faces instead.
+//! contact pairs against those faces instead. On the cone of a countersunk
+//! head the pairs take the normal of the cone.
 
 use fem_contact::kernel::{Base, Entry};
 use fem_contact::Elastic;
@@ -21,6 +22,7 @@ use fem_contact::{Blend, Pair};
 use mcalc_core::fem_solid::Bearing;
 use mcalc_core::model::Joint;
 
+use crate::cone_bearing::{bolt_cone, frame};
 use crate::contact::{joint_pair, STIFFNESS};
 use crate::fem_bolts::FemBolt;
 use crate::finding::Finding;
@@ -122,7 +124,14 @@ pub fn tie(
             match bearing.filter(|_| contact) {
                 Some(head) => {
                     let interface = mesh.interfaces.len();
-                    bearings.extend(bearing_pairs(&found, head, interface, friction));
+                    let mut pairs = bearing_pairs(&found, head, interface, friction);
+                    let cone = bolt_cone(mesh, joint, bolt).filter(|_| head);
+                    if let Some((cone, _)) = cone {
+                        for (pair, tie) in pairs.iter_mut().zip(&found) {
+                            pair.frame = frame(&cone, mesh.nodes[tie.node]);
+                        }
+                    }
+                    bearings.extend(pairs);
                 }
                 None => added.extend(tie_entries(base, &found, scale)?),
             }

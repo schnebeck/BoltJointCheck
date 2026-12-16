@@ -65,6 +65,7 @@ pub mod sets_adjoining;
 pub mod settings;
 pub mod settle_gauge;
 pub mod solid_bolts;
+pub mod solid_cone;
 pub mod solid_couple;
 pub mod solid_cut;
 pub mod solid_mesh;

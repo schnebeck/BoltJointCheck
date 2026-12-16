@@ -45,6 +45,7 @@ fn outline(joint: &Joint, settings: &SolidSettings) -> Shape {
         head: CLAMP,
         nut: Some(0.0),
         engaged: None,
+        cone: None,
     };
     shape(fastener, &thread, settings, MeshLevel::Coarse, seat).expect("outline")
 }
