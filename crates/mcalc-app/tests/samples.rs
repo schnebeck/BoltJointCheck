@@ -24,6 +24,15 @@ fn shown(sample: &Sample) -> Session {
     session
 }
 
+/// The samples show the program at its best: not even a hint.
+#[test]
+fn no_sample_has_a_finding() {
+    for sample in samples::ALL {
+        let issues = validate(&shown(sample).joint);
+        assert!(issues.is_empty(), "{}: {issues:?}", sample.key);
+    }
+}
+
 #[test]
 fn every_sample_is_confirmed_and_runs_its_calculations() {
     for sample in samples::ALL {

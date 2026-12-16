@@ -16,6 +16,11 @@
 # yield point; the bolt here is a plain shank bolt M8 of class 12.9, so
 # the clamped parts, the opening limit and F_Kerf follow the example and
 # the values that depend on the bolt do not.
+#
+# The two bodies are 13 mm wide in the plane of the load, so that head and
+# nut lie on them whole; in the example the parts are wider at head and nut
+# than at the interface. The eccentric values of the fastener type give the
+# interface of the example.
 
 format = 1
 calculations = ["rigid_body", "single_bolt"]
@@ -23,9 +28,9 @@ calculations = ["rigid_body", "single_bolt"]
 [[joint.bodies]]
 name = "Pleuel"
 shape = "rectangle"
-size_a = 12.0
+size_a = 13.0
 size_b = 25.0
-x = -0.5
+x = 0.0
 z = 0.0
 thickness = 25.0
 
@@ -41,9 +46,9 @@ expansion = 11.1
 [[joint.bodies]]
 name = "Deckel"
 shape = "rectangle"
-size_a = 12.0
+size_a = 13.0
 size_b = 25.0
-x = -0.5
+x = 0.0
 z = 0.0
 thickness = 20.0
 
