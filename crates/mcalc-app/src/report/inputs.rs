@@ -7,6 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use mcalc_core::assembly::JointKind;
 use mcalc_core::model::{Body, Joint, Load, ROOM_TEMPERATURE};
 
 use super::content::TextTable;
@@ -172,6 +173,10 @@ fn assembly(joint: &Joint) -> TextTable {
     ]);
     if assembly.tilt_edge {
         rows.push(text("assembly.tilt_edge", tr("assembly.tilt_edge_on")));
+    }
+    if assembly.point_symmetric && assembly.joint_kind == JointKind::Through {
+        let on = tr("assembly.point_symmetric_on");
+        rows.push(text("assembly.point_symmetric", on));
     }
     if assembly.row_shear {
         rows.push(text("assembly.row_shear", tr("assembly.row_shear_on")));

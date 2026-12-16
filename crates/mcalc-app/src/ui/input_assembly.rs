@@ -100,7 +100,13 @@ pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
             "mm",
             &mut assembly.bedding_height,
         );
-
+        if assembly.joint_kind == JointKind::Through {
+            let keys = ["assembly.point_symmetric", "assembly.point_symmetric_hint"];
+            hinted_row(ui, keys[0], keys[1], "", |ui| {
+                let text = tr("assembly.point_symmetric_on");
+                ui.checkbox(&mut assembly.point_symmetric, text);
+            });
+        }
         let keys = ["assembly.tilt_edge", "assembly.tilt_edge_hint"];
         hinted_row(ui, keys[0], keys[1], "", |ui| {
             ui.checkbox(&mut assembly.tilt_edge, tr("assembly.tilt_edge_on"));

@@ -154,6 +154,11 @@ pub struct Assembly {
     /// Blatt 2, 6.6.3.2); otherwise every bolt carries an even share.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub row_shear: bool,
+    /// A through-bolt joint whose two parts are point-symmetric to the
+    /// middle of the interface: the lower part is loaded at the other end
+    /// of the row (VDI 2230 Blatt 2, 6.4.5.2); otherwise mirror-symmetric.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub point_symmetric: bool,
 }
 
 impl Assembly {
@@ -169,6 +174,7 @@ impl Assembly {
             introduction: Introduction::RigidModel,
             tilt_edge: false,
             row_shear: false,
+            point_symmetric: false,
         }
     }
 

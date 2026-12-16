@@ -17,12 +17,21 @@
 //! term. Only then Eq. (53) meets the boundary conditions Q(l) = F_B and
 //! M(l) = M_B of the solution M(x) = A_1 sin sinh - A_2 (sin cosh - cos sinh),
 //! and the bolt loads add up to F_B.
+//!
+//! A through-bolt joint that is mirror-symmetric to the interface shares
+//! the loads like a tapped thread joint. In a point-symmetric one, 6.4.5.2,
+//! the lower part carries the force at the other end of the row with the
+//! same sign for the beam, and the moment with the opposite sign. Every
+//! bolt then carries the mean of its loads from the upper and from the
+//! lower beam, which has the section of the upper one. The offset moment
+//! of the two lines of action is neglected, as in the guideline.
 
 use std::f64::consts::PI;
 
 use super::bedded_row::{end_loads, row, section, Row};
 use super::single::resilience::clamp_length;
 use super::{fasteners_in_use, CalcError};
+use crate::assembly::JointKind;
 use crate::model::Joint;
 
 /// Range of the length ratio in which the constants are computed reliably.
@@ -79,7 +88,10 @@ impl BeddedBeam {
 
     /// Shear force Q(x) of the beam, Eq. (53).
     pub fn shear(&self, x: f64) -> f64 {
-        let [a1, a2] = self.constants;
+        self.shear_with(x, self.constants)
+    }
+
+    fn shear_with(&self, x: f64, [a1, a2]: [f64; 2]) -> f64 {
         let argument = x / self.elastic_length;
         let (sin, cos) = argument.sin_cos();
         let (sinh, cosh) = (argument.sinh(), argument.cosh());
@@ -157,9 +169,31 @@ pub fn distribute(joint: &Joint) -> Result<BeddedBeam, CalcError> {
         rigid_loads: rigid_loads(&row, end_force, end_moment),
         row,
     };
-    let shear_at = |step: usize| beam.shear(step as f64 * beam.row.pitch);
-    beam.loads = (1..=beam.row.order.len())
-        .map(|step| shear_at(step) - shear_at(step - 1))
-        .collect();
+    beam.loads = bolt_loads(&beam, beam.constants);
+    if assembly.point_symmetric && assembly.joint_kind == JointKind::Through {
+        let lower = constants(lambda, elastic_length, end_force, -end_moment);
+        beam.loads = mean_with_mirror(&beam.loads, &bolt_loads(&beam, lower));
+        let rigid_lower = rigid_loads(&beam.row, end_force, -end_moment);
+        beam.rigid_loads = mean_with_mirror(&beam.rigid_loads, &rigid_lower);
+    }
     Ok(beam)
+}
+
+/// F_Ai = Q(x_i) - Q(x_i-1) of the beam with the constants `constants`,
+/// Eq. (57).
+fn bolt_loads(beam: &BeddedBeam, constants: [f64; 2]) -> Vec<f64> {
+    let shear_at = |step: usize| beam.shear_with(step as f64 * beam.row.pitch, constants);
+    (1..=beam.row.order.len())
+        .map(|step| shear_at(step) - shear_at(step - 1))
+        .collect()
+}
+
+/// Mean of the loads of the upper part and of the lower part, whose row
+/// is counted from the other end.
+fn mean_with_mirror(upper: &[f64], lower: &[f64]) -> Vec<f64> {
+    upper
+        .iter()
+        .zip(lower.iter().rev())
+        .map(|(top, bottom)| 0.5 * (top + bottom))
+        .collect()
 }
