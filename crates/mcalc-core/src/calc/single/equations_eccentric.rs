@@ -34,6 +34,21 @@ pub fn opening_per_force([offset, lever]: [f64; 2], edge: f64, area: f64, inerti
     (lever - offset) * edge * area / (inertia + offset * edge * area)
 }
 
+/// Clamp load F_KA per N mm of the working moment M_B that prevents
+/// opening, second term of (R2/3): u A_D / (I_BT + s_sym u A_D).
+pub fn opening_per_moment(offset: f64, edge: f64, area: f64, inertia: f64) -> f64 {
+    edge * area / (inertia + offset * edge * area)
+}
+
+/// Additional bolt load per N mm of the working moment M_B with n = 1,
+/// Phi*_m / s_sym of Eq. (96) with Phi*_m of Eq. (98): s_sym l_K /
+/// (E_P I_Bers) / (delta_S + delta*_P). `bending` is l_K / (E_P I_Bers),
+/// `resiliences` are delta_S and delta*_P = delta_P + s_sym^2 `bending`.
+/// The form needs no division by s_sym.
+pub fn moment_load_per_moment(offset: f64, bending: f64, resiliences: [f64; 2]) -> f64 {
+    offset * bending / (resiliences[0] + resiliences[1])
+}
+
 /// Substitutional moment of inertia of a cone section from the diameter
 /// `small` to `large` over the length `length`, Eq. (69), with the share
 /// s_sym^2 pi / 4 D^2 of eccentric clamping, Eq. (70); a whole cone with

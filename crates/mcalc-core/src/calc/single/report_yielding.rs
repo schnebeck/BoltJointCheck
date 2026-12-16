@@ -27,7 +27,18 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
     let checks = &result.checks;
     let Some(found) = &checks.yielding else {
         let safety = checks.yield_safety;
-        return vec![
+        let mut rows = Vec::new();
+        if checks.bending > 0.0 {
+            let bending = checks.bending;
+            rows.push(check(
+                "R8",
+                "sym.bending_working",
+                bending,
+                UNIT_STRESS,
+                None,
+            ));
+        }
+        rows.extend([
             check(
                 "R8",
                 "sym.working_stress",
@@ -36,7 +47,8 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
                 None,
             ),
             check("R8", "sym.yield_safety", safety, "", Some(safety >= 1.0)),
-        ];
+        ]);
+        return rows;
     };
     let ratio = found.smooth.preload / found.required;
     let demands = &result.preload.demands;

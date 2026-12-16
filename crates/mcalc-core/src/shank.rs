@@ -63,6 +63,11 @@ impl CrossSection {
         hollow_polar_modulus(self.diameter, self.bore)
     }
 
+    /// Section modulus W_b against bending, Eq. (149): half of W_P.
+    pub fn bending_modulus(&self) -> f64 {
+        self.polar_modulus() / 2.0
+    }
+
     /// Plastic polar section modulus W_Ppl, Eq. (162).
     pub fn plastic_polar_modulus(&self) -> f64 {
         plastic_polar_modulus(self.diameter, self.bore)

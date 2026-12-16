@@ -12,6 +12,7 @@
 //! eccentrically clamped (s_sym = -1.7 mm) and loaded (a = 24 mm). The
 //! printed values are rounded; the tolerance is 2 %.
 
+use mcalc_core::calc::single::equations::comparative_stress;
 use mcalc_core::calc::single::{verify, Verification};
 use mcalc_core::model::Joint;
 use mcalc_core::project::Project;
@@ -77,11 +78,14 @@ fn b5_working_and_alternating_stress_match_r8_and_r9() {
     let Verification {
         checks, eccentric, ..
     } = verify(&cover()).unwrap();
-    let stress = eccentric.unwrap().stress;
+    let stress = eccentric.unwrap().stress(1.0);
     assert_within(stress, 1.734e-3, 2e-2);
     assert_within(checks.bolt_load, 191_170.0, 2e-2);
-    assert_within(checks.working_stress, 811.5, 2e-2);
-    assert_within(checks.yield_safety, 1.16, 2e-2);
+    // The print takes Eq. (150) without the bending stress M_Sb / W_b;
+    // MCalc adds it, Eq. (149).
+    let working = comparative_stress(780.3 + checks.bending, 257.3, 0.5);
+    assert_within(checks.working_stress, working, 2e-2);
+    assert_within(checks.yield_safety, 940.0 / working, 2e-2);
     assert_within(checks.amplitude, 12.5, 2e-2);
     assert_within(checks.fatigue_limit.unwrap(), 44.6, 2e-2);
     assert_within(checks.fatigue_safety.unwrap(), 3.56, 2e-2);

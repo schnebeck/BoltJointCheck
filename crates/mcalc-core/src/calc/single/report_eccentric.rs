@@ -14,6 +14,7 @@ use super::Verification;
 use crate::table::{Cell, ResultTable};
 
 const N_PER_KN: f64 = 1000.0;
+const NMM_PER_NM: f64 = 1000.0;
 /// Resiliences are reported in millionths of mm/N; the caret marks the exponent.
 const RESILIENCE_SCALE: f64 = 1e6;
 const UNIT_RESILIENCE: &str = "10^-6 mm/N";
@@ -62,6 +63,7 @@ pub(super) fn opening_row(result: &Verification) -> Option<Vec<Cell>> {
     };
     Some(match found.opening_limit {
         Some(limit) if axial > 0.0 => row(Cell::Number(limit / axial), limit >= axial),
+        Some(limit) if limit < axial => row(Cell::Label("verdict.opens"), false),
         _ => row(Cell::Label("verdict.no_opening"), true),
     })
 }
@@ -85,7 +87,6 @@ fn layout_rows(found: &Eccentricity) -> Vec<Vec<Cell>> {
 pub(super) fn table(result: &Verification, load_ratio: f64) -> Option<ResultTable> {
     let found = result.eccentric?;
     let axial = largest_axial(result);
-    let lower = axial * load_ratio;
     let mut rows = layout_rows(&found);
     let governing = result.preload.demands.get(result.preload.governing);
     let opening = governing.map_or(0.0, |demand| demand.clamp_opening);
@@ -105,12 +106,28 @@ pub(super) fn table(result: &Verification, load_ratio: f64) -> Option<ResultTabl
         quantity("sym.load_factor_eccentric", found.load_factor, ""),
         quantity("sym.clamp_opening", opening / N_PER_KN, "kN"),
     ]);
+    if found.moment != 0.0 {
+        rows.extend([
+            quantity("sym.working_moment", found.moment / NMM_PER_NM, "Nm"),
+            quantity("sym.moment_factor", found.moment_factor, ""),
+            quantity("sym.moment_load", found.moment_load / N_PER_KN, "kN"),
+        ]);
+    }
     if let Some(limit) = found.opening_limit {
         rows.push(quantity("sym.opening_limit", limit / N_PER_KN, "kN"));
     }
     rows.extend([
-        quantity("sym.bending_upper", found.stress * axial, UNIT_STRESS),
-        quantity("sym.bending_lower", found.stress * lower, UNIT_STRESS),
+        quantity(
+            "sym.bolt_moment",
+            found.bolt_moment(axial) / NMM_PER_NM,
+            "Nm",
+        ),
+        quantity("sym.bending_upper", found.stress(axial), UNIT_STRESS),
+        quantity(
+            "sym.bending_lower",
+            found.stress(axial) * load_ratio,
+            UNIT_STRESS,
+        ),
     ]);
     Some(ResultTable {
         title: "table.eccentric",

@@ -9,7 +9,8 @@
 
 //! Four distances describe the bolting point, all measured from the bolt
 //! axis: to the line of the load, to the edge of the interface on the side
-//! of the load and on the other side, and the breadth across. Where the
+//! of the load and on the other side, and the breadth across. A working
+//! moment M_B may act beside the axial load. Where the
 //! joint gives a value, the form shows it and offers an own value instead;
 //! elsewhere the field starts with a value of the size of D_A. The values
 //! of the guideline that follow from them are shown and can be replaced
@@ -26,6 +27,7 @@ use crate::i18n::tr;
 use crate::texts::plain_number;
 
 const UNIT_LENGTH: &str = "mm";
+const NMM_PER_NM: f64 = 1000.0;
 
 /// What the form shows beside the inputs: the values that the joint gives
 /// and the values of the guideline that follow.
@@ -113,6 +115,17 @@ fn distances(ui: &mut Ui, values: &mut Eccentric, view: &View, size: f64) {
     optional(ui, keys, &mut values.edge_far, edges[1], size / 2.0);
     let keys = ["eccentric.breadth", "eccentric.breadth_hint"];
     optional(ui, keys, &mut values.breadth, found.breadth, size);
+    moment(ui, values);
+}
+
+/// Working moment M_B, stored in N mm and shown in N m; zero for none.
+fn moment(ui: &mut Ui, values: &mut Eccentric) {
+    label(ui, "eccentric.moment", "eccentric.moment_hint");
+    let mut moment = values.working_moment();
+    cells::scaled_number(ui, &mut moment, NMM_PER_NM);
+    values.moment = (moment != 0.0).then_some(moment);
+    cells::formula(ui, "Nm");
+    ui.end_row();
 }
 
 /// A value of the guideline as it follows, or the own value instead.

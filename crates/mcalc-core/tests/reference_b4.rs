@@ -327,7 +327,7 @@ fn fatigue_rows(found: &Verification) -> Vec<Row> {
     vec![
         row("R9", "σ_SAbo", "N/mm²")
             .printed(53.5, 1)
-            .chain(e.stress * AXIAL, 1.5e-2)
+            .chain(e.stress(AXIAL), 1.5e-2)
             .step(per_force * AXIAL),
         row("R9", "σ_ab", "N/mm²")
             .printed(26.8, 1)

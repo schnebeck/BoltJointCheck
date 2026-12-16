@@ -22,6 +22,7 @@
 //! torque M_Y about the bolt axis and the mean friction radius r_a of the
 //! interface.
 
+use super::eccentric::Opening;
 use super::equations;
 use super::resilience::Resilience;
 use super::thermal::Thermal;
@@ -194,18 +195,18 @@ impl Common {
     }
 }
 
-/// `opening` is the clamp load F_KA per newton of axial load, (R2/3).
-fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: f64) -> Demand {
+/// `opening` holds the clamp loads F_KA of (R2/3) and the relief of M_B.
+fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: Opening) -> Demand {
     let shear = load.shear_magnitude();
     let torque = load.torque;
     let grip = shear + torque.abs() / common.friction_radius;
     let clamp_friction = grip / (assembly.interfaces * assembly.friction_interface);
-    let clamp_opening = (opening * load.axial).max(0.0);
+    let clamp_opening = (opening.per_axial * load.axial + opening.moment).max(0.0);
     let clamp_required = clamp_friction.max(assembly.clamp_load + clamp_opening);
     // A compressive axial load raises the clamp load at the interface (VDI
     // 2230 Blatt 1, 3.2, at Eq. (7)). (R5/1) asks for the largest relief of
     // the joint; under such a load that is the state without the load.
-    let relieved = common.relief * load.axial;
+    let relieved = common.relief * load.axial + opening.relief;
     // (R12/1) with Delta F_Vth of Eq. (117) at the preload at room
     // temperature F_Mzul / alpha_A - F_Z.
     let room = common.permitted / common.tightening_factor - common.embedding_loss;
@@ -231,8 +232,8 @@ fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: f64) -
 }
 
 /// Preload of the bolts of the type `fastener`; `loads` holds their loads
-/// and at least one bolt. `opening` is the clamp load F_KA per newton of
-/// axial load that prevents opening, zero for a concentric bolting point.
+/// and at least one bolt. `opening` holds the clamp loads F_KA that
+/// prevent opening, zero for a concentric bolting point.
 /// `own` holds the values of every bolt with its own D_A; without them
 /// every bolt has the values `common`.
 pub(super) fn preload(
@@ -242,7 +243,7 @@ pub(super) fn preload(
     common: Common,
     own: &[Common],
     loads: &[BoltLoad],
-    opening: f64,
+    opening: Opening,
 ) -> Preload {
     let of_bolt = |index: usize| own.get(index).unwrap_or(&common);
     let demands: Vec<Demand> = loads

@@ -33,7 +33,7 @@ fn eccentric_bolt_with_stress_diameter_bends_more() {
     let joint = cover();
     let found = verify(&joint).expect("verification");
     let variant = found.span.as_ref().expect("values with d_S");
-    let [stress, other] = [&found, variant].map(|result| result.eccentric.unwrap().stress);
+    let [stress, other] = [&found, variant].map(|result| result.eccentric.unwrap().stress(1.0));
     println!("sigma_SAb per F_A: d_3 {stress:.4e}, d_S {other:.4e}");
     assert!(other > stress);
     assert!(variant.resilience.bolt < found.resilience.bolt);

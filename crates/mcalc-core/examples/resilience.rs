@@ -61,11 +61,11 @@ fn main() -> ExitCode {
         println!("bending_inertia_net = {:e}", eccentric.body.inertia_net);
         println!("parts_clamping = {:e}", eccentric.parts_clamping);
         println!("parts_loading = {:e}", eccentric.parts_loading);
-        println!("stress_per_force = {:e}", eccentric.stress);
-        println!("opening_per_force = {:e}", eccentric.opening);
+        println!("stress_per_force = {:e}", eccentric.stress(1.0));
+        println!("opening_per_force = {:e}", eccentric.opening.per_axial);
         let demand = &verification.preload.demands[verification.preload.governing];
         println!("axial = {:e}", demand.axial);
-        println!("bending_upper = {:e}", eccentric.stress * demand.axial);
+        println!("bending_upper = {:e}", eccentric.stress(demand.axial));
         println!("clamp_opening = {:e}", demand.clamp_opening);
         println!("clamp_required = {:e}", demand.clamp_required);
         println!("amplitude = {:e}", verification.checks.amplitude);

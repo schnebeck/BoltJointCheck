@@ -99,7 +99,7 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
             }
         }
         (None, None, Some(eccentric)) => {
-            let stress = eccentric.stress * report_eccentric::largest_axial(variant);
+            let stress = eccentric.stress(report_eccentric::largest_axial(variant));
             rows.push(row("R9", "sym.added_thread", Some(stress), UNIT_STRESS));
             if variant.checks.fatigue_limit.is_some() {
                 rows.push(fatigue());

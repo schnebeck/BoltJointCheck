@@ -53,4 +53,16 @@ pub struct Eccentric {
     /// Second moment of area I_BT of the interface; none for b c_T^3 / 12.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inertia: Option<f64>,
+    /// Working moment M_B at each bolting point in N mm, in the plane of
+    /// the load; positive where it opens the interface at the edge on the
+    /// side of the load, like F_A on its line of action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moment: Option<f64>,
+}
+
+impl Eccentric {
+    /// M_B in N mm; zero without one.
+    pub fn working_moment(&self) -> f64 {
+        self.moment.unwrap_or(0.0)
+    }
 }

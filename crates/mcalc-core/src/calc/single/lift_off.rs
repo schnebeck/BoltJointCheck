@@ -20,8 +20,9 @@
 //! - concentric bolting point: F_Aab = F_V / (1 - Phi), Eq. (87), where
 //!   Phi is the load factor of the relief of the interface; the residual
 //!   clamp load F_KR of (R12/1) is then below zero;
-//! - eccentric bolting point: F_Aab of Eq. (104) with M_B = 0, see
-//!   `eccentric`.
+//! - eccentric bolting point: F_Aab of Eq. (104) with the working moment
+//!   M_B, see `eccentric`. A moment M_B that opens the interface on its
+//!   own gives F_Aab below zero.
 
 use super::{verify_all, yielding, Verification};
 use crate::model::Joint;
@@ -58,7 +59,7 @@ pub fn lift_off(joint: &Joint) -> Vec<(usize, f64, f64)> {
         let Some(limit) = opening_limit(joint, verification) else {
             continue;
         };
-        if axial > 0.0 && axial > limit {
+        if axial > limit {
             found.push((verification.fastener, axial, limit));
         }
     }

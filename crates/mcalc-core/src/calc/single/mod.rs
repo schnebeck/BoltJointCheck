@@ -142,7 +142,7 @@ fn verify_variant(
         )?),
         _ => None,
     };
-    let opening = eccentric.map_or(0.0, |found| found.opening);
+    let opening = eccentric.map_or_else(Default::default, |found| found.opening);
     // The model of class II or higher runs without temperatures.
     let thermal_of = |found: &Resilience| match supplied {
         None => thermal::preload_change(joint, fastener, found),
@@ -170,14 +170,13 @@ fn verify_variant(
             preload.required_max = preload.permitted;
             taken.loading()
         }
-        None => Loading::of_axial(
-            resilience.factor_bolt,
-            &preload,
-            assembly.load_ratio,
-            eccentric.map_or(resilience.factor_bolt / thread.stress_area(), |found| {
-                found.stress
-            }),
-        ),
+        None => {
+            let bending = fastener.smallest_section(&thread).bending_modulus();
+            let section = [thread.stress_area(), bending];
+            let factor = resilience.factor_bolt;
+            let ratio = assembly.load_ratio;
+            Loading::of_axial(factor, &preload, ratio, section, eccentric.as_ref())
+        }
     };
     // The smallest preload in service, F_Mzul / alpha_A - F_Z - Delta F_Vth
     // with a thermal gain counted as none, (R12/1).

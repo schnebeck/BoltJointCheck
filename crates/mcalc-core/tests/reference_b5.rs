@@ -358,23 +358,23 @@ fn stress_rows(found: &Verification) -> Vec<Row> {
             .step(277_163.0 / 1077.0),
         row("R8", "σ_red,B", "N/mm²")
             .printed(811.5, 1)
-            .chain(checks.working_stress, 5e-3)
+            .chain(checks.working_stress, 4e-2)
             .step(eq::comparative_stress(780.3, 257.3, 0.5)),
         row("R8", "S_F", "–")
             .printed(1.16, 2)
-            .chain(checks.yield_safety, 5e-3)
+            .chain(checks.yield_safety, 4e-2)
             .step(940.0 / 811.5),
         row("R9", "σ_SAb/F_A", per_milli)
             .printed(1.734, 3)
-            .chain(e.stress * MILLI, 1e-2)
+            .chain(e.stress(1.0) * MILLI, 1e-2)
             .step(per_force * MILLI),
         row("R9", "σ_SAbo", "N/mm²")
             .printed(35.6, 1)
-            .chain(e.stress * axial, 1e-2)
+            .chain(e.stress(axial), 1e-2)
             .step(1.734e-3 * AXIAL),
         row("R9", "σ_SAbu", "N/mm²")
             .printed(10.7, 1)
-            .chain(e.stress * 0.3 * axial, 1e-2)
+            .chain(e.stress(axial) * 0.3, 1e-2)
             .step(1.734e-3 * AXIAL_MIN),
         row("R9", "σ_ab", "N/mm²")
             .printed(12.5, 1)

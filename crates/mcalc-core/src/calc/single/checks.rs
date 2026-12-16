@@ -15,6 +15,7 @@
 //! factor n it is Phi_n = n Phi_K.
 
 use super::bearing::{self, Bearing};
+use super::eccentric::Eccentricity;
 use super::engagement::Engagement;
 use super::equations::{comparative_stress, thread_moment};
 use super::fatigue::{self, Fatigue};
@@ -38,6 +39,9 @@ pub struct Checks {
     pub additional_load: f64,
     /// Total bolt load F_Smax with a thermal gain of preload, (R8/1).
     pub bolt_load: f64,
+    /// Nominal bending stress M_Sbmax / W_b of the additional bending
+    /// moment, Eq. (149); zero where the bolt takes no bending.
+    pub bending: f64,
     /// Comparative stress sigma_red,B, (R8/4).
     pub working_stress: f64,
     /// Safety S_F against exceeding the yield point, (R8/5-2).
@@ -90,17 +94,31 @@ pub struct Loading {
 
 impl Loading {
     /// Loads of the model calculation: F_SAmax = Phi F_Amax, Eq. (84) and
-    /// (94). `stress` is the additional stress per newton of F_A: Phi / A_S
-    /// for the alternating stress of (R9/1), sigma_SAb / F_A of Eq. (188)
-    /// for the one of (R9/2). The lower load is `load_ratio` F_Amax.
-    pub fn of_axial(factor: f64, preload: &Preload, load_ratio: f64, stress: f64) -> Loading {
+    /// (94), with Phi*_m / s_sym M_B of an eccentric bolting point, Eq.
+    /// (96). The additional stress is Phi F_A / A_S for the alternating
+    /// stress of (R9/1), sigma_SAb of Eq. (186) for the one of (R9/2); the
+    /// lower loads are `load_ratio` times the upper ones. `section` holds
+    /// the stress area A_S and the section modulus W_b of the cross-section
+    /// A_0 against bending, Eq. (149).
+    pub fn of_axial(
+        factor: f64,
+        preload: &Preload,
+        load_ratio: f64,
+        section: [f64; 2],
+        eccentric: Option<&Eccentricity>,
+    ) -> Loading {
         let loads = preload.demands.iter().map(|demand| demand.axial);
         let upper = loads.fold(0.0, f64::max);
+        let additional = factor * upper + eccentric.map_or(0.0, |found| found.moment_load);
+        let stress = match eccentric {
+            Some(found) => found.stress(upper),
+            None => factor * upper / section[0],
+        };
         Loading {
-            additional: factor * upper,
-            amplitude: stress * upper * (1.0 - load_ratio) / 2.0,
-            mean: factor * upper * (1.0 + load_ratio) / 2.0,
-            bending: 0.0,
+            additional,
+            amplitude: stress * (1.0 - load_ratio) / 2.0,
+            mean: additional * (1.0 + load_ratio) / 2.0,
+            bending: eccentric.map_or(0.0, |found| found.bolt_moment(upper) / section[1]),
         }
     }
 }
@@ -167,6 +185,7 @@ pub fn checks(
     Ok(Checks {
         additional_load,
         bolt_load,
+        bending: loading.bending,
         working_stress,
         yield_safety: proof_stress / working_stress,
         amplitude,

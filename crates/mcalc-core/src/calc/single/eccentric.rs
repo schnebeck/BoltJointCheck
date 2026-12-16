@@ -7,26 +7,35 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Source: VDI 2230 Blatt 1:2015-11, R0, R2, R3 and R9; 5.1.2.2,
-//! Eq. (67) to (72); 5.3.1.2, Eq. (91) and (92); 5.3.2, Eq. (104) and
-//! (107) with M_B = 0; 5.5.3, Eq. (185) to (188).
+//! Source: VDI 2230 Blatt 1:2015-11, R0, R2, R3, R8 and R9; 5.1.2.2,
+//! Eq. (67) to (72); 5.3.1.2, Eq. (91) and (92); 5.3.1.3, Eq. (96) to
+//! (98); 5.3.2, Eq. (102) to (104); 5.5.2.1, Eq. (149); 5.5.3, Eq. (184)
+//! to (188).
 //!
 //! The load factor Phi*_en = n (delta**_P + delta_PZu) / (delta_S +
 //! delta*_P) takes the place of Phi_n in R3 to R12. For the bolt loads of
 //! a rigid body model n is 1 for the additional bolt load and 0 for the
 //! relief of the interface, as for a concentric bolting point.
 //!
-//! Eq. (188) is used in the form sigma_SAb = F_A / A_S (Phi + (a - Phi
-//! s_sym) (beta_P / beta_S) (d_S / 2) A_S / I_3), which is the same with
-//! l_ers = beta_S E_S I_3 and gives a = 0 without a division by zero. The
-//! bending share counts with its amount: where it is negative, the fibre
-//! on the other side of the bolt carries it.
+//! A working moment M_B at the bolting point counts positive in the sense
+//! of F_A a, where it opens the interface at the edge U on the side of
+//! the load (Table 4). It acts together with F_A: the lower load of the
+//! fatigue check takes both with the load ratio.
+//!
+//! The additional stress follows Eq. (186) with I_3 / W_S = d_S / 2 and
+//! the bending moment M_Sb of Eq. (184): sigma_SAb = (Phi*_en F_A +
+//! Phi*_m / s_sym M_B) / A_S + M_Sb d_S / (2 I_3), with M_Sb = beta_P /
+//! beta_S ((a - Phi*_en s_sym) F_A + M_B (1 - sgn(s_sym) Phi*_m)). Without
+//! M_B this is Eq. (188), with l_ers = beta_S E_S I_3, and gives a = 0
+//! without a division by zero. The bending moment counts with its amount:
+//! where it is negative, the fibre on the other side of the bolt carries
+//! it. Check R8 adds M_Sb / W_b on the cross-section A_0, Eq. (149).
 
 use super::bending_body::{bending_body, BendingBody};
 use super::eccentric_layout::{layout, Layout};
 use super::equations::load_factor;
 use super::equations_eccentric::{
-    bending_stress_per_force, eccentric_resilience, opening_per_force,
+    eccentric_resilience, moment_load_per_moment, opening_per_force, opening_per_moment,
 };
 use super::resilience::Resilience;
 use super::stack::layers;
@@ -39,6 +48,19 @@ use crate::model::Joint;
 /// Upper factor of G' = (1.5 ... 2) d_W for a tapped thread joint, Eq. (55).
 const TAPPED_LIMIT_FACTOR: f64 = 2.0;
 
+/// What an eccentric bolting point adds to the clamp load demand of each
+/// bolt.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Opening {
+    /// Clamp load F_KA per newton of F_A that prevents opening, (R2/3).
+    pub per_axial: f64,
+    /// Clamp load F_KA of the working moment M_B in N, (R2/3).
+    pub moment: f64,
+    /// Relief of the interface by M_B in N, -Phi*_m / s_sym M_B of Eq.
+    /// (102); it adds to the relief (1 - Phi*_en) F_A.
+    pub relief: f64,
+}
+
 /// The eccentric values of the bolting points of one fastener type.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Eccentricity {
@@ -50,20 +72,36 @@ pub struct Eccentricity {
     pub parts_loading: f64,
     /// Load factor Phi*_eK for load introduction under the head, Eq. (92).
     pub load_factor: f64,
-    /// Clamp load F_KA per newton of F_A that prevents opening, (R2/3).
-    pub opening: f64,
+    /// Load factor Phi*_en of the additional bolt load.
+    pub additional_factor: f64,
+    /// Working moment M_B at the bolting point in N mm.
+    pub moment: f64,
+    /// Load factor Phi*_m of the working moment, Eq. (98), with the load
+    /// introduction of the additional bolt load.
+    pub moment_factor: f64,
+    /// Additional bolt load Phi*_m / s_sym M_B in N, Eq. (96).
+    pub moment_load: f64,
+    /// Phi*_m / s_sym of the relief of the interface in 1/mm.
+    pub moment_relief: f64,
+    /// Clamp loads that prevent opening and the relief of M_B.
+    pub opening: Opening,
     /// Limiting size G or G' of the interface width, (R0/1) and (R0/2).
     pub limit: f64,
-    /// Additional stress sigma_SAb per newton of F_A in 1/mm^2, Eq. (188).
-    pub stress: f64,
+    /// Bending moment M_Sb of Eq. (184) in two parts: beta_P / beta_S (a -
+    /// Phi*_en s_sym) in mm per newton of F_A and beta_P / beta_S M_B (1 -
+    /// sgn(s_sym) Phi*_m) in N mm.
+    pub bending: [f64; 2],
+    /// Stress area A_S in mm^2 and section modulus W_S = 2 I_3 / d_S in
+    /// mm^3 of the thread, Eq. (186).
+    pub section: [f64; 2],
     /// Axial load F_Aab at which opening starts under the smallest preload
     /// F_Mzul / alpha_A - F_Z, Eq. (104); none where it does not open.
     pub opening_limit: Option<f64>,
 }
 
 impl Eccentricity {
-    /// F_Aab of Eq. (104) with M_B = 0 for the preload `preload` and the
-    /// load factor of the relief `factor`.
+    /// F_Aab of Eq. (104) for the preload `preload` and the load factor of
+    /// the relief `factor`.
     fn opening_limit(&self, preload: f64, factor: f64) -> Option<f64> {
         let Layout {
             offset,
@@ -75,7 +113,9 @@ impl Eccentricity {
         } = self.layout;
         let above = inertia + area * edge * offset;
         let below = inertia * (1.0 - factor) + area * edge * (lever - factor * offset);
-        (below > 0.0).then(|| preload * above / below)
+        let relief = self.moment_relief;
+        let moment = area * edge * (1.0 - relief * offset) - relief * inertia;
+        (below > 0.0).then(|| (preload * above - self.moment * moment) / below)
     }
 
     /// Takes the smallest preload of the verification into account.
@@ -83,20 +123,20 @@ impl Eccentricity {
         self.opening_limit = self.opening_limit(preload, factor);
         self
     }
-}
 
-/// Additional stress sigma_SAb per newton of F_A, Eq. (188), for the load
-/// factor `factor`, the distances s_sym and a and the ratio beta_P / beta_S
-/// of the bending resiliences of the parts without the hole and the bolt.
-pub fn stress_per_force(
-    thread: &Thread,
-    factor: f64,
-    [offset, lever]: [f64; 2],
-    ratio: f64,
-) -> f64 {
-    let core_inertia = std::f64::consts::PI / 64.0 * thread.d3.powi(4);
-    let stress = [thread.stress_diameter(), thread.stress_area()];
-    bending_stress_per_force(factor, [offset, lever], ratio, stress, core_inertia)
+    /// Amount of the additional bending moment M_Sb of the bolt in N mm at
+    /// the axial load `axial` together with M_B, Eq. (184).
+    pub fn bolt_moment(&self, axial: f64) -> f64 {
+        (self.bending[0] * axial + self.bending[1]).abs()
+    }
+
+    /// Additional stress sigma_SAb in N/mm^2 at the axial load `axial`
+    /// together with M_B, Eq. (186).
+    pub fn stress(&self, axial: f64) -> f64 {
+        let [area, modulus] = self.section;
+        let load = self.additional_factor * axial + self.moment_load;
+        load / area + self.bolt_moment(axial) / modulus
+    }
 }
 
 /// G of a through-bolt joint with the thinner one of the clamped bodies,
@@ -109,6 +149,15 @@ pub fn width_limit(joint: &Joint, bearing: f64) -> f64 {
         }
         JointKind::Tapped => TAPPED_LIMIT_FACTOR * bearing,
     }
+}
+
+/// Stress area A_S and section modulus W_S = 2 I_3 / d_S of `thread`.
+fn thread_section(thread: &Thread) -> [f64; 2] {
+    let core_inertia = std::f64::consts::PI / 64.0 * thread.d3.powi(4);
+    [
+        thread.stress_area(),
+        2.0 * core_inertia / thread.stress_diameter(),
+    ]
 }
 
 /// The eccentric values of the type `kind` with the eccentric inputs
@@ -140,23 +189,39 @@ pub fn eccentric(
     if below <= 0.0 {
         return Err(CalcError::EccentricOpens);
     }
-    let opening = opening_per_force([offset, found.lever], found.edge, found.area, found.inertia);
     let [bolt_share, clamp_share] = joint.assembly.introduction.factors(resilience.clamp_length);
     resilience.load_factor = load_factor;
     resilience.factor_bolt = bolt_share * load_factor;
     resilience.factor_clamp = clamp_share * load_factor;
     let factor = resilience.factor_bolt;
+    let resiliences = [resilience.bolt, parts_clamping];
+    let per_moment = moment_load_per_moment(offset, body.resilience, resiliences);
+    let moment = values.working_moment();
+    let moment_factor = bolt_share * per_moment * offset;
+    let moment_relief = clamp_share * per_moment;
     let ratio = body.resilience_net / resilience.bolt_bending;
-    let distances = [found.offset, found.lever];
+    let lever = found.lever - factor * offset;
+    let turned = 1.0 - offset.signum() * moment_factor;
+    let distances = [offset, found.lever];
     Ok(Eccentricity {
         layout: found,
         body,
         parts_clamping,
         parts_loading,
         load_factor,
-        opening,
+        additional_factor: factor,
+        moment,
+        moment_factor,
+        moment_load: bolt_share * per_moment * moment,
+        moment_relief,
+        opening: Opening {
+            per_axial: opening_per_force(distances, found.edge, found.area, found.inertia),
+            moment: moment * opening_per_moment(offset, found.edge, found.area, found.inertia),
+            relief: -moment_relief * moment,
+        },
         limit: width_limit(joint, resilience.bearing),
-        stress: stress_per_force(thread, factor, distances, ratio),
+        bending: [ratio * lever, ratio * moment * turned],
+        section: thread_section(thread),
         opening_limit: None,
     })
 }
