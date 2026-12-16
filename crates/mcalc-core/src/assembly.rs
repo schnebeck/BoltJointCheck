@@ -144,6 +144,11 @@ pub struct Assembly {
     pub clamp_load: f64,
     /// How the working load enters the bolting point.
     pub introduction: Introduction,
+    /// Bending moments tilt the joint about the edge of the interface on
+    /// the pressed side, a fixed axis of rotation (VDI 2230 Blatt 2,
+    /// 6.3.1.4); otherwise about the centroid of the bolt array.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tilt_edge: bool,
 }
 
 impl Assembly {
@@ -157,6 +162,7 @@ impl Assembly {
             bedding_height: 17.5,
             clamp_load: 0.0,
             introduction: Introduction::RigidModel,
+            tilt_edge: false,
         }
     }
 

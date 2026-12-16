@@ -100,5 +100,9 @@ pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
             "mm",
             &mut assembly.bedding_height,
         );
+        let keys = ["assembly.tilt_edge", "assembly.tilt_edge_hint"];
+        hinted_row(ui, keys[0], keys[1], "", |ui| {
+            ui.checkbox(&mut assembly.tilt_edge, tr("assembly.tilt_edge_on"));
+        });
     });
 }

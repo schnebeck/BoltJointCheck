@@ -55,6 +55,19 @@ pub fn body_bounds(body: &Body) -> Bounds {
     Bounds::around(body.x, body.z, half_x, half_z)
 }
 
+/// Smallest value of `direction` . p over the outline of the body; for a
+/// unit vector `direction` the position of the edge of the body on the
+/// side against `direction`.
+pub fn lowest_along(body: &Body, direction: [f64; 2]) -> f64 {
+    let [half_x, half_z] = half_extent(body);
+    let centre = direction[0] * body.x + direction[1] * body.z;
+    let reach = match body.shape {
+        ShapeKind::Rectangle => half_x * direction[0].abs() + half_z * direction[1].abs(),
+        ShapeKind::Disc | ShapeKind::Ring => half_x * direction[0].hypot(direction[1]),
+    };
+    centre - reach
+}
+
 /// Distance from the point to the nearest edge of the body material.
 /// Positive inside the material, negative outside.
 pub fn edge_distance(body: &Body, x: f64, z: f64) -> f64 {

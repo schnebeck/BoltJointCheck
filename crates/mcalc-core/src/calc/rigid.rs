@@ -25,8 +25,19 @@
 //! Eq. (19) holds in the principal axes of the array. The second moments are
 //! therefore diagonalized first, which also covers arrays whose principal
 //! axes are turned against x and z.
+//!
+//! - Fixed axis of rotation, 6.3.1.4 with Eq. (23): where the joint tilts
+//!   about the edge of its interface, the bending moment M turns about
+//!   the line parallel to M through the edge on the pressed side. A bolt
+//!   at the distance d_i from that line carries M d_i / sum d^2; the edge
+//!   takes the sum of these forces as pressure. The interface is the
+//!   outline of the two bodies at y = 0; the edge is the inner one of
+//!   their two edges, which is exact where one outline lies within the
+//!   other. A single bolt or a bolt row then carries a moment about its
+//!   own line as well.
 
 use super::CalcError;
+use crate::geometry::lowest_along;
 use crate::model::Joint;
 
 /// Share below which a second moment of the array counts as zero.
@@ -106,12 +117,15 @@ pub fn distribute(joint: &Joint) -> Result<(Resultant, Vec<BoltLoad>), CalcError
         .map(|bolt| [bolt.x - total.centroid[0], bolt.z - total.centroid[1]])
         .collect();
     let count = offsets.len() as f64;
-    let slope = axial_slope(&offsets, &total)?;
+    let (slope, shift) = match joint.assembly.tilt_edge {
+        true => edge_slope(joint, &offsets, &total)?,
+        false => (axial_slope(&offsets, &total)?, 0.0),
+    };
     let (twist, torque) = twist_rate(&offsets, &total);
     let loads = offsets
         .iter()
         .map(|offset| BoltLoad {
-            axial: total.force[1] / count + slope[0] * offset[0] + slope[1] * offset[1],
+            axial: total.force[1] / count + shift + slope[0] * offset[0] + slope[1] * offset[1],
             shear: [
                 total.force[0] / count + twist * offset[1],
                 total.force[2] / count - twist * offset[0],
@@ -164,6 +178,40 @@ fn axial_slope(offsets: &[[f64; 2]], total: &Resultant) -> Result<[f64; 2], Calc
         }
     }
     Ok(slope)
+}
+
+/// Gradient of the axial force over x and z and its value in S when the
+/// bending moment turns about the edge of the interface, Eq. (23). The
+/// force grows along g = (M_z, -M_x) / |M| from the edge on the pressed
+/// side, where g . p is least.
+fn edge_slope(
+    joint: &Joint,
+    offsets: &[[f64; 2]],
+    total: &Resultant,
+) -> Result<([f64; 2], f64), CalcError> {
+    let demand = [total.moment[2], -total.moment[0]];
+    let size = demand[0].hypot(demand[1]);
+    if size <= NEGLIGIBLE * moment_scale(total) {
+        return Ok(([0.0; 2], 0.0));
+    }
+    let direction = demand.map(|component| component / size);
+    let bodies = joint.bodies.iter().take(2);
+    let edge = bodies
+        .map(|body| lowest_along(body, direction))
+        .fold(f64::MIN, f64::max);
+    let centre = direction[0] * total.centroid[0] + direction[1] * total.centroid[1];
+    let distances = offsets
+        .iter()
+        .map(|o| direction[0] * o[0] + direction[1] * o[1] + centre - edge);
+    let squares: f64 = distances.map(|distance| distance * distance).sum();
+    if squares <= 0.0 {
+        return Err(CalcError::TiltNotCarried);
+    }
+    let rate = size / squares;
+    Ok((
+        direction.map(|component| rate * component),
+        rate * (centre - edge),
+    ))
 }
 
 /// Reference size of the acting moments; never zero.
