@@ -57,6 +57,11 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
                 .lower
                 .as_ref()
                 .map(|lower| [pick(&lower.added), pick(&lower.bending)]),
+            lower_thread: analysis
+                .span
+                .as_ref()
+                .and_then(|span| span.lower.as_ref())
+                .map(|[added, bending]| [pick(added), pick(bending)]),
             sliding: Some(sliding),
             clamps: Some(
                 of_type(kind.fastener)

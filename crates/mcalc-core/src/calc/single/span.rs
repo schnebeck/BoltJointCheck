@@ -45,7 +45,8 @@ pub(super) fn span(
                 forces,
                 moments,
                 stress_thread: None,
-                lower: None,
+                lower: supplied.lower_thread.clone(),
+                lower_thread: None,
                 ..supplied.clone()
             };
             verify_variant(joint, kind, loads, Some(&changed), false)

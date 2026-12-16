@@ -81,7 +81,10 @@ fn sums(
         }
         // Moment about the axis of the shear along x and z.
         let place = nodes[pair.lower];
-        let arm = [place[0] - bolts[owner].foot[0], place[2] - bolts[owner].foot[2]];
+        let arm = [
+            place[0] - bolts[owner].foot[0],
+            place[2] - bolts[owner].foot[2],
+        ];
         let [_, along, across] = stresses[index];
         share[3] += (arm[1] * along - arm[0] * across) * pair.area;
     }
@@ -106,8 +109,22 @@ pub fn bolt_clamps(
     let shape = (bolts.len(), interfaces);
     let [first, second] = &steps.settled;
     let places = (nodes, bolts);
-    let before = sums(places, &owners, pairs, &steps.closed[0], &first.stresses, shape);
-    let after = sums(places, &owners, pairs, &steps.closed[1], &second.stresses, shape);
+    let before = sums(
+        places,
+        &owners,
+        pairs,
+        &steps.closed[0],
+        &first.stresses,
+        shape,
+    );
+    let after = sums(
+        places,
+        &owners,
+        pairs,
+        &steps.closed[1],
+        &second.stresses,
+        shape,
+    );
     let clamp = |bolt: usize| {
         let mut face = 0;
         for index in 1..interfaces {

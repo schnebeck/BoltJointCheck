@@ -24,13 +24,13 @@ use crate::fem_bolts::{fem_bolts, points, BoltMode};
 use crate::fem_setup::build;
 use crate::finding::Finding;
 use crate::mesh::Mesh;
-use crate::mesher::mesh_joint;
 use crate::outcome::{bolt_results, interface_results, type_results};
-use crate::result::{Analysis, Sizes, Sliding};
+use crate::result::{Analysis, Sizes};
+use crate::run_parts::{body_mesh, on_pool, settled_steps};
 use crate::settings::MeshSettings;
 use crate::solid_section::solid_results;
 use crate::step_results::{lower_loads, raised_slip, wedges};
-use crate::steps::{two_steps, Stage, Steps};
+use crate::steps::Stage;
 use crate::thread_span::{thread_span, Span};
 use crate::watch::{Step, Stop, Watch};
 
@@ -63,48 +63,6 @@ pub struct Options {
     /// Mesh of the bodies built beforehand, for comparisons of meshers;
     /// without one the free tetrahedral mesher meshes the bodies.
     pub mesh: Option<Mesh>,
-}
-
-/// Runs the load steps with sliding and, if that does not settle, with a
-/// sticking interface.
-fn settled_steps(
-    contact: &Contact,
-    watch: &Watch,
-    stage: &Stage,
-    friction: Option<f64>,
-) -> Result<(Steps, Sliding), Finding> {
-    let sticking = || two_steps(contact, watch, stage, None);
-    let Some(friction) = friction else {
-        return Ok((sticking()?, Sliding::Sticking));
-    };
-    match two_steps(contact, watch, stage, Some(friction)) {
-        Ok(steps) => Ok((steps, Sliding::Followed)),
-        Err(Finding::Contact { .. }) => Ok((sticking()?, Sliding::Unsettled)),
-        Err(other) => Err(other),
-    }
-}
-
-/// Runs the work on the thread pool of the kernel; `MCALC_FEM_THREADS`
-/// sets another thread count for measurements.
-fn on_pool<T: Send>(work: impl FnOnce() -> T + Send) -> T {
-    let asked = std::env::var("MCALC_FEM_THREADS").ok();
-    if let Some(count) = asked.and_then(|text| text.parse::<usize>().ok()) {
-        fem_contact::kernel::set_threads(count);
-    }
-    fem_contact::kernel::run(work)
-}
-
-/// The mesh of the bodies from the free tetrahedral mesher; the extruding
-/// mesher takes over a joint it refuses.
-fn body_mesh(joint: &Joint, settings: &MeshSettings) -> Result<Mesh, Finding> {
-    crate::tet::build::tet_mesh(joint).or_else(|finding| {
-        crate::trace::line(|| format!("tet mesh refused: {finding:?}; extruding mesher"));
-        // A groove only the free mesher meshes: its refusal is the reason.
-        mesh_joint(joint, settings).map_err(|other| match other {
-            Finding::Groove { .. } => finding,
-            other => other,
-        })
-    })
 }
 
 /// Calculates the joint with its settings for the finite element model.

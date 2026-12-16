@@ -42,10 +42,20 @@ fn a_load_ratio_adds_the_lower_state() {
     assert!(upper.abs() > 1.0, "{upper}");
     let share = found / upper;
     assert!((share - RATIO).abs() < 0.1, "F_SAu / F_SAo = {share}");
+    // The values with d_S in the free thread have their lower state too.
+    let span = analysis.span.as_ref().expect("values with d_S");
+    let [added, _] = span.lower.as_ref().expect("lower state with d_S");
+    let share = added[0] / span.added[0];
+    assert!(
+        (share - RATIO).abs() < 0.1,
+        "with d_S F_SAu / F_SAo = {share}"
+    );
 }
 
 #[test]
 fn without_a_load_ratio_the_preload_is_the_lower_state() {
     let analysis = analyse(&plates(0.0), &Options::default()).expect("result");
     assert!(analysis.lower.is_none());
+    let span = analysis.span.as_ref().expect("values with d_S");
+    assert!(span.lower.is_none());
 }

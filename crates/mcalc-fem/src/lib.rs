@@ -57,6 +57,7 @@ pub mod outline;
 pub mod pair_areas;
 pub mod plan;
 pub mod result;
+pub mod run_parts;
 pub mod seal;
 pub mod seal_result;
 pub mod sets;

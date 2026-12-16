@@ -92,7 +92,15 @@ pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], ends: bool) -> Resul
             let friction = joint.fasteners[beam.fastener].friction_head;
             let group = mesh.interfaces.len();
             let coupled = cone.and_then(|(cone, top)| {
-                couple_cone(&mut model, mesh, (&cone, top), &free, point, friction, group)
+                couple_cone(
+                    &mut model,
+                    mesh,
+                    (&cone, top),
+                    &free,
+                    point,
+                    friction,
+                    group,
+                )
             });
             if let Some(pairs) = coupled {
                 let count = pairs.len();

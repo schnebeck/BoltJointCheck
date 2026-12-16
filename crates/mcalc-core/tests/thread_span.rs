@@ -59,6 +59,7 @@ fn model_loads_with_stress_diameter_stand_beside_the_verification() {
         stress_thread: None,
         lower: None,
         sliding: None,
+        lower_thread: None,
         clamps: None,
     };
     let without = verify_supplied(&joint, 0, &plain).expect("verification");
@@ -76,4 +77,36 @@ fn model_loads_with_stress_diameter_stand_beside_the_verification() {
     assert!(has_row(&shown, "sym.added_thread"));
     let none = supplied_tables(&joint, &[(0, plain)]).expect("tables");
     assert!(!has_row(&none, "verdict.information"));
+}
+
+#[test]
+fn the_lower_state_with_stress_diameter_gives_the_fatigue_safety() {
+    let mut joint = cover();
+    joint.assembly.load_ratio = 0.5;
+    let count = joint
+        .bolts()
+        .iter()
+        .filter(|bolt| bolt.fastener == 0)
+        .count();
+    let loads = Supplied {
+        preload: 30_000.0,
+        forces: vec![800.0; count],
+        moments: vec![20_000.0; count],
+        clamp: 50_000.0,
+        stress_thread: Some([vec![850.0; count], vec![30_000.0; count]]),
+        lower: Some([vec![400.0; count], vec![10_000.0; count]]),
+        sliding: None,
+        lower_thread: None,
+        clamps: None,
+    };
+    let without = supplied_tables(&joint, &[(0, loads.clone())]).expect("tables");
+    assert!(!has_row(&without, "sym.fatigue_thread"));
+    let mut both = loads;
+    both.lower_thread = Some([vec![425.0; count], vec![15_000.0; count]]);
+    let found = verify_supplied(&joint, 0, &both).expect("verification");
+    let variant = found.span.as_ref().expect("values with d_S");
+    assert!(variant.taken.unwrap().fatigue);
+    assert!(variant.checks.fatigue_safety.is_some());
+    let shown = supplied_tables(&joint, &[(0, both)]).expect("tables");
+    assert!(has_row(&shown, "sym.fatigue_thread"));
 }

@@ -17,10 +17,12 @@
 //! steps: the difference of the element stiffness of the bolts with both
 //! radii joins each solve. Pairs that would change their state under the
 //! loads of the second solve, where they keep it under the main run, are
-//! counted.
+//! counted. With a load ratio above zero a third solve takes the lower
+//! working loads with the contact state of the lower step of the main run.
 
 use std::time::Instant;
 
+use fem_contact::friction::Slide;
 use fem_contact::kernel::{gap, springs, Contact, Run, HOLD};
 use fem_contact::{Model, Pair};
 use mcalc_core::calc::single::point::Point;
@@ -42,6 +44,9 @@ use crate::watch::Watch;
 pub struct ThreadSpan {
     pub added: Vec<f64>,
     pub bending: Vec<f64>,
+    /// F_SA and M_SA of every bolt under the lower working loads; none for
+    /// a load ratio of zero.
+    pub lower: Option<[Vec<f64>; 2]>,
     /// Pairs that would change their state under the second solve.
     pub changed: usize,
     pub seconds: f64,
@@ -133,41 +138,55 @@ pub fn thread_span(span: &Span) -> Result<Option<ThreadSpan>, Finding> {
         bolts: &bolts,
         ..*span.stage
     };
-    let mut loaded = tighten(base, &stage)?;
-    Seals::apply(base, &steps.seals[1], &mut loaded)?;
-    let mut added = extra;
-    added.extend(beams(base, &bolts, &first, &mut loaded)?);
-    working_loads(base, &stage, 1.0, &mut loaded)?;
-    added.extend(springs(
-        base,
-        pairs,
-        &steps.closed[1],
-        &steps.slides[1],
-        &mut loaded,
-    )?);
-    let second = base.run(&added, &loaded, limits)?;
+    // A step from the state under preload with the loads times `scale`
+    // and the contact state at the end of the step of the main run.
+    let step = |scale: f64, closed: &[bool], slide: &Slide, seal: &[(usize, f64)]| {
+        let mut loaded = tighten(base, &stage)?;
+        Seals::apply(base, seal, &mut loaded)?;
+        let mut added = extra.clone();
+        added.extend(beams(base, &bolts, &first, &mut loaded)?);
+        working_loads(base, &stage, scale, &mut loaded)?;
+        added.extend(springs(base, pairs, closed, slide, &mut loaded)?);
+        Ok::<Run, Finding>(base.run(&added, &loaded, limits)?)
+    };
+    // F_SA and M_SA of every bolt after the step `run`.
+    let values = |run: &Run| -> Result<[Vec<f64>; 2], Finding> {
+        let mut values = bolt_results(&bolts, &first, run, &[]);
+        if let Some(nodes) = &nodes {
+            let model = Model {
+                nodes: nodes.clone(),
+                ..span.model.clone()
+            };
+            crate::solid_section::solid_results(&model, &bolts, &first, run, &mut values, &mut [])?;
+        }
+        let added = values.iter().map(|value| value.added).collect();
+        Ok([added, values.iter().map(|value| value.bending).collect()])
+    };
+    let second = step(1.0, &steps.closed[1], &steps.slides[1], &steps.seals[1])?;
     let [main_first, main_second] = [&steps.settled[0].run, &steps.settled[1].run];
     let changed = changed(pairs, &steps.closed[0], main_first, &first)
         + changed(pairs, &steps.closed[1], main_second, &second);
-    let mut values = bolt_results(&bolts, &first, &second, &[]);
-    if let Some(nodes) = &nodes {
-        let model = Model {
-            nodes: nodes.clone(),
-            ..span.model.clone()
-        };
-        crate::solid_section::solid_results(&model, &bolts, &first, &second, &mut values, &mut [])?;
-    }
+    let [added, bending] = values(&second)?;
+    let lower = match &steps.lower {
+        Some(lower) => {
+            span.watch.check()?;
+            let run = step(lower.ratio, &lower.closed, &lower.slide, &lower.seal)?;
+            Some(values(&run)?)
+        }
+        None => None,
+    };
     let seconds = started.elapsed().as_secs_f64();
     crate::trace::line(|| format!("thread span: {changed} pairs would change, {seconds:.3} s"));
-    for value in &values {
-        let (name, added, bending) = (&value.name, value.added, value.bending);
+    for (index, bolt) in bolts.iter().enumerate() {
+        let (name, force, moment) = (&bolt.name, added[index], bending[index]);
         crate::trace::line(|| {
-            format!("thread span {name}: F_SA {added:.1} N, M_SA {bending:.1} N mm")
+            format!("thread span {name}: F_SA {force:.1} N, M_SA {moment:.1} N mm")
         });
     }
     Ok(Some(ThreadSpan {
-        added: values.iter().map(|value| value.added).collect(),
-        bending: values.iter().map(|value| value.bending).collect(),
+        added,
+        bending,
+        lower,
         changed,
         seconds,
     }))

@@ -49,6 +49,7 @@ fn case(shear: f64, relief: f64) -> (Joint, Supplied) {
         stress_thread: None,
         lower: None,
         sliding: None,
+        lower_thread: None,
         clamps: Some(clamps),
     };
     (joint, loads)

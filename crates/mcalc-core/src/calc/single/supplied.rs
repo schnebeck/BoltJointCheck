@@ -60,6 +60,8 @@ pub struct Supplied {
     /// F_SAu and M_SAu under the lower working loads, where the model gives
     /// them.
     pub lower: Option<[Vec<f64>; 2]>,
+    /// The same with the stress diameter d_S in the free loaded thread.
+    pub lower_thread: Option<[Vec<f64>; 2]>,
     /// Sliding of the interfaces, where the model gives it.
     pub sliding: Option<SlipShares>,
     /// Clamp loads at every bolt, where the model gives them.

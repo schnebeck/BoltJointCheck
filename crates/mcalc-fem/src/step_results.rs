@@ -29,9 +29,10 @@ pub fn lower_loads(
     steps: &Steps,
     types: &[TypeResult],
 ) -> Result<Option<LowerLoads>, Finding> {
-    let Some(settled) = &steps.lower else {
+    let Some(lower) = &steps.lower else {
         return Ok(None);
     };
+    let settled = &lower.settled;
     let first = &steps.settled[0].run;
     let mut values = bolt_results(bolts, first, &settled.run, &[]);
     // The types only serve the solid bolts here; their values stay unused.

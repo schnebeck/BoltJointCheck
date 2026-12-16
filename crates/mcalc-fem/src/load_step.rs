@@ -18,6 +18,7 @@
 //! S_G,erf exceeds one. A step that does not settle leaves the main result
 //! as it is and is only marked.
 
+use fem_contact::friction::Slide;
 use fem_contact::kernel::{Contact, Settled, State};
 
 use crate::bolt_entries::beams;
@@ -38,6 +39,18 @@ pub enum Raised {
     },
     /// The contact did not settle under the raised loads.
     Unsettled { scale: f64 },
+}
+
+/// The step under the lower working loads with the contact state at its
+/// end and the O-ring forces of its last round.
+#[derive(Debug, Clone)]
+pub struct Lower {
+    /// The load ratio, the factor on the loads.
+    pub ratio: f64,
+    pub settled: Settled,
+    pub closed: Vec<bool>,
+    pub slide: Slide,
+    pub seal: Vec<(usize, f64)>,
 }
 
 /// S_G,erf where the step with raised loads runs; none otherwise.
@@ -79,6 +92,18 @@ impl Loading<'_> {
             .settle_with(state, &entries, &loaded, &mut rounds);
         let found = settled.map_err(|error| rounds.finding(error))?;
         Ok((found, rounds.seal))
+    }
+
+    /// The step under the loads times the load ratio `ratio`.
+    pub fn lower(&self, state: &mut State, ratio: f64) -> Result<Lower, Finding> {
+        let (settled, seal) = self.settle(state, ratio)?;
+        Ok(Lower {
+            ratio,
+            settled,
+            closed: state.closed.clone(),
+            slide: state.slide.clone(),
+            seal,
+        })
     }
 
     /// The step under the loads times `scale`; a contact that does not

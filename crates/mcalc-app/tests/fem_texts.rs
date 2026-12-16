@@ -234,6 +234,7 @@ fn notes_name_pairs_that_the_values_with_stress_diameter_would_change() {
     let mut span = ThreadSpan {
         added: vec![500.0],
         bending: vec![700.0],
+        lower: None,
         changed: 10,
         seconds: 1.0,
     };

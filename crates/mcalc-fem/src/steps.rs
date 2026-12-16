@@ -33,7 +33,7 @@ use crate::contact::JointRounds;
 use crate::fem_bolts::FemBolt;
 use crate::fem_setup::Setup;
 use crate::finding::Finding;
-use crate::load_step::{raised_scale, Loading, Raised};
+use crate::load_step::{raised_scale, Loading, Lower, Raised};
 use crate::outcome::ends;
 use crate::seal::Seals;
 use crate::settle_gauge::{wanted, Gauge};
@@ -57,9 +57,9 @@ pub struct Stage<'a> {
 #[derive(Debug, Clone)]
 pub struct Steps {
     pub settled: [Settled; 2],
-    /// The settled state under the lower working loads; none for a load
-    /// ratio of zero, where the lower state is the preload alone.
-    pub lower: Option<Settled>,
+    /// The step under the lower working loads; none for a load ratio of
+    /// zero, where the lower state is the preload alone.
+    pub lower: Option<Lower>,
     /// The step under the loads times the required safety against
     /// slipping; none where it does not run.
     pub raised: Option<Raised>,
@@ -182,7 +182,7 @@ pub fn two_steps(
     };
     let (second, seal_second) = loading.settle(&mut state, 1.0)?;
     let lower = match lower_state {
-        Some(mut lower_state) => Some(loading.settle(&mut lower_state, ratio)?.0),
+        Some(mut lower_state) => Some(loading.lower(&mut lower_state, ratio)?),
         None => None,
     };
     let raised = match (raise, raised_state) {
