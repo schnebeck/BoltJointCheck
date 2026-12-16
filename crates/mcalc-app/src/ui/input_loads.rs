@@ -22,6 +22,7 @@ fn new_load(loads: &[Load]) -> Load {
         point: [0.0; 3],
         force: [0.0; 3],
         moment: [0.0; 3],
+        plate_pressure: false,
     }
 }
 
@@ -36,6 +37,8 @@ fn row(ui: &mut Ui, load: &mut Load) -> bool {
     for component in &mut load.moment {
         cells::scaled_number(ui, component, NMM_PER_NM);
     }
+    ui.checkbox(&mut load.plate_pressure, "")
+        .on_hover_text(tr("input.plate_pressure_hint"));
     let removed = cells::remove_button(ui);
     ui.end_row();
     removed
@@ -57,6 +60,7 @@ pub fn show(ui: &mut Ui, loads: &mut Vec<Load>) {
                 cells::with_unit("M_x", "Nm"),
                 cells::with_unit("M_y", "Nm"),
                 cells::with_unit("M_z", "Nm"),
+                tr("input.plate_pressure").to_string(),
             ],
         );
         for (index, load) in loads.iter_mut().enumerate() {

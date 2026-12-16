@@ -30,7 +30,7 @@ fn quantity_row(symbol: &str, value: f64, unit: &str) -> Vec<Cell> {
 
 fn resultant_table(total: &Resultant) -> ResultTable {
     let [mx, my, mz] = total.moment.map(|moment| moment / NMM_PER_NM);
-    ResultTable {
+    let mut table = ResultTable {
         title: "table.resultant",
         subject: String::new(),
         columns: vec![
@@ -48,7 +48,13 @@ fn resultant_table(total: &Resultant) -> ResultTable {
             quantity_row("M_y", my, "Nm"),
             quantity_row("M_z", mz, "Nm"),
         ],
+    };
+    if total.plate_force != 0.0 {
+        table
+            .rows
+            .push(quantity_row("p A_I", total.plate_force, "N"));
     }
+    table
 }
 
 /// The loads per bolt; the torque M_Y only when a bolt carries one.

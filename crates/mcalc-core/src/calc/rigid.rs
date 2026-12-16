@@ -17,6 +17,12 @@
 //!   bending moments in the simplified form that keeps the Steiner component
 //!   only, Eq. (19) and (25).
 //!
+//! - Internal pressure on a circular plate clamped all round on the bolt
+//!   circle, 6.3.2.4: the plate moment M = D_I p A_I / (8 n_S) of Eq.
+//!   (43) adds F_AM = p A_I / (4 n_S) to each bolt, Eq. (44), a quarter of
+//!   the share F_A = p A_I / n_S of Eq. (45); F_Amax = 1.25 p A_I / n_S,
+//!   Eq. (46). A load marked as such pressure gives p A_I as its F_y.
+//!
 //! - Torque about the bolt axis: bolts that all stand in S have no lever
 //!   arm; each carries an even share M_Y of the moment about y by friction
 //!   in its interface, VDI 2230 Blatt 1, (R2/1), as the central bolt of
@@ -42,6 +48,8 @@ use crate::model::Joint;
 
 /// Share below which a second moment of the array counts as zero.
 const DEGENERATE: f64 = 1e-9;
+/// Share F_AM / F_A of the plate moment under internal pressure, Eq. (44).
+const PLATE_SHARE: f64 = 0.25;
 /// Share of the acting moment below which a component counts as zero.
 const NEGLIGIBLE: f64 = 1e-6;
 
@@ -54,6 +62,9 @@ pub struct Resultant {
     pub force: [f64; 3],
     /// Moments about x, y and z; y is the torsional moment.
     pub moment: [f64; 3],
+    /// Sum p A_I of the axial forces of internal pressure on a circular
+    /// plate, 6.3.2.4.
+    pub plate_force: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -90,6 +101,7 @@ pub fn resultant(joint: &Joint) -> Result<Resultant, CalcError> {
     ];
     let mut force = [0.0; 3];
     let mut moment = [0.0; 3];
+    let mut plate_force = 0.0;
     for load in &joint.loads {
         let arm = [
             load.point[0] - centroid[0],
@@ -97,6 +109,9 @@ pub fn resultant(joint: &Joint) -> Result<Resultant, CalcError> {
             load.point[2] - centroid[1],
         ];
         let transfer = cross(arm, load.force);
+        if load.plate_pressure {
+            plate_force += load.force[1];
+        }
         for axis in 0..3 {
             force[axis] += load.force[axis];
             moment[axis] += load.moment[axis] + transfer[axis];
@@ -106,6 +121,7 @@ pub fn resultant(joint: &Joint) -> Result<Resultant, CalcError> {
         centroid,
         force,
         moment,
+        plate_force,
     })
 }
 
@@ -125,7 +141,10 @@ pub fn distribute(joint: &Joint) -> Result<(Resultant, Vec<BoltLoad>), CalcError
     let loads = offsets
         .iter()
         .map(|offset| BoltLoad {
-            axial: total.force[1] / count + shift + slope[0] * offset[0] + slope[1] * offset[1],
+            axial: (total.force[1] + PLATE_SHARE * total.plate_force) / count
+                + shift
+                + slope[0] * offset[0]
+                + slope[1] * offset[1],
             shear: [
                 total.force[0] / count + twist * offset[1],
                 total.force[2] / count - twist * offset[0],

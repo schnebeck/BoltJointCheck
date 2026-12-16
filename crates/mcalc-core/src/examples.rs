@@ -48,6 +48,7 @@ impl Joint {
                 point: [0.0, 60.0, 120.0],
                 force: [3000.0, 8000.0, 0.0],
                 moment: [0.0, 0.0, 0.0],
+                plate_pressure: false,
             }],
             assembly: Assembly::example(),
             fem: Default::default(),
@@ -83,6 +84,7 @@ impl Joint {
                 point: [0.0, 50.0, 50.0],
                 force: [0.0, 6000.0, 0.0],
                 moment: [0.0, 0.0, 0.0],
+                plate_pressure: false,
             }],
             fem: Default::default(),
             assembly: Assembly {

@@ -29,6 +29,7 @@ fn load(force: [f64; 3], moment: [f64; 3]) -> Load {
         point: [10.0, 20.0, 30.0],
         force,
         moment,
+        plate_pressure: false,
     }
 }
 

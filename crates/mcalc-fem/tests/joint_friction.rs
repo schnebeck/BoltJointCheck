@@ -36,6 +36,7 @@ fn sleeve_joint(shear: f64) -> Joint {
             point: [0.0; 3],
             force: [shear, 0.0, 0.0],
             moment: [0.0; 3],
+            plate_pressure: false,
         });
     }
     joint

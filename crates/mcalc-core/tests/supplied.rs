@@ -133,6 +133,7 @@ fn slipping_is_judged_by_the_residual_clamp_load() {
         point: [0.0, 0.0, 0.0],
         force,
         moment,
+        plate_pressure: false,
     };
     joint.loads = vec![load([3000.0, 500.0, 4000.0], [0.0; 3])];
     let friction = joint.assembly.friction_interface;

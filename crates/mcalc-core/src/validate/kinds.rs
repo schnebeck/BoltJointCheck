@@ -48,7 +48,9 @@ impl IssueKind {
             | IssueKind::BodyTemperature
             | IssueKind::ProofStressMissing
             | IssueKind::ExpansionMissing
-            | IssueKind::BoltTemperature => Severity::Warning,
+            | IssueKind::BoltTemperature
+            | IssueKind::PlateCircle
+            | IssueKind::PlateEccentric => Severity::Warning,
             _ => Severity::Error,
         }
     }
@@ -86,7 +88,9 @@ impl IssueKind {
             | IssueKind::HeadOverEdge
             | IssueKind::NutOverEdge
             | IssueKind::MixedDiameters => Section::Bolts,
-            IssueKind::NoLoads => Section::Loads,
+            IssueKind::NoLoads | IssueKind::PlateCircle | IssueKind::PlateEccentric => {
+                Section::Loads
+            }
             IssueKind::FemBody
             | IssueKind::FemSameBody
             | IssueKind::FemPreload

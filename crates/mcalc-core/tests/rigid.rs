@@ -32,6 +32,7 @@ fn joint(points: &[[f64; 2]], point: [f64; 3], force: [f64; 3], moment: [f64; 3]
             point,
             force,
             moment,
+            plate_pressure: false,
         }],
     }
 }

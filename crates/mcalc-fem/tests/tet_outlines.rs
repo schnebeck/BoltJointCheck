@@ -124,6 +124,7 @@ fn the_hollow_structure_of_case_195_carries_a_tapped_m3_through_the_analysis() {
         point: [0.0, 3.0, 0.0],
         force: [0.0, LOAD, 0.0],
         moment: [0.0; 3],
+        plate_pressure: false,
     }];
     joint.fem.mesh = MeshLevel::Fine;
     let analysis = analyse(&joint, &Options::default()).expect("an analysis");

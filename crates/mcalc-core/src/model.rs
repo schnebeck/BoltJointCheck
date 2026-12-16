@@ -94,6 +94,10 @@ pub struct Load {
     pub force: [f64; 3],
     /// Moments about x, y and z.
     pub moment: [f64; 3],
+    /// F_y is the internal pressure p A_I on a circular plate clamped all
+    /// round on the bolt circle (VDI 2230 Blatt 2, 6.3.2.4, Figure 20).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub plate_pressure: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

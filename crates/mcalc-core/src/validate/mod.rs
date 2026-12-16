@@ -17,6 +17,7 @@ pub mod fem_shape;
 mod groove;
 mod kinds;
 mod oring;
+mod plate;
 mod temperature;
 
 use crate::model::Joint;
@@ -87,6 +88,12 @@ pub enum IssueKind {
     YieldHardening,
     /// Values: bore d_b of a hollow bolt, the smallest diameter of the bolt.
     BoreSize,
+    /// Subject: the load. Internal pressure on a circular plate, but the
+    /// bolts do not stand on one circle.
+    PlateCircle,
+    /// Subject: the load. Internal pressure on a circular plate together
+    /// with an eccentric fastener type.
+    PlateEccentric,
     /// Values: chamfer d_ha at the hole, bearing diameter d_W of the head.
     ChamferSize,
     /// Values: own friction radius r_a, zero.
@@ -283,5 +290,6 @@ pub fn validate(joint: &Joint) -> Vec<Issue> {
     adjoining::check(joint, &mut issues);
     groove::check(joint, &mut issues);
     temperature::check(joint, &mut issues);
+    plate::check(joint, &mut issues);
     issues
 }

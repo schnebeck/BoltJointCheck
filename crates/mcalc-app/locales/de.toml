@@ -143,6 +143,8 @@ washer_value = "{0}: {1}"
 tapped_body = "{0} ({1})"
 
 [input]
+plate_pressure = "Innendruck"
+plate_pressure_hint = "Häkchen, wenn F_y dieser Last der Innendruck p · A_I auf einen Deckel ist, der als Kreisplatte am Lochkreis ringsum eingespannt ist. Die Platte biegt sich und drückt mit dem Einspannmoment M = D_I · p · A_I/(8 · n_S) zusätzlich auf die Schrauben: Jede Schraube erhält F_AM = p · A_I/(4 · n_S), ein Viertel ihres Anteils am Druck, zusammen F_Amax = 1,25 · p · A_I/n_S (VDI 2230 Blatt 2, Abschnitt 6.3.2.4, Gl. (43) bis (46)). Nicht zusammen mit der exzentrischen Belastung eines Schraubentyps verwenden, die dieselbe Biegung nach Blatt 1 rechnet."
 bodies = "Körper"
 bolts = "Schrauben und Lochbilder"
 loads = "Lasten"
@@ -558,6 +560,8 @@ shank_section_size = "Schraubentyp {0}: Jeder Schaftabschnitt braucht eine Läng
 shank_section_wide = "Schraubentyp {0}: Ein Schaftabschnitt mit d = {2} mm passt nicht durch die Bohrung d_h = {3} mm."
 hot_modulus = "{0}: Der eigene E-Modul im Betrieb von {2} MPa muss größer als null sein."
 load_cycles = "Schraubentyp {0}: Die Zeitfestigkeit gilt nach VDI 2230 Blatt 1, Abschnitt 5.5.3, erst für mehr als {3} Schwingspiele; eingegeben sind N_Z = {2}."
+plate_circle = "Last {0}: Der Innendruck auf eine eingespannte Kreisplatte setzt mindestens drei Schrauben auf einem Kreis voraus (VDI 2230 Blatt 2, Abschnitt 6.3.2.4). Die Schrauben stehen nicht so; der Zuschlag von 25 % auf die Axialkraft ist dann nur eine Näherung."
+plate_eccentric = "Last {0}: Die Biegung der Platte unter Innendruck zählt doppelt, als Zuschlag von 25 % nach VDI 2230 Blatt 2, Gl. (46), und in der exzentrischen Belastung eines Schraubentyps nach Blatt 1. Nur eines von beiden wählen."
 chamfer_size = "Schraubentyp {0}: Die Fase an der Bohrung d_ha = {2} mm muss größer als der Bohrungsdurchmesser d_h und kleiner als der Auflagedurchmesser d_W = {3} mm sein."
 bore_size = "Schraubentyp {0}: Die Bohrung der Hohlschraube d_b = {2} mm muss größer als null und kleiner als der kleinste Durchmesser der Schraube {3} mm sein."
 friction_radius = "Schraubentyp {0}: Der eigene Reibradius der Trennfuge r_a = {2} mm muss größer als null sein."
