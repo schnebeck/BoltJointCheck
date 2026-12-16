@@ -14,10 +14,11 @@
 //! n = 1 (VDI 2230 Blatt 2:2014-12, note a) of Figure 2); with a given
 //! factor n it is Phi_n = n Phi_K.
 
-use std::f64::consts::PI;
-
 use super::bearing::{self, Bearing};
 use super::engagement::Engagement;
+use super::equations::{
+    comparative_stress, fatigue_limit_rolled_before, polar_modulus, thread_moment,
+};
 use super::head_capacity::{head_capacity, HeadCapacity};
 use super::preload::{thread_term, Preload};
 use super::shear::Shear;
@@ -120,18 +121,23 @@ pub fn checks(
     let stress_diameter = thread.stress_diameter();
     // Eq. (149): tension and the bending of the largest additional moment.
     let tension = bolt_load / thread.stress_area() + loading.bending;
-    let thread_moment = preload.permitted * thread.d2 / 2.0 * thread_term(fastener, thread);
-    let torsion = thread_moment / (PI / 16.0 * stress_diameter.powi(3));
-    let working_stress = (tension * tension + 3.0 * (TORSION_SHARE * torsion).powi(2)).sqrt();
+    let moment = thread_moment(preload.permitted, thread.d2, thread_term(fastener, thread));
+    let torsion = moment / polar_modulus(stress_diameter);
+    let working_stress = comparative_stress(tension, torsion, TORSION_SHARE);
 
     let amplitude = loading.amplitude;
     let steel = fastener.strength.stainless().is_none();
-    let fatigue_limit = steel.then(|| 0.85 * (150.0 / thread.d + 45.0));
+    let fatigue_limit = steel.then(|| fatigue_limit_rolled_before(thread.d));
     let fatigue_safety = fatigue_limit
         .filter(|_| amplitude > 0.0)
         .map(|limit| limit / amplitude);
 
-    let bearings = bearing::bearings(joint, fastener, preload.permitted, bolt_load)?;
+    // (R10/2): the largest preload in service F_Vmax = F_Mzul - F_Z, as
+    // F_Mmin = F_Vmin + F_Z of Eq. (135), plus F_SAmax; a thermal loss
+    // counts as none.
+    let pressing =
+        preload.permitted - preload.embedding_loss + additional_load - preload.thermal.min(0.0);
+    let bearings = bearing::bearings(joint, fastener, preload.permitted, pressing)?;
     let worst = *bearing::governing(&bearings);
     let nut_carries = assembly
         .has_nut()

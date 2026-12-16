@@ -108,7 +108,8 @@ fn compressive_load_does_not_lower_the_required_preload() {
 #[test]
 fn example_checks_match_the_hand_calculation() {
     let joint = Joint::example();
-    let checks = verify(&joint).unwrap().checks;
+    let found = verify(&joint).unwrap();
+    let checks = found.checks;
     assert_within(checks.additional_load, 1255.92, 1e-5);
     assert_within(checks.working_stress, 555.273, 1e-5);
     assert_within(checks.yield_safety, 1.152_59, 1e-5);
@@ -116,8 +117,12 @@ fn example_checks_match_the_hand_calculation() {
     assert_within(checks.fatigue_limit.unwrap(), 48.875, 1e-12);
     assert_within(checks.fatigue_safety.unwrap(), 6.558_37, 1e-5);
     assert_within(checks.pressure_assembly, 588.224, 1e-5);
-    assert_within(checks.pressure_working, 605.361, 1e-5);
-    assert_within(checks.pressure_safety, 700.0 / 605.361, 1e-5);
+    // (R10/2) with F_Vmax = F_Mzul - F_Z: the pressure of F_Mzul + F_SAmax
+    // less the share of the embedding loss.
+    let area = found.preload.permitted / 588.224;
+    let working = 605.361 - found.preload.embedding_loss / area;
+    assert_within(checks.pressure_working, working, 1e-5);
+    assert_within(checks.pressure_safety, 700.0 / working.max(588.224), 1e-5);
     let (index, safety) = checks.slip.unwrap();
     assert_eq!(joint.bolts()[index].name, "S2");
     assert_within(safety, 1.479_00, 1e-5);

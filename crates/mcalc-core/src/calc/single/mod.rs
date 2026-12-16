@@ -27,6 +27,7 @@ pub mod checks;
 pub mod eccentric;
 pub mod eccentric_layout;
 pub mod engagement;
+pub mod equations;
 pub mod head_capacity;
 pub mod lift_off;
 pub mod point;

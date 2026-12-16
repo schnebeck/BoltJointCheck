@@ -1027,7 +1027,7 @@ hole_safety = "S_L – Sicherheit gegen Lochleibung: h · d_τ · R_p0,2 geteilt
 slip_global = "S_G,gl – Globale Sicherheit gegen Gleiten der ganzen Trennfuge: Reibkraft aus der Restklemmkraft des Modells, geteilt durch die Querkraft (VDI 2230 Blatt 2, Gl. (94))."
 bearing_area = "A_p – Auflagefläche unter Kopf, Mutter oder Scheibe, die die Flächenpressung trägt (VDI 2230 Blatt 1, R10)."
 pressure_assembly = "p_Mmax – Größte Flächenpressung unter der Auflage im Montagezustand, aus F_Mzul (VDI 2230 Blatt 1, R10)."
-pressure_working = "p_Bmax – Größte Flächenpressung unter der Auflage im Betrieb, aus der größten Schraubenkraft (VDI 2230 Blatt 1, R10)."
+pressure_working = "p_Bmax – Größte Flächenpressung unter der Auflage im Betrieb, aus der größten Vorspannkraft im Betrieb F_Vmax = F_Mzul − F_Z und F_SAmax (VDI 2230 Blatt 1, R10/2)."
 limit_pressure = "p_G – Grenzflächenpressung des Werkstoffs unter der Auflage; Eingabe beim Werkstoff, Richtwerte in VDI 2230 Blatt 1, Tabelle A9."
 pressure_safety = "S_p – Sicherheit gegen Flächenpressung: p_G geteilt durch die größte Pressung unter der Auflage; erfüllt ab 1 (VDI 2230 Blatt 1, R10)."
 row_index = "i – Nummer der Schraube in der Reihe, vom lastfernen Ende aus gezählt."

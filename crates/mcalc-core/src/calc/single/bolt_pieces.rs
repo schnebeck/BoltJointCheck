@@ -26,6 +26,7 @@
 
 use std::f64::consts::PI;
 
+use super::equations::bar_resilience;
 use crate::assembly::{HeadKind, JointKind};
 use crate::data::thread::Thread;
 use crate::fastener::Fastener;
@@ -65,7 +66,7 @@ impl Piece {
 
     /// Axial resilience l_i / (E A_i) in mm/N.
     pub fn resilience(&self) -> f64 {
-        self.length / (self.modulus * self.area)
+        bar_resilience(self.length, self.modulus, self.area)
     }
 
     /// Bending resilience l_i / (E I_i) in 1/(N mm), Eq. (33).

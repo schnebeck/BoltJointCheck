@@ -18,6 +18,7 @@
 
 use std::f64::consts::PI;
 
+use super::equations::{strength_ratio, thread_overlap};
 use crate::calc::CalcError;
 use crate::data::strength;
 use crate::data::thread::Thread;
@@ -25,8 +26,6 @@ use crate::data::tolerance;
 use crate::geometry::edge_distance;
 use crate::model::Joint;
 
-/// Tangent of half the flank angle of the thread.
-const FLANK_TANGENT: f64 = 0.577_350_269_189_625_8;
 /// Largest tensile strength of the bolt over the minimum one.
 const STRENGTH_SCATTER: f64 = 1.2;
 /// Supplement m_Zu for the threads without full contact, in pitches.
@@ -67,7 +66,7 @@ impl Engagement {
 
 /// Factor P / 2 + (a - b) tan 30 of the shear areas, Eq. (197) and (198).
 fn overlap(thread: &Thread, outer: f64, inner: f64) -> f64 {
-    thread.pitch / 2.0 + (outer - inner) * FLANK_TANGENT
+    thread_overlap(thread.pitch, outer, inner)
 }
 
 fn widening_factor(ratio: f64) -> Option<f64> {
@@ -134,10 +133,14 @@ pub fn engagement(
     let limits = tolerance::limits(thread).ok_or(CalcError::ThreadTolerance)?;
     let bolt_strength = strength::tensile_strength(fastener.strength, thread.d);
     let internal_minor = tolerance::internal_minor(thread);
-    let strength_ratio = thread.d * overlap(thread, thread.d, thread.d2)
-        / (internal_minor * overlap(thread, thread.d2, internal_minor))
-        * joint.bodies[0].material.tensile_strength
-        / bolt_strength;
+    let strength_ratio = strength_ratio(
+        thread.d,
+        thread.d2,
+        internal_minor,
+        thread.pitch,
+        joint.bodies[0].material.tensile_strength,
+        bolt_strength,
+    );
     let material_ratio = material_diameter(joint, kind) / thread.d;
     let widening = widening_factor(material_ratio);
     let breaking_load = STRENGTH_SCATTER * bolt_strength * thread.stress_area();

@@ -16,8 +16,7 @@
 //! cone section starts with the large diameter of the section before it,
 //! Eq. (52), and the resiliences of all sections add up, Eq. (53).
 
-use std::f64::consts::PI;
-
+use super::equations::{cone_resilience, sleeve_resilience};
 use crate::assembly::JointKind;
 use crate::fastener::Fastener;
 use crate::model::Joint;
@@ -76,15 +75,12 @@ pub struct Solid {
 impl Solid {
     /// Cone section of the length `length` that starts with `start`, Eq. (46).
     fn cone(&self, start: f64, length: f64, modulus: f64) -> f64 {
-        let end = start + 2.0 * length * self.tangent;
-        let hole = self.hole;
-        let ratio = (start + hole) * (end - hole) / ((start - hole) * (end + hole));
-        ratio.ln() / (modulus * hole * PI * self.tangent)
+        cone_resilience(start, length, self.hole, self.tangent, modulus)
     }
 
     /// Sleeve section, Eq. (49).
     fn sleeve(&self, length: f64, modulus: f64) -> f64 {
-        4.0 * length / (modulus * PI * (self.outer * self.outer - self.hole * self.hole))
+        sleeve_resilience(length, self.outer, self.hole, modulus)
     }
 
     /// Cone height l_V, Eq. (47), for the clamp length `clamp_length`.

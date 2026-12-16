@@ -92,7 +92,8 @@ fn side(
 }
 
 /// All bearing surfaces of a bolting point of the type `fastener` under the
-/// assembly preload `preload` and the largest bolt load `bolt_load`.
+/// assembly preload `preload`, (R10/1), and the largest force on the
+/// bearing in service `bolt_load`, (R10/2).
 pub fn bearings(
     joint: &Joint,
     fastener: &Fastener,

@@ -11,6 +11,7 @@
 //! values depend on the fastener type and the clamped bodies only, so they
 //! exist before any load distribution.
 
+use super::equations::embedding_loss;
 use super::preload::permitted_preload;
 use super::resilience::{resilience, Resilience};
 use super::CalcError;
@@ -44,7 +45,7 @@ pub fn point(joint: &Joint, kind: usize) -> Result<Point, CalcError> {
         return Err(CalcError::AssemblyValue);
     }
     let smallest = permitted / factor;
-    let service = smallest - fastener.embedding / (resilience.bolt + resilience.parts);
+    let service = smallest - embedding_loss(fastener.embedding, resilience.bolt, resilience.parts);
     if !(service.is_finite() && service > 0.0) {
         return Err(CalcError::AssemblyValue);
     }

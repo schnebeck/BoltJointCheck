@@ -23,6 +23,9 @@ use crate::fastener::Fastener;
 use crate::model::Joint;
 
 use super::bolt_pieces::{bolt_pieces, BoltPieces};
+use super::equations::{
+    cone_tangent_tapped, cone_tangent_through, limit_diameter, load_factor, tapped_supplement,
+};
 use super::stack::{layers, Solid};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -83,9 +86,9 @@ fn cone_tangent(base_diameter: f64, [bearing, coefficient]: [f64; 2], clamp_leng
     let length_ratio = clamp_length / bearing;
     let diameter_ratio = base_diameter / bearing;
     if coefficient > 1.0 {
-        0.348 + 0.013 * length_ratio.ln() + 0.193 * diameter_ratio.ln()
+        cone_tangent_tapped(length_ratio, diameter_ratio)
     } else {
-        0.362 + 0.032 * (length_ratio / 2.0).ln() + 0.153 * diameter_ratio.ln()
+        cone_tangent_through(length_ratio, diameter_ratio)
     }
 }
 
@@ -137,7 +140,7 @@ pub fn resilience_with(
         tangent,
         coefficient: ends[1],
     };
-    let limit_diameter = solid.bearing + solid.coefficient * clamp_length * tangent;
+    let limit_diameter = limit_diameter(solid.bearing, solid.coefficient, clamp_length, tangent);
     let mut pieces = bolt_pieces(joint, fastener, thread, clamp_length);
     if stress_thread {
         pieces = pieces.with_stress_thread(thread);
@@ -145,8 +148,8 @@ pub fn resilience_with(
     let bolt = pieces.resilience();
     let parts = solid.resilience(&layers);
     // Supplement delta_PZu for the load path through a tapped thread, Eq. (81).
-    let supplement = (w - 1.0) * pieces.nut.resilience();
-    let load_factor = (parts + supplement) / (bolt + parts);
+    let supplement = tapped_supplement(w, pieces.nut.resilience());
+    let load_factor = load_factor(parts, supplement, bolt);
     let [bolt_share, clamp_share] = assembly.introduction.factors(clamp_length);
     Ok(Resilience {
         clamp_length,

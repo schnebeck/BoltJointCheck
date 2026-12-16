@@ -18,17 +18,13 @@
 //! asks for the load introduction factor n = 0 here, that is Phi = 0; with a
 //! given factor n the load factor is Phi_n = n Phi_K.
 
-use std::f64::consts::PI;
-
+use super::equations;
 use super::resilience::Resilience;
 use crate::assembly::{Assembly, JointKind};
 use crate::calc::rigid::BoltLoad;
 use crate::data::thread::Thread;
 use crate::fastener::Fastener;
 use crate::fittings::Turned;
-
-/// Friction term of a thread with a flank angle of 60 degrees, Eq. (124).
-const FLANK_FRICTION: f64 = 1.155;
 
 /// Loads and clamp loads at one bolting point.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -73,14 +69,19 @@ pub struct Preload {
 
 /// Thread term P / (pi d_2) + 1.155 mu_Gmin of Eq. (124).
 pub fn thread_term(fastener: &Fastener, thread: &Thread) -> f64 {
-    thread.pitch / (PI * thread.d2) + FLANK_FRICTION * fastener.friction_thread
+    equations::thread_term(thread.pitch, thread.d2, fastener.friction_thread)
 }
 
 /// Permitted assembly preload F_Mzul of a shank bolt, (R7/2) with d_0 = d_S.
 pub(super) fn permitted_preload(fastener: &Fastener, thread: &Thread, proof_stress: f64) -> f64 {
-    let stress_ratio = 1.5 * thread.d2 / thread.stress_diameter() * thread_term(fastener, thread);
-    let reduction = (1.0 + 3.0 * stress_ratio * stress_ratio).sqrt();
-    thread.stress_area() * fastener.utilization * proof_stress / reduction
+    equations::permitted_preload(
+        thread.stress_area(),
+        thread.stress_diameter(),
+        fastener.utilization,
+        proof_stress,
+        thread.d2,
+        thread_term(fastener, thread),
+    )
 }
 
 /// Friction diameter D_Km of the part that is turned and the factor on the
@@ -108,9 +109,14 @@ pub fn friction_seat(fastener: &Fastener, kind: JointKind) -> (f64, f64) {
 /// Tightening torque M_A, (R13/1).
 fn tightening_torque(fastener: &Fastener, kind: JointKind, thread: &Thread, preload: f64) -> f64 {
     let (friction_diameter, factor) = friction_seat(fastener, kind);
-    let thread_share = 0.16 * thread.pitch + 0.58 * thread.d2 * fastener.friction_thread;
-    let head_share = friction_diameter / 2.0 * factor * fastener.friction_head;
-    preload * (thread_share + head_share)
+    equations::tightening_torque(
+        preload,
+        thread.pitch,
+        thread.d2,
+        fastener.friction_thread,
+        friction_diameter,
+        factor * fastener.friction_head,
+    )
 }
 
 /// Values that are the same at every bolting point.
@@ -135,7 +141,11 @@ impl Common {
         thermal: f64,
     ) -> Common {
         Common {
-            embedding_loss: fastener.embedding / (resilience.bolt + resilience.parts),
+            embedding_loss: equations::embedding_loss(
+                fastener.embedding,
+                resilience.bolt,
+                resilience.parts,
+            ),
             permitted: permitted_preload(fastener, thread, proof_stress),
             relief: 1.0 - resilience.factor_clamp,
             tightening_factor: fastener.tightening_factor,
@@ -163,7 +173,12 @@ fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: f64) -
         clamp_friction,
         clamp_opening,
         clamp_required,
-        preload_min: clamp_required + relieved.max(0.0) + loss,
+        preload_min: equations::min_assembly_preload(
+            clamp_required,
+            relieved.max(0.0),
+            common.embedding_loss,
+            common.thermal.max(0.0),
+        ),
         clamp_residual,
         slip_safety,
     }
