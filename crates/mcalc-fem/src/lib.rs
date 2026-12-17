@@ -45,6 +45,8 @@ pub mod frame;
 pub mod frame_adjoining;
 pub mod frame_room;
 pub mod frame_weld;
+pub mod free_hold;
+pub mod free_parts;
 pub mod imported;
 pub mod imported_sets;
 pub mod joint_model;

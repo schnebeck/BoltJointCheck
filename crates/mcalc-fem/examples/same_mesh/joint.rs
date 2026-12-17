@@ -26,7 +26,7 @@ use mcalc_core::model::Joint;
 use mcalc_fem::bolt_entries::split;
 use mcalc_fem::contact::{pairs, STIFFNESS};
 use mcalc_fem::fem_bolts::{fem_bolts, points, FemBolt};
-use mcalc_fem::fem_setup::{build, Setup};
+use mcalc_fem::fem_setup::{build, Hold, Setup};
 use mcalc_fem::outcome::ends;
 use mcalc_fem::seal::Seals;
 use mcalc_fem::steps::{two_steps, Stage, Steps};
@@ -143,7 +143,12 @@ pub fn write_joint(
         bolt.section.torsion = 0.0;
         bolt.matrix = stiffness(&bolt.section);
     }
-    let setup = build(mesh, joint, &bolts, pull.is_some()).map_err(named)?;
+    let hold = if pull.is_some() {
+        Hold::Foot
+    } else {
+        Hold::Faces
+    };
+    let setup = build(mesh, joint, &bolts, hold).map_err(named)?;
     let base = Base::new(&setup.model, &limits).map_err(|error| named(error.into()))?;
     let pairs = pairs(mesh, variant.friction);
     let watch = Watch::new(None, limits.seconds);

@@ -28,11 +28,13 @@ pub enum Step {
     Assemble,
     Preload,
     Load,
+    /// The preload of the free plates (see `free_parts`).
+    Plates,
     Span,
 }
 
 impl Step {
-    pub const COUNT: usize = 5;
+    pub const COUNT: usize = 6;
 
     /// Number of the step, counted from 1.
     pub fn number(self) -> usize {
@@ -41,7 +43,8 @@ impl Step {
             Step::Assemble => 2,
             Step::Preload => 3,
             Step::Load => 4,
-            Step::Span => 5,
+            Step::Plates => 5,
+            Step::Span => 6,
         }
     }
 }

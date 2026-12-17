@@ -21,8 +21,9 @@ use crate::bolt_clamp::bolt_clamps;
 use crate::bolt_entries::beam_entries;
 use crate::contact::pairs;
 use crate::fem_bolts::{fem_bolts, points, BoltMode};
-use crate::fem_setup::build;
+use crate::fem_setup::{build, Hold};
 use crate::finding::Finding;
+use crate::free_parts::{free_run, Free};
 use crate::mesh::Mesh;
 use crate::outcome::{bolt_results, interface_results, type_results};
 use crate::result::{Analysis, Sizes};
@@ -97,7 +98,12 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     for (bolt, part) in bolts.iter_mut().zip(solids) {
         bolt.solid = Some(Box::new(part));
     }
-    let mut setup = build(&mesh, joint, &bolts, options.ends.is_some())?;
+    let hold = if options.ends.is_some() {
+        Hold::Foot
+    } else {
+        Hold::Faces
+    };
+    let mut setup = build(&mesh, joint, &bolts, hold)?;
     crate::washers::materials(&mut setup.model, &washers);
     crate::solid_couple::couple(&mut setup.model, &mut bolts);
     let mut base = Base::new(&setup.model, &options.limits)?;
@@ -142,6 +148,23 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     };
     let (steps, sliding) = settled_steps(&contact, &watch, &stage, friction)?;
     let [first, second] = &steps.settled;
+    // The plate resilience comes from free plates (see `free_parts`); a
+    // joint pulled at its bolt ends is free already.
+    let solid = bolts.iter().any(|bolt| bolt.solid.is_some());
+    let free = if solid || options.ends.is_some() {
+        None
+    } else {
+        let free = Free {
+            joint,
+            mesh: &mesh,
+            bolts: &bolts,
+            washers: &washers,
+            limits: &options.limits,
+            friction,
+        };
+        watch.step(Step::Plates);
+        Some(free_run(&free, &watch)?)
+    };
     watch.step(Step::Span);
     let span = thread_span(&Span {
         contact: &contact,
@@ -161,7 +184,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         .collect();
     let clamps = bolt_clamps(&mesh.nodes, &bolts, &pairs, &steps, bodies.len());
     let mut bolt_values = bolt_results(&bolts, &first.run, &second.run, &clamps);
-    let mut types = type_results(joint, &points, &bolts, &first.run);
+    let mut types = type_results(joint, &points, &bolts, free.as_ref().unwrap_or(&first.run));
     let lower = lower_loads(&setup.model, &bolts, &steps, &types)?;
     let wedges = wedges(
         &pairs[cone_start..],

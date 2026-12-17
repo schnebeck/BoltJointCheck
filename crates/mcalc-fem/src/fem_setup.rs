@@ -63,9 +63,21 @@ fn claim(nodes: &[usize], taken: &mut [bool]) -> Vec<usize> {
     free
 }
 
-/// Builds the model. With `ends` the joint has no held face and no load
-/// face; the foot of the first bolt is held instead.
-pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], ends: bool) -> Result<Setup, Finding> {
+/// How the model is held.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hold {
+    /// The held face and the load face of the joint.
+    Faces,
+    /// The foot of the first bolt, rigidly coupled, in its six motions.
+    Foot,
+    /// Three nodes of the lowest face, statically determinate (see
+    /// `free_hold`).
+    Points,
+}
+
+/// Builds the model, held as `hold` says.
+pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], hold: Hold) -> Result<Setup, Finding> {
+    let ends = hold == Hold::Foot;
     let mut model = joint_model(mesh, joint);
     let mut taken = vec![false; mesh.nodes.len()];
     // The rings of a solid bolt only measure the motion of the plates.
@@ -113,7 +125,10 @@ pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], ends: bool) -> Resul
             }
         }
     }
-    if ends {
+    if hold == Hold::Points {
+        crate::free_hold::determinate(&mut model, mesh, joint, &taken)?;
+    }
+    if hold != Hold::Faces {
         let hold = |component: usize| {
             let foot = Dof::Reference {
                 coupling: 0,
@@ -121,7 +136,9 @@ pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], ends: bool) -> Resul
             };
             (foot, 0.0)
         };
-        model.supports.extend((0..6).map(hold));
+        if ends {
+            model.supports.extend((0..6).map(hold));
+        }
         return Ok(Setup {
             model,
             load: None,

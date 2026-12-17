@@ -165,7 +165,8 @@ pub fn interface_results(
     bodies.iter().enumerate().map(result).collect()
 }
 
-/// The fastener types in use; `first` is the state under preload alone.
+/// The fastener types in use; `first` is a state under preload alone, of
+/// free plates where the joint has one (see `free_parts`).
 pub fn type_results(
     joint: &Joint,
     points: &[Option<Point>],

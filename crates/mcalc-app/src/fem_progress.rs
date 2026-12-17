@@ -22,6 +22,7 @@ fn step_name(step: Step) -> &'static str {
         Step::Assemble => tr("fem.step_assemble"),
         Step::Preload => tr("fem.step_preload"),
         Step::Load => tr("fem.step_load"),
+        Step::Plates => tr("fem.step_plates"),
         Step::Span => tr("fem.step_span"),
     }
 }

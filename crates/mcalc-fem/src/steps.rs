@@ -120,6 +120,41 @@ pub(crate) fn tighten(base: &Base, stage: &Stage) -> Result<Vec<f64>, Finding> {
     Ok(tighten)
 }
 
+/// The gauge of the load steps before the first step.
+fn gauge<'a>(contact: &Contact, stage: &Stage<'a>, friction: Option<f64>) -> Gauge<'a> {
+    let faces = contact
+        .pairs
+        .iter()
+        .map(|pair| pair.group + 1)
+        .max()
+        .unwrap_or(0);
+    Gauge {
+        bolts: stage.bolts,
+        model: &stage.setup.model,
+        faces,
+        friction: friction.unwrap_or(stage.joint.assembly.friction_interface),
+        before: None,
+        sections: None,
+        tolerance: wanted(),
+    }
+}
+
+/// Runs the preload step alone, with sliding as in `two_steps`.
+pub fn preload_step(
+    contact: &Contact,
+    watch: &Watch,
+    stage: &Stage,
+    friction: Option<f64>,
+) -> Result<Settled, Finding> {
+    let tighten = tighten(contact.base, stage)?;
+    let mut state = State::new(contact.pairs.len(), friction.is_some());
+    let gauge = gauge(contact, stage, friction);
+    let preloaded = preload_entries(contact.base, stage.bolts)?;
+    let mut rounds = JointRounds::new(watch, &gauge, stage.seal, None);
+    let settled = contact.settle_with(&mut state, &preloaded, &tighten, &mut rounds);
+    settled.map_err(|error| rounds.finding(error))
+}
+
 /// Runs both load steps. With a coefficient of friction the closed pairs
 /// slide beyond Coulomb's limit; without one they stick. The coefficient
 /// of every pair is its own; the one given here reads the sliding shares.
@@ -132,21 +167,7 @@ pub fn two_steps(
     let base = contact.base;
     let tighten = tighten(base, stage)?;
     let mut state = State::new(contact.pairs.len(), friction.is_some());
-    let faces = contact
-        .pairs
-        .iter()
-        .map(|pair| pair.group + 1)
-        .max()
-        .unwrap_or(0);
-    let mut gauge = Gauge {
-        bolts: stage.bolts,
-        model: &stage.setup.model,
-        faces,
-        friction: friction.unwrap_or(stage.joint.assembly.friction_interface),
-        before: None,
-        sections: None,
-        tolerance: wanted(),
-    };
+    let mut gauge = gauge(contact, stage, friction);
     let preloaded = preload_entries(base, stage.bolts)?;
     watch.step(Step::Preload);
     let mut rounds = JointRounds::new(watch, &gauge, stage.seal, None);
