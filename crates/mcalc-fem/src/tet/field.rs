@@ -45,6 +45,9 @@ pub struct Grade {
     pub share: f64,
     /// Largest edge length within a body, in body thicknesses.
     pub depth: f64,
+    /// Whether the bearing rings of head and nut get edges of their width
+    /// (see `bearing`).
+    pub bearing: bool,
 }
 
 impl Grade {
@@ -54,6 +57,7 @@ impl Grade {
         growth: 0.5,
         share: 0.25,
         depth: 1.0,
+        bearing: true,
     };
     pub const FINE: Grade = Grade {
         low: 0.38,
@@ -61,6 +65,7 @@ impl Grade {
         growth: 0.43,
         share: 0.25,
         depth: 1.0,
+        bearing: true,
     };
 }
 
@@ -82,8 +87,9 @@ pub struct Field {
     pub span: [f64; 2],
     /// Lowest and highest y of every body with its largest edge length.
     pub layers: Vec<([f64; 2], f64)>,
-    /// Ring grooves and cones of countersinks: centre, inner and outer
-    /// radius, lowest and highest y and the edge length there.
+    /// Ring grooves, cones of countersinks and bearing rings of heads and
+    /// nuts (see `bearing`): centre, inner and outer radius, lowest and
+    /// highest y and the edge length there.
     pub grooves: Vec<(Point, [f64; 2], [f64; 2], f64)>,
     /// Thin webs between openings and outlines (see `web`).
     pub webs: Vec<Web>,
@@ -130,6 +136,9 @@ impl Field {
             .filter_map(groove)
             .collect();
         grooves.extend(cone_patches(joint));
+        if grade.bearing {
+            grooves.extend(crate::tet::bearing::bearing_patches(joint));
+        }
         let layers = layers
             .iter()
             .zip(&joint.bodies)

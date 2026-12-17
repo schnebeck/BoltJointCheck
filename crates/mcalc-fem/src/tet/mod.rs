@@ -16,6 +16,7 @@
 //! every joint with this mesher first; the extruding one takes over a joint
 //! it refuses.
 
+pub mod bearing;
 pub mod build;
 pub mod chains;
 pub mod check;

@@ -125,6 +125,12 @@ fn close_holes() -> Joint {
 fn two_close_holes_leave_a_web_between_them() {
     let joint = close_holes();
     let (grade, segments) = grade(MeshLevel::Coarse);
+    // The rings of the two overlapping heads do not close as fine bearing
+    // rings; the mesher leaves them out (see `tet_mesh`).
+    let grade = mcalc_fem::tet::field::Grade {
+        bearing: false,
+        ..grade
+    };
     let field = surface(&joint, grade, segments).expect("surface").field;
     let between = |web: &&mcalc_fem::tet::web::Web| {
         web.contour

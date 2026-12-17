@@ -68,7 +68,10 @@ const MARGIN: f64 = 1.1;
 /// with that bound grown by the root of the surplus, since the points of a
 /// plate grow with the inverse square of the edge length, up to `DEEPEST`.
 /// A retry that does not lower the count ends it: the points then lie in
-/// bodies too thick for the bound to reach.
+/// bodies too thick for the bound to reach. A mesh that does not close with
+/// the fine bearing rings is tried once more without them: rings of heads
+/// that overlap, or that come within a fraction of a millimetre of an
+/// outline, can leave faces the mesher cannot close.
 pub fn tet_mesh(joint: &Joint) -> Result<Mesh, Finding> {
     let start = Instant::now();
     let (grade, segments) = grade(joint.fem.mesh);
@@ -76,6 +79,14 @@ pub fn tet_mesh(joint: &Joint) -> Result<Mesh, Finding> {
     let mut last = usize::MAX;
     loop {
         let result = attempt(joint, grade, segments);
+        let open = matches!(&result, Err(finding) if !matches!(finding, Finding::NodeLimit { .. }));
+        if open && grade.bearing {
+            crate::trace::line(|| {
+                format!("tet mesh: {result:?} with bearing rings, again without")
+            });
+            grade.bearing = false;
+            continue;
+        }
         let Err(Finding::NodeLimit { nodes, limit }) = result else {
             return result.map(|mut mesh| {
                 mesh.report.seconds = start.elapsed().as_secs_f64();
