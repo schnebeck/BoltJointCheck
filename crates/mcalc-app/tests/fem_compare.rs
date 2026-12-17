@@ -110,3 +110,23 @@ fn the_torque_about_the_bolt_axis_is_compared() {
     assert!(torque > 0.0, "{torque}");
     assert!(number(&delta[TORQUE]).abs() < SHEAR_LIMIT, "{delta:?}");
 }
+
+/// On the flange the bolts on the neutral axis of the bending moment get
+/// no axial force from rigid body mechanics but a remainder of rounding;
+/// their deviation stays empty instead of an enormous percentage.
+#[test]
+fn a_rigid_value_of_rounding_size_counts_as_zero() {
+    let joint = sample_joint(&samples::FLANGE);
+    let table = fem_compare::table(&joint, &made_up(&joint)).expect("a comparison");
+    let mut empty = 0;
+    for rows in table.rows.chunks(ROWS_PER_BOLT) {
+        let [_, rigid, delta] = rows else {
+            panic!("three rows per bolt: {rows:?}");
+        };
+        if number(&rigid[AXIAL]) == 0.0 {
+            assert_eq!(delta[AXIAL], Cell::text(""));
+            empty += 1;
+        }
+    }
+    assert_eq!(empty, 2);
+}

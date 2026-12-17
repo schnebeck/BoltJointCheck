@@ -22,7 +22,9 @@
 //! Every bolt has three rows, FE, rigid body mechanics and their
 //! deviation, so the values of one quantity stand below each other. The
 //! deviation is FE minus rigid in percent of the magnitude of the rigid
-//! value of the same bolt; a small rigid value gives a large percentage. The table
+//! value of the same bolt; a small rigid value gives a large percentage.
+//! A rigid value that is zero but for rounding, below a billionth of the
+//! largest one of its column, counts as zero and leaves it empty. The table
 //! exists only for a joint inside the coverage of rigid body mechanics.
 
 use mcalc_core::calc::rigid::{distribute, BoltLoad};
@@ -34,6 +36,9 @@ use mcalc_fem::result::{Analysis, BoltResult};
 
 const PERCENT: f64 = 100.0;
 const NMM_PER_NM: f64 = 1000.0;
+/// Share of the largest rigid value of a column below which a rigid value
+/// counts as zero.
+const ROUNDING: f64 = 1e-9;
 
 /// Rigid body mechanics at one bolt: its loads and Phi_n.
 struct Rigid {
@@ -118,7 +123,16 @@ pub fn table(joint: &Joint, analysis: &Analysis) -> Option<ResultTable> {
             ),
         ]
     };
-    let found: Vec<[Pair; 4]> = analysis.bolts.iter().zip(&rigid).map(quantities).collect();
+    let mut found: Vec<[Pair; 4]> = analysis.bolts.iter().zip(&rigid).map(quantities).collect();
+    for column in 0..4 {
+        let largest = found.iter().map(|pairs| pairs[column].1.abs());
+        let floor = ROUNDING * largest.fold(0.0, f64::max);
+        for pairs in &mut found {
+            if pairs[column].1.abs() <= floor {
+                pairs[column].1 = 0.0;
+            }
+        }
+    }
     let names = analysis.bolts.iter().map(|bolt| bolt.name.as_str());
     let rows = names
         .zip(&found)
