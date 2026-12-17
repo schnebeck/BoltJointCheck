@@ -183,7 +183,7 @@ come in?
 
 | Quantity | rigid | FE coarse | FE fine |
 | --- | ---: | ---: | ---: |
-| F_A at S-1 | 6 667 N | 4 257 N | 4 332 N |
+| F_A at S-1 | 6 667 N | 4 257 N | 4 333 N |
 | F_A at S-3 | 0 N | 1 365 N | 1 406 N |
 | Plate resilience δ_P (Blatt 1: 1.423) | | 1.906 | 1.829 · 10⁻⁶ mm/N |
 | Share of the interface lifted off under load | | 53 % | 53 % |
@@ -201,11 +201,13 @@ From the coarse to the fine mesh, the force of the most loaded bolt S-1
 changes by 2 %, those of the lighter loaded bolts by up to 5 %. The
 plate resilience of the model changes by 4 % and lies 29 to 34 % above the
 value of Blatt 1. The model takes it from free plates with the distributing
-coupling and, in this tapped joint, counts the deformation around the
-engaged thread as well; Blatt 1 comes out stiffer. Settle that before you
-sign the report: softer plates hand the bolt a larger share of the load.
-Here the additional bolt force stays small all the same, 233 N in the
-model against 1 476 N in the rigid-body verification with n = 1.
+coupling and, in this tapped joint, counts the deformation of the base
+body around the engaged thread among the plates. Blatt 1 puts that region
+into the bolt with l_M, so the bolt of the model leaves l_M out; the sum
+δ_S + δ_P is what compares. Settle that before you sign the report: softer
+plates hand the bolt a larger share of the load. Here the additional bolt
+force stays small all the same, 242 N in the model against 1 476 N in the
+rigid-body verification with n = 1.
 
 **What you can rely on.** Both routes pass, and the model confirms that
 rigid-body mechanics does not underestimate the flange. The rigid-body
@@ -226,8 +228,9 @@ forces would apply.
   the resiliences of the model set against those of Part 1. For the plates
   the model lies about 10 to 20 % above Part 1 with through bolts, often
   much more in tapped joints, where it counts the deformation around the
-  engaged thread as well. The additional bolt force depends on it; the
-  rigid-body verification uses Part 1.
+  engaged thread as well; there the bolt of the model lacks l_M, and the
+  sum δ_S + δ_P stays close to Part 1. The additional bolt force depends
+  on it; the rigid-body verification uses Part 1.
 - The notes below the results read. They list every assumption the result
   rests on.
 

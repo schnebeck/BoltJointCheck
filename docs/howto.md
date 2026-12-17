@@ -187,7 +187,7 @@ fest, wo kommt die Last wirklich herein?
 
 | Größe | starr | FE grob | FE fein |
 | --- | ---: | ---: | ---: |
-| F_A an S-1 | 6 667 N | 4 257 N | 4 332 N |
+| F_A an S-1 | 6 667 N | 4 257 N | 4 333 N |
 | F_A an S-3 | 0 N | 1 365 N | 1 406 N |
 | Plattennachgiebigkeit δ_P (Blatt 1: 1,423) | | 1,906 | 1,829 · 10⁻⁶ mm/N |
 | Abgehobener Flächenanteil unter Last | | 53 % | 53 % |
@@ -207,10 +207,12 @@ Schraube S-1 um 2 %, die der kleiner belasteten um bis zu 5 %. Die
 Plattennachgiebigkeit des Modells ändert sich um 4 % und liegt 29 bis 34 %
 über dem Wert nach Blatt 1. Das Modell misst sie an frei liegenden Platten
 mit verteilender Kopplung und zählt bei dieser Einschraubverbindung die
-Verformung um das eingeschraubte Gewinde mit; Blatt 1 rechnet steifer. Das
-ist der Punkt, den man vor dem Protokoll klärt: Nachgiebigere Platten geben
-der Schraube einen größeren Anteil der Last. Hier bleibt die Zusatzkraft
-der Schraube trotzdem klein, 233 N im Modell gegen 1 476 N im Nachweis nach
+Verformung des Grundkörpers um das eingeschraubte Gewinde zu den Platten;
+Blatt 1 rechnet sie mit l_M der Schraube zu, und die Schraube des Modells
+lässt l_M dafür weg. Vergleichbar ist deshalb die Summe δ_S + δ_P. Das ist
+der Punkt, den man vor dem Protokoll klärt: Nachgiebigere Platten geben der
+Schraube einen größeren Anteil der Last. Hier bleibt die Zusatzkraft der
+Schraube trotzdem klein, 242 N im Modell gegen 1 476 N im Nachweis nach
 Starrkörpermechanik mit n = 1.
 
 **Was belastbar ist.** Beide Wege bestehen, und das Modell bestätigt, dass
@@ -233,8 +235,9 @@ Modellkräften.
   Nachgiebigkeiten im Modell mit denen nach Blatt 1 verglichen. Bei den
   Platten liegt das Modell bei Durchsteckschrauben etwa 10 bis 20 % über
   Blatt 1, bei Einschraubverbindungen oft deutlich mehr, weil es die
-  Verformung um das eingeschraubte Gewinde mitzählt. Die Zusatzkraft der
-  Schraube hängt daran;
+  Verformung um das eingeschraubte Gewinde mitzählt; dafür fehlt der
+  Schraube des Modells dort l_M, und die Summe δ_S + δ_P liegt nahe an
+  Blatt 1. Die Zusatzkraft der Schraube hängt daran;
   der Nachweis nach Starrkörpermechanik rechnet mit Blatt 1.
 - Die Hinweise unter den Ergebnissen gelesen: Sie nennen jede Annahme, mit
   der das Ergebnis gerechnet ist.
