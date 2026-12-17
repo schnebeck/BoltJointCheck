@@ -157,7 +157,18 @@ pub fn frame_within(
         if !finite || !positive(hole) || !head.is_finite() || head <= hole {
             return Err(wrong);
         }
-        let count = segments(hole, settings.size, settings.hole_segments);
+        let plain = cone.is_none() && kind.counterbore.is_none_or(|bore| !positive(bore.depth));
+        let bearing = if joint.assembly.has_nut() && nut > hole {
+            head.min(nut)
+        } else {
+            head
+        };
+        let chamfer = kind
+            .chamfer
+            .map(|diameter| diameter / 2.0)
+            .filter(|_| plain);
+        let least = chamfer.map_or(0, |radius| crate::chamfers::sides(hole, radius, bearing));
+        let count = segments(hole, settings.size, settings.hole_segments.max(least));
         let edge = 2.0 * std::f64::consts::PI * hole / count as f64;
         let ring = |radius: f64| Ring::new(center, radius, count);
         let with_nut = joint.assembly.has_nut() && nut > hole;
@@ -204,8 +215,7 @@ pub fn frame_within(
         };
         let bearing = if apart { head.min(nut) } else { head };
         let fits = |radius: &f64| radius - hole >= edge / 4.0 && bearing - radius >= edge / 4.0;
-        let plain = cone.is_none() && counterbore.is_none();
-        let chamfer = kind.chamfer.map(|diameter| diameter / 2.0);
+        let plain = plain && counterbore.is_none();
         let chamfer = chamfer.filter(|radius| plain && fits(radius)).map(ring);
         bolts.push(BoltRings {
             hole: ring(hole),
