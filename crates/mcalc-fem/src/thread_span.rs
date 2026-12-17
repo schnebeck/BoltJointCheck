@@ -94,7 +94,8 @@ fn chain_variant(span: &Span) -> Result<Vec<FemBolt>, Finding> {
         let mut point = known.ok_or(missing)?.clone();
         point.resilience.pieces = point.resilience.pieces.with_stress_thread(&thread);
         let length = bolt.head[1] - bolt.foot[1];
-        bolt.matrix = stiffnesses(&point, length, BoltMode::Guideline).1;
+        let tapped = !joint.assembly.has_nut();
+        bolt.matrix = stiffnesses(&point, length, BoltMode::Guideline, tapped).1;
     }
     Ok(bolts)
 }

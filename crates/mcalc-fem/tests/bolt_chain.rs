@@ -48,7 +48,7 @@ fn the_guideline_chain_has_delta_s_and_beta_s() {
     let point = sample_point();
     let pieces = point.resilience.pieces;
     let length = point.resilience.clamp_length;
-    let (_, matrix) = stiffnesses(&point, length, BoltMode::Guideline);
+    let (_, matrix) = stiffnesses(&point, length, BoltMode::Guideline, false);
     let axial = head_motion(&matrix, 1);
     let bending = head_motion(&matrix, 3);
     let near = |found: f64, wanted: f64| (found - wanted).abs() < 1e-6 * wanted;
@@ -77,7 +77,7 @@ fn the_moment_runs_linearly_and_the_cylinder_carries_more() {
     motion[9] = 1e-4;
     motion[8] = 2e-4;
     let ends = |mode: BoltMode| {
-        let (_, matrix) = stiffnesses(&point, length, mode);
+        let (_, matrix) = stiffnesses(&point, length, mode, false);
         let raised = forces(&matrix, &motion);
         // Moment along the bolt: minus the end moment at the foot, the end
         // moment at the head.

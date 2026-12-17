@@ -24,6 +24,17 @@
 //! have it; with ends it adds the springs of head and engaged length that
 //! such a solid bolt has as well.
 //!
+//! In a tapped joint the mesh holds the body around the engaged thread,
+//! and the wall of the hole carries the foot point: the body deforms there
+//! as Blatt 1 counts it with the length l_M of the tapped thread region,
+//! Eq. (26) and (27). The chain leaves the axial part of that piece out:
+//! against a solid of the cut thread (`tools/fem_reference/check_thread.py`)
+//! the sum of bolt and plates is then 2 to 3 % too stiff, with it 6 to 10 %
+//! too soft. Its bending part stays: the foot point follows the mean
+//! rotation of the wall over the engaged length, while the bolt bends
+//! inside it, and the flange of `tests/joint_flange.rs` meets the bending
+//! moment of its solid reference only with it.
+//!
 //! Shear follows the area of each piece. Torsion follows the polar moment
 //! 2 I of each piece; the guideline gives no torsional resilience, and a
 //! round section has this relation.
@@ -102,21 +113,48 @@ fn beam(piece: &Piece, length: f64) -> Section {
 }
 
 fn spring(piece: &Piece) -> Link {
-    let shear_modulus = piece.modulus / (2.0 * (1.0 + POISSON));
     Link::Spring {
         axial: 1.0 / piece.resilience(),
         bending: 1.0 / piece.bending(),
-        torsion: shear_modulus * 2.0 * piece.inertia / piece.length,
+        torsion: 1.0 / twist(piece),
+    }
+}
+
+/// Torsional resilience of a piece, about the polar moment 2 I.
+fn twist(piece: &Piece) -> f64 {
+    let shear_modulus = piece.modulus / (2.0 * (1.0 + POISSON));
+    piece.length / (shear_modulus * 2.0 * piece.inertia)
+}
+
+/// Axial resilience of the nut or tapped thread region in the model: none
+/// in a tapped joint (see the module doc).
+fn nut_resilience(pieces: &BoltPieces, tapped: bool) -> f64 {
+    if tapped {
+        0.0
+    } else {
+        pieces.nut.resilience()
+    }
+}
+
+/// The spring at the foot: nut or tapped thread region and engaged thread
+/// core in series.
+fn foot(pieces: &BoltPieces, tapped: bool) -> Link {
+    let [nut, core] = [&pieces.nut, &pieces.engaged];
+    Link::Spring {
+        axial: 1.0 / (nut_resilience(pieces, tapped) + core.resilience()),
+        bending: 1.0 / (nut.bending() + core.bending()),
+        torsion: 1.0 / (twist(nut) + twist(core)),
     }
 }
 
 /// One beam with the resiliences of all pieces over `length`: the
 /// sections A_ers and I_ers of Eq. (79).
-fn equivalent(pieces: &BoltPieces, length: f64) -> Section {
+fn equivalent(pieces: &BoltPieces, length: f64, tapped: bool) -> Section {
     let modulus = pieces.shank.modulus;
+    let resilience = pieces.resilience() - pieces.nut.resilience() + nut_resilience(pieces, tapped);
     let piece = Piece {
         length,
-        area: length / (pieces.resilience() * modulus),
+        area: length / (resilience * modulus),
         inertia: length / (pieces.bending() * modulus),
         modulus,
     };
@@ -124,9 +162,9 @@ fn equivalent(pieces: &BoltPieces, length: f64) -> Section {
 }
 
 /// The links from the foot to the head; beam pieces share `length`.
-fn links(pieces: &BoltPieces, length: f64, beams: &[Piece]) -> Vec<Link> {
+fn links(pieces: &BoltPieces, length: f64, beams: &[Piece], tapped: bool) -> Vec<Link> {
     let reach: f64 = beams.iter().map(|piece| piece.length).sum();
-    let mut found = vec![spring(&pieces.nut), spring(&pieces.engaged)];
+    let mut found = vec![foot(pieces, tapped)];
     for piece in beams.iter().filter(|piece| piece.length > 0.0) {
         found.push(Link::Beam(beam(piece, length * piece.length / reach)));
     }
@@ -157,19 +195,20 @@ fn cylinder(pieces: &BoltPieces, clamp_length: f64) -> BoltPieces {
 }
 
 /// The section of one beam with the resiliences of the bolt and the
-/// stiffness between its two reference points `length` apart.
-pub fn stiffnesses(point: &Point, length: f64, mode: BoltMode) -> (Section, Matrix) {
+/// stiffness between its two reference points `length` apart; `tapped`
+/// for a bolt in a tapped hole of the mesh (see the module doc).
+pub fn stiffnesses(point: &Point, length: f64, mode: BoltMode, tapped: bool) -> (Section, Matrix) {
     let pieces = point.resilience.pieces;
     let clamp_length = point.resilience.clamp_length;
     match mode {
         BoltMode::Guideline => {
             let beams = pieces.free_from_foot();
-            let matrix = chain(&links(&pieces, length, &beams));
-            (equivalent(&pieces, length), matrix)
+            let matrix = chain(&links(&pieces, length, &beams, tapped));
+            (equivalent(&pieces, length, tapped), matrix)
         }
-        BoltMode::Solid => (equivalent(&pieces, length), [[0.0; 12]; 12]),
+        BoltMode::Solid => (equivalent(&pieces, length, tapped), [[0.0; 12]; 12]),
         BoltMode::Equivalent => {
-            let section = equivalent(&pieces, length);
+            let section = equivalent(&pieces, length, tapped);
             (section, stiffness(&section))
         }
         BoltMode::Cylinder => {
@@ -179,8 +218,8 @@ pub fn stiffnesses(point: &Point, length: f64, mode: BoltMode) -> (Section, Matr
         }
         BoltMode::CylinderEnds => {
             let plain = cylinder(&pieces, clamp_length);
-            let matrix = chain(&links(&plain, length, &[plain.shank]));
-            (equivalent(&plain, length), matrix)
+            let matrix = chain(&links(&plain, length, &[plain.shank], tapped));
+            (equivalent(&plain, length, tapped), matrix)
         }
     }
 }
@@ -217,7 +256,8 @@ pub fn fem_bolts(
         if !(length.is_finite() && length > 0.0) {
             return Err(missing);
         }
-        let (section, matrix) = stiffnesses(point, length, mode);
+        let tapped = !joint.assembly.has_nut();
+        let (section, matrix) = stiffnesses(point, length, mode, tapped);
         found.push(FemBolt {
             name: place.name.clone(),
             fastener: place.fastener,
