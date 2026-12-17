@@ -90,13 +90,13 @@ with rigid-body mechanics) puts the two methods side by side:
 
 | Bolt | F_A FE | F_A rigid | F_Q FE | F_Q rigid | S_G FE | S_G rigid |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| S2 | 7 122 N | 6 325 N | 1 699 N | 1 756 N | 1.57 | 1.48 |
-| S3 | 4 229 N | 4 075 N | 1 988 N | 1 756 N | 1.33 | 1.67 |
+| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1.49 | 1.48 |
+| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1.31 | 1.67 |
 
-In the model the most loaded bolt carries 13 % more axial force. The
-transverse load also shifts: S3 takes 13 % more, S2 3 % less. So the
+In the model the most loaded bolt carries 11 % more axial force. The
+transverse load also shifts: S3 takes 12 % more, S2 2 % less. So the
 lowest safety against slipping moves from S2 to S3 and drops from 1.48 to
-1.33, still above 1.2. Don't be alarmed by large percentages at S1 and S4:
+1.31, still above 1.2. Don't be alarmed by large percentages at S1 and S4:
 their rigid-body forces are small, and a small difference becomes a large
 percentage.
 
@@ -109,12 +109,12 @@ gain once n is justified for the real design; until then the more cautious
 rigid-body value stands.
 
 **Step 3: the same on the fine mesh.** Switch the mesh level to “fein”
-(fine) and calculate. With 14 015 nodes instead of 7 571, the axial force
-of S2 changes by 1 %, that of S3 by 3 %, and S_G goes from 1.333 to 1.323.
+(fine) and calculate. With 28 701 nodes instead of 22 152, the axial force
+of S2 changes by 1 %, that of S3 by 3 %, and S_G goes from 1.309 to 1.305.
 The load distribution hardly depends on the mesh.
 
 **What you can rely on.** Both methods pass, and the fine mesh confirms
-the coarse one. The joint holds against slipping with S_G = 1.32 from the
+the coarse one. The joint holds against slipping with S_G = 1.30 from the
 model, less than the 1.48 of rigid-body mechanics. Rigid-body mechanics
 alone would have overstated the margin by more than 10 %. Had you asked
 for S_G,erf = 1.4, the joint would pass the rigid-body check and fail the
@@ -141,19 +141,19 @@ agree, you have understood the inputs.
 **Step 2: finite elements.** Under **Berechnungen**, choose finite
 elements and calculate. The model does not pass the torque on through an
 assumed friction radius but through the contact pressure that actually
-builds up under the bolt. The interface carries 105.3 N·m, and the bolt
+builds up under the bolt. The interface carries 105.4 N·m, and the bolt
 itself takes 4.5 N·m in torsion. The column S_G of the bolt table and row
 R12 give:
 
 | | F_KQ | S_G |
 | --- | ---: | ---: |
 | VDI 2230 Part 1 | 56.41 kN | 1.31 |
-| FE, coarse mesh | 57.34 kN | 1.29 |
-| FE, fine mesh | 56.78 kN | 1.30 |
+| FE, coarse mesh | 56.59 kN | 1.31 |
+| FE, fine mesh | 56.83 kN | 1.30 |
 
 In the model the pressure sits slightly further in than r_a assumes, which
-costs a little friction torque. The fine mesh comes closer still to the
-guideline.
+costs a little friction torque. Coarse and fine mesh both lie within 1 %
+of the guideline.
 
 **What you can rely on.** Two independent routes find the same margin
 against slipping, within 2 %. If they disagree noticeably for a joint of
@@ -183,10 +183,10 @@ come in?
 
 | Quantity | rigid | FE coarse | FE fine |
 | --- | ---: | ---: | ---: |
-| F_A at S-1 | 6 667 N | 4 363 N | 4 341 N |
-| F_A at S-3 | 0 N | 1 351 N | 1 398 N |
-| Plate resilience δ_P (Blatt 1: 1.423) | | 1.678 | 1.807 · 10⁻⁶ mm/N |
-| Share of the interface lifted off under load | | 52 % | 52 % |
+| F_A at S-1 | 6 667 N | 4 257 N | 4 332 N |
+| F_A at S-3 | 0 N | 1 365 N | 1 406 N |
+| Plate resilience δ_P (Blatt 1: 1.423) | | 1.906 | 1.829 · 10⁻⁶ mm/N |
+| Share of the interface lifted off under load | | 53 % | 53 % |
 | Safety against yield S_F | 1.08 | 1.13 | 1.13 |
 
 The flanges deform. The bolt circle does not stay flat, the bolts on the
@@ -195,15 +195,17 @@ bolts on the neutral axis join in. Here rigid-body mechanics errs on the
 safe side. The lifted share of the interface looks large because about a
 third of it is open between the bolts already under preload: the pressure
 does not reach that far. What matters is the residual clamp load at each
-bolt, and it stays positive everywhere, lowest at S-1 with 5.8 kN.
+bolt, and it stays positive everywhere, lowest at S-1 with 5.9 kN.
 
 From the coarse to the fine mesh, the force of the most loaded bolt S-1
-changes by 0.5 %, those of the lighter loaded bolts by up to 5 %. The
-plate resilience of the model changes by 8 % and lies 18 to 27 % above the
-value of Blatt 1. Settle that before you sign the report: softer plates
-hand the bolt a larger share of the load. Here the additional bolt force
-stays small all the same, 239 N in the model against 1 476 N in the
-rigid-body verification with n = 1.
+changes by 2 %, those of the lighter loaded bolts by up to 5 %. The
+plate resilience of the model changes by 4 % and lies 29 to 34 % above the
+value of Blatt 1. The model takes it from free plates with the distributing
+coupling and, in this tapped joint, counts the deformation around the
+engaged thread as well; Blatt 1 comes out stiffer. Settle that before you
+sign the report: softer plates hand the bolt a larger share of the load.
+Here the additional bolt force stays small all the same, 233 N in the
+model against 1 476 N in the rigid-body verification with n = 1.
 
 **What you can rely on.** Both routes pass, and the model confirms that
 rigid-body mechanics does not underestimate the flange. The rigid-body
@@ -222,9 +224,10 @@ forces would apply.
   different loads call for the finite element calculation as well.
 - If the finite element calculation ran: coarse and fine mesh compared, and
   the resiliences of the model set against those of Part 1. For the plates
-  the two often differ by a few tens of per cent, about 40 % for the bolt
-  pattern. The additional bolt force depends on it; the rigid-body
-  verification uses Part 1.
+  the model lies about 10 to 20 % above Part 1 with through bolts, often
+  much more in tapped joints, where it counts the deformation around the
+  engaged thread as well. The additional bolt force depends on it; the
+  rigid-body verification uses Part 1.
 - The notes below the results read. They list every assumption the result
   rests on.
 
