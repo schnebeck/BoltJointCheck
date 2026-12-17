@@ -227,8 +227,10 @@ Modellkräften.
   oder Schrauben, die stark unterschiedlich belastet werden, ergänzt die
   FE-Rechnung sie.
 - Wenn die FE-Rechnung lief: Netzstufe grob und fein verglichen, und die
-  Nachgiebigkeiten im Modell liegen in der Nähe der Werte nach Blatt 1
-  oder der Unterschied ist erklärt.
+  Nachgiebigkeiten im Modell mit denen nach Blatt 1 verglichen. Bei den
+  Platten liegen beide oft einige zehn Prozent auseinander, beim
+  Schraubenfeld etwa 40 %. Die Zusatzkraft der Schraube hängt daran;
+  der Nachweis nach Starrkörpermechanik rechnet mit Blatt 1.
 - Die Hinweise unter den Ergebnissen gelesen: Sie nennen jede Annahme, mit
   der das Ergebnis gerechnet ist.
 

@@ -221,8 +221,10 @@ forces would apply.
   stiff parts; thin flanges, soft materials, lifting off and bolts with very
   different loads call for the finite element calculation as well.
 - If the finite element calculation ran: coarse and fine mesh compared, and
-  the resiliences of the model close to those of Part 1, or the difference
-  explained.
+  the resiliences of the model set against those of Part 1. For the plates
+  the two often differ by a few tens of per cent, about 40 % for the bolt
+  pattern. The additional bolt force depends on it; the rigid-body
+  verification uses Part 1.
 - The notes below the results read. They list every assumption the result
   rests on.
 
