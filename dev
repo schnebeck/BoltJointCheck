@@ -28,8 +28,11 @@ fi
 export MCALC_BUILD="${MCALC_BUILD:-}"
 
 # Thread count, trace, settle, grade and keep switches of the FE kernel reach the container when they are set.
+# DEV_CPUS limits the cores the container may use, CARGO_BUILD_JOBS the jobs of cargo.
 in_container() {
     timeout "$LIMIT" docker run --rm --init \
+        ${DEV_CPUS:+--cpus "$DEV_CPUS"} \
+        --env CARGO_BUILD_JOBS \
         --user "$(id -u):$(id -g)" \
         --env HOME=/tmp \
         --env CARGO_HOME=/work/.cache/cargo \
@@ -37,6 +40,8 @@ in_container() {
         --env MCALC_FEM_TRACE \
         --env MCALC_FEM_SETTLE \
         --env MCALC_FEM_TET_GRADE \
+        --env MCALC_FEM_MESHER \
+        --env MCALC_FEM_BEARING \
         --env MCALC_TET_KEEP \
         --env MCALC_TET_CASES \
         --env SHOT_PROJECT \

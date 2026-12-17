@@ -48,8 +48,13 @@ pub(crate) fn on_pool<T: Send>(work: impl FnOnce() -> T + Send) -> T {
 }
 
 /// The mesh of the bodies from the free tetrahedral mesher; the extruding
-/// mesher takes over a joint it refuses.
+/// mesher takes over a joint it refuses. `MCALC_FEM_MESHER=layered` asks
+/// for the extruding mesher alone, for measurements.
 pub(crate) fn body_mesh(joint: &Joint, settings: &MeshSettings) -> Result<Mesh, Finding> {
+    let layered = std::env::var("MCALC_FEM_MESHER").is_ok_and(|text| text.trim() == "layered");
+    if layered {
+        return mesh_joint(joint, settings);
+    }
     crate::tet::build::tet_mesh(joint).or_else(|finding| {
         crate::trace::line(|| format!("tet mesh refused: {finding:?}; extruding mesher"));
         // A groove only the free mesher meshes: its refusal is the reason.
