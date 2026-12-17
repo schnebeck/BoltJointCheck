@@ -1,0 +1,241 @@
+# MCalc anwenden: Schritt für Schritt zu einem belastbaren Ergebnis
+
+*English version: [howto.en.md](howto.en.md)*
+
+Ein Nachweis ist so gut wie die Verbindung, die er beschreibt. MCalc rechnet
+jede Eingabe durch, auch eine, die nicht zur Wirklichkeit passt. Belastbar
+ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
+
+1. Die Eingaben beschreiben die Verbindung so, wie sie gebaut, angezogen und
+   belastet wird.
+2. Die Lastverteilung passt zur Steifigkeit der Bauteile.
+3. Alle Nachweise sind erfüllt, und keine Warnung bleibt ungeklärt.
+4. Ein zweiter Rechenweg bestätigt das Ergebnis.
+
+Diese Anleitung geht die vier Punkte an drei Beispielen durch. Alle drei
+stecken im Programm und lassen sich über **Datei → Beispiele** laden; die
+Projektdateien liegen auch im Ordner `samples/`. Die Zahlen unten hat
+MCalc 0.5.0 mit diesen Dateien gerechnet.
+
+## Der Ablauf in Kürze
+
+1. **Eingeben**, von oben nach unten: Körper, Werkstoffe der Körper,
+   Schrauben und Lochbilder, Verbindung, Lasten, Krafteinleitung und
+   Klemmkraft, Berechnungen. Jede Tabelle erklärt sich in dem Text darüber,
+   jedes Feld im Tooltip.
+2. **Prüfen und berechnen** mit dem Knopf unter der 3D-Ansicht. Befunde
+   stehen unter der Tabelle, die sie betreffen, und nennen die Abhilfe.
+   Fehler sperren die Berechnung, Hinweise nicht; auch Hinweise lesen.
+3. **Ergebnis lesen**: Über den Ergebnissen steht grün „Nachweis erfüllt“
+   oder rot „Nachweis nicht erfüllt“ mit den Prüfungen, die nicht bestehen.
+   Gelb markierte Zeilen sind erfüllt, aber mit weniger Reserve als
+   gefordert.
+4. **Gegenrechnen**: die Lastverteilung mit dem zweiten Verfahren, die
+   FE-Rechnung mit der zweiten Netzstufe.
+5. **Protokoll** mit **Datei → Als PDF-Protokoll exportieren**. Die
+   Fußzeile nennt Programmversion und Stand; damit lässt sich jedes
+   Protokoll später nachrechnen.
+
+## Die Eingaben, die das Ergebnis tragen
+
+Die meisten Felder sind Maße, die auf der Zeichnung stehen. Einige Werte
+stehen dort nicht, bestimmen das Ergebnis aber stärker als jedes Maß. Sie
+verdienen eine eigene Quelle: eine Angabe des Herstellers, eine Messung oder
+die Tabellen von VDI 2230 Blatt 1.
+
+| Eingabe | Wo | Warum sie zählt |
+| --- | --- | --- |
+| Reibungszahlen im Gewinde μ_G und unter dem Kopf μ_K | Schraube, „Weitere Angaben“ | Die kleinste Reibungszahl bestimmt die zulässige Montagevorspannkraft F_Mzul und das Anziehdrehmoment. Wer eine zu große Reibungszahl einträgt, zieht die Schraube in Wirklichkeit über F_Mzul an. |
+| Anziehfaktor α_A | Schraube, „Weitere Angaben“ | Die Streuung des Anziehverfahrens. Die kleinste Vorspannkraft im Betrieb ist F_Mzul/α_A − F_Z; ein zu kleines α_A täuscht Klemmkraft vor, die nicht da ist. |
+| Setzbetrag f_Z | Schraube, „Weitere Angaben“, mit dem Richtwert nach Tabelle 5 | Der Vorspannkraftverlust durch Setzen F_Z hängt an jeder Fuge und Auflage. Eine Scheibe zählt als weitere Fuge. |
+| Reibungszahl in der Trennfuge μ_Tmin | Verbindung | Sie allein entscheidet, wie viel Querkraft und Torsionsmoment die Fuge durch Reibung trägt. Den kleinsten zu erwartenden Wert eintragen, nicht den mittleren. |
+| Erforderliche Sicherheit gegen Gleiten S_G,erf | Verbindung | Üblich ist 1,2 bei ruhender und 1,8 bei wechselnder Querkraft. Darunter erscheint eine Warnung. |
+| Lastverhältnis Unterlast zu Oberlast | Verbindung | 0 heißt: die Last schwingt zwischen null und dem Höchstwert. Das bestimmt die Dauerhaltbarkeit (R9). |
+| Geforderte Klemmkraft F_KP | Krafteinleitung und Klemmkraft | Was die Verbindung zusätzlich halten muss, etwa zum Dichten. |
+| Krafteinleitungsfaktor n | Krafteinleitung und Klemmkraft | Wo die Last in die Platten eintritt. Ohne Vorgabe rechnet der Nachweis die Schraubenzusatzkraft mit n = 1 und die Klemmkraft mit n = 0: beides liegt auf der sicheren Seite, oft weit. Tabelle 2 von Blatt 1 ist genauer, braucht aber den Verbindungstyp. |
+| Angriffspunkt der Lasten | Lasten | Die Höhe y über der Trennfuge macht aus einer Querkraft ein Biegemoment. Ein falsch gesetzter Punkt verschiebt die Kräfte aller Schrauben. |
+| Grenzflächenpressung p_G | Werkstoffe der Körper | Unter Kopf und Mutter; bei weichen Werkstoffen oft der knappste Nachweis (R10). |
+
+## Beispiel 1: Ein Schraubenfeld unter schräger Kraft
+
+Beispiel „Schraubenfeld mit vier Schrauben M12“, Datei
+`samples/bolt-pattern.mcalc`: zwei Stahlplatten, 20 und 15 mm dick, mit vier
+Schrauben M12 auf einem Rechteck von 80 × 150 mm. Die Kraft L1 zieht mit
+8 kN längs der Schrauben und schiebt mit 3 kN quer; sie greift 60 mm über
+der Trennfuge und 120 mm neben der Feldmitte an. Die Querkraft dreht das
+Feld also zusätzlich um die Mitte.
+
+**Schritt 1: Starrkörpermechanik.** Das Beispiel laden und
+**Verbindung prüfen und berechnen**. Die Tabelle „Kräfte je Schraube“ zeigt,
+wie die Last sich verteilt: S2 trägt 6 325 N Axialkraft, S3 4 075 N, S1 und
+S4 werden zusammengedrückt. Quer tragen die beiden Schrauben auf der Seite
+der Last je 1 756 N, die anderen je 531 N. Der Einschraubennachweis der
+höchstbelasteten Schraube ist erfüllt, alle 10 Prüfungen bestehen. Am
+knappsten sind die Montagevorspannkraft (R7: F_Mzul/F_Mmax = 1,26), die
+Flächenpressung (S_p = 1,19) und das Fließen im Betrieb (S_F = 1,15). Die
+kleinste Sicherheit gegen Gleiten S_G = 1,48 liegt an S2, über
+S_G,erf = 1,2.
+
+An diesem Punkt ist der Nachweis formal fertig. Belastbar ist er noch
+nicht, denn die Starrkörpermechanik setzt starre Platten voraus. Ob 15 und
+20 mm Stahl dafür steif genug sind, sagt sie selbst nicht.
+
+**Schritt 2: FE-Rechnung, grobes Netz.** Unter **Berechnungen** die
+„Lastverteilung mit Finiten Elementen“ wählen. Der Abschnitt
+**Finite Elemente** öffnet sich mit der Netzstufe „grob“; dann erneut
+berechnen. Nach wenigen Sekunden steht der Nachweis mit den Kräften des
+Modells da, wieder sind alle 10 Prüfungen erfüllt. Die Tabelle
+„Vergleich mit der Starrkörpermechanik“ legt beide Verfahren nebeneinander:
+
+| Schraube | F_A FE | F_A starr | F_Q FE | F_Q starr | S_G FE | S_G starr |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| S2 | 7 122 N | 6 325 N | 1 699 N | 1 756 N | 1,57 | 1,48 |
+| S3 | 4 229 N | 4 075 N | 1 988 N | 1 756 N | 1,33 | 1,67 |
+
+Die höchstbelastete Schraube trägt im Modell 13 % mehr Axialkraft. Die
+Querkraft verteilt sich anders: S3 trägt 13 % mehr, S2 3 % weniger als
+starr. Damit wandert die
+kleinste Sicherheit gegen Gleiten von S2 nach S3 und sinkt von 1,48 auf
+1,33. Sie bleibt über 1,2. Große Prozentwerte an S1 und S4 sind kein
+Alarm: Dort sind die starren Kräfte klein, und eine kleine Differenz wird
+in Prozent groß.
+
+Die Zusatzkraft F_SA der Schraube liegt im Modell weit unter Φ_n · F_A des
+Nachweises, und die Sicherheit gegen Dauerbruch steigt entsprechend.
+Ursache ist der Krafteinleitungsfaktor: Ohne Vorgabe rechnet der Nachweis
+mit n = 1, die Last greift also unter dem Kopf an. Im Modell greift sie an
+der Plattenoberseite an und fließt zum größten Teil über die Platten ab.
+Diesen Gewinn nimmt man erst mit, wenn n für die echte Konstruktion
+begründet ist; bis dahin gilt der vorsichtigere Wert der Starrkörpermechanik.
+
+**Schritt 3: dasselbe mit feinem Netz.** Netzstufe „fein“ und erneut
+rechnen. Mit 14 015 statt 7 571 Knoten ändert sich die Axialkraft von S2
+um 1 %, die von S3 um 3 %, S_G von 1,333 auf 1,323. Die Lastverteilung
+hängt also kaum am Netz.
+
+**Was belastbar ist.** Beide Verfahren bestehen, und das feine Netz
+bestätigt das grobe. Für das Protokoll gilt: Die Verbindung hält gegen
+Gleiten mit S_G = 1,32 aus dem Modell, weniger als die 1,48 der
+Starrkörpermechanik. Ein Nachweis allein nach Starrkörpermechanik hätte
+die Gleitreserve hier um gut 10 % überschätzt. Bei einer Forderung von
+S_G,erf = 1,4 bestünde die Verbindung starr gerechnet, mit dem Modell
+nicht.
+
+## Beispiel 2: Ein Drehmoment, das nur die Reibung trägt
+
+Beispiel „VDI 2230 Blatt 1, Beispiel B3“, Datei
+`samples/vdi-2230-1-b3.mcalc`: ein Schwungrad, mit einer hohlen
+Zentralschraube M27×2 an die Kurbelwelle geschraubt. Das Drehmoment
+M_Y = 110 N·m geht allein über die Reibung der Trennfuge. Die Richtlinie
+rechnet das Beispiel vor; damit lässt sich prüfen, ob die Eingabe stimmt,
+bevor man ihr bei einer eigenen Verbindung vertraut.
+
+**Schritt 1: Starrkörpermechanik.** Laden und berechnen. Alle 8 Prüfungen
+bestehen. Die Klemmkraft gegen Gleiten F_KQerf = 56,41 kN und S_G = 1,31
+stimmen mit der Richtlinie überein. Der Reibradius r_a = 19,5 mm, mit dem
+Blatt 1 das Drehmoment in eine Querkraft umrechnet, steht bei den
+Eingaben.
+
+Wer eine eigene Verbindung dieser Art rechnet, sollte genau diesen Abgleich
+zuerst machen: ein Beispiel der Richtlinie mit bekanntem Ergebnis, das der
+eigenen Verbindung ähnelt, nachrechnen und die Zahlen vergleichen. Stimmt
+es, sind Bedienung und Begriffe verstanden.
+
+**Schritt 2: FE-Rechnung.** Unter **Berechnungen** die Lastverteilung mit
+Finiten Elementen wählen und berechnen. Das Modell gibt das Drehmoment
+nicht über einen angenommenen Reibradius weiter, sondern über die Pressung,
+die sich unter der Schraube einstellt. Die Trennfuge trägt 105,3 N·m, die
+Schraube selbst 4,5 N·m als Torsion. In der Spalte S_G der
+Schraubentabelle und in R12 steht:
+
+| | F_KQ | S_G |
+| --- | ---: | ---: |
+| VDI 2230 Blatt 1 | 56,41 kN | 1,31 |
+| FE, grobes Netz | 57,34 kN | 1,29 |
+| FE, feines Netz | 56,78 kN | 1,30 |
+
+Die Pressung liegt im Modell etwas weiter innen, als r_a annimmt; das
+kostet wenig Reibmoment. Mit dem feinen Netz nähert sich das Modell der
+Richtlinie weiter an.
+
+**Was belastbar ist.** Zwei unabhängige Wege kommen auf dieselbe Reserve
+gegen Durchrutschen, auf 2 % genau. Weichen sie bei einer eigenen
+Verbindung deutlich voneinander ab, ist das ein Grund, die Eingaben zu
+prüfen, bevor man einem der beiden Werte folgt: Durchmesser der Auflage,
+Fasen und Bohrungen bestimmen, wo die Pressung liegt.
+
+## Beispiel 3: Ein Flansch unter Biegung, zwei Rechenwege im Vergleich
+
+Beispiel „Flanschdeckel mit Kreismuster 8 × M6 und Rohr unter
+Biegemoment“, Datei `samples/flange-circle.mcalc`: ein Stahlflansch, 22 mm
+dick, am Ende eines Rohrs, mit acht Schrauben M6 an einen Blindflansch aus
+Aluminium, 24 mm dick, geschraubt. Das Rohr biegt den Flansch mit
+2,4 kN·m.
+
+**Schritt 1: Starrkörpermechanik.** Laden und berechnen. Die Last verteilt
+sich linear über den Lochkreis: S-1 trägt 6 667 N, S-5 auf der Gegenseite
+wird mit demselben Betrag gedrückt, S-3 und S-7 auf der neutralen Achse
+tragen nichts. Alle 6 Prüfungen bestehen. Am knappsten sind das Fließen im
+Betrieb (S_F = 1,08) und die Flächenpressung auf dem Aluminium
+(S_p = 1,19). Querkraft gibt es keine; R12 entfällt deshalb.
+
+**Schritt 2: FE-Rechnung, grob und fein.** Der Abschnitt
+**Finite Elemente** des Beispiels hält den Blindflansch an seinem Rand und
+leitet das Moment am Rohrende ein. Das ist die Stelle, an der man die
+Ersatzgrößen der eigenen Konstruktion wählt: Wo sitzt das Bauteil wirklich
+fest, wo kommt die Last wirklich herein?
+
+| Größe | starr | FE grob | FE fein |
+| --- | ---: | ---: | ---: |
+| F_A an S-1 | 6 667 N | 4 363 N | 4 341 N |
+| F_A an S-3 | 0 N | 1 351 N | 1 398 N |
+| Plattennachgiebigkeit δ_P (Blatt 1: 1,423) | | 1,678 | 1,807 · 10⁻⁶ mm/N |
+| Abgehobener Flächenanteil unter Last | | 52 % | 52 % |
+| Sicherheit gegen Fließen S_F | 1,08 | 1,13 | 1,13 |
+
+Die Flansche verformen sich: Der Lochkreis bleibt nicht eben, und die
+Schrauben an der Zugseite tragen rund ein Drittel weniger als bei starren
+Flanschen. Die Schrauben auf der neutralen Achse tragen dafür mit. Die
+Starrkörpermechanik liegt hier also auf der sicheren Seite. Der
+abgehobene Anteil der Trennfuge ist groß, weil zwischen den Schrauben schon
+unter Vorspannkraft rund ein Drittel offen ist: Die Pressung reicht dort
+nicht hin. Entscheidend ist die Restklemmkraft an jeder Schraube, und die
+bleibt überall positiv, mit dem kleinsten Wert 5,8 kN an S-1.
+
+Vom groben zum feinen Netz ändert sich die Kraft der höchstbelasteten
+Schraube S-1 um 0,5 %, die der kleiner belasteten um bis zu 5 %. Die
+Plattennachgiebigkeit des Modells ändert sich um 8 % und liegt 18 bis 27 %
+über dem Wert nach Blatt 1. Das ist der Punkt, den man vor dem Protokoll
+klärt: Nachgiebigere Platten geben der Schraube einen größeren Anteil der
+Last. Hier bleibt die Zusatzkraft der Schraube trotzdem klein, 239 N im
+Modell gegen 1 476 N im Nachweis nach Starrkörpermechanik mit n = 1.
+
+**Was belastbar ist.** Beide Wege bestehen, und das Modell bestätigt, dass
+die Starrkörpermechanik den Flansch nicht unterschätzt. Für das Protokoll
+genügt dann der Nachweis nach Starrkörpermechanik; die FE-Rechnung kommt
+als Beleg dazu. Wäre es umgekehrt gekommen, hätten also die Schrauben im
+Modell mehr getragen als starr, dann gälte der Nachweis mit den
+Modellkräften.
+
+## Vor dem Protokoll
+
+- Keine roten Zeilen; jede gelbe Zeile verstanden und entweder behoben
+  oder bewusst hingenommen.
+- Reibungszahlen, α_A und f_Z haben eine Quelle.
+- Die Lastverteilung passt: Bei steifen Bauteilen genügt die
+  Starrkörpermechanik; bei dünnen Flanschen, weichen Werkstoffen, Abheben
+  oder Schrauben, die stark unterschiedlich belastet werden, ergänzt die
+  FE-Rechnung sie.
+- Wenn die FE-Rechnung lief: Netzstufe grob und fein verglichen, und die
+  Nachgiebigkeiten im Modell liegen in der Nähe der Werte nach Blatt 1
+  oder der Unterschied ist erklärt.
+- Die Hinweise unter den Ergebnissen gelesen: Sie nennen jede Annahme, mit
+  der das Ergebnis gerechnet ist.
+
+## Grenzen
+
+MCalc rechnet elastisch und für kleine Verformungen. Eine Verbindung nach
+dem Beginn des Abhebens weist der Einschraubennachweis nicht nach; die
+FE-Rechnung zeigt den abgehobenen Anteil, bleibt aber eine eigene
+Ingenieurrechnung und kein Nachweis nach VDI 2230. Was die einzelnen
+Verfahren abbilden und was nicht, steht in der [README](../README.md).

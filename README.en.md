@@ -12,6 +12,10 @@ It runs on Linux and Windows as a single program file. Its user interface,
 results and PDF report are in German, the language of the guideline it
 follows.
 
+To get from a blank window to a result you can rely on, follow the guide
+[docs/howto.en.md](docs/howto.en.md). It works through examples that ship
+with the program as sample projects.
+
 ![Circular flange with eight bolts under bending: input tables on the left, the 3D view with the bolt forces and the results on the right](docs/screenshots/flange-circle.png)
 
 The left half of the window holds the input, one table each for the parts,
@@ -70,7 +74,7 @@ Results come as tables in the program and as a PDF report.
   with eight solid bolts, built separately and refined until converged. It
   agrees with MCalc within 1.5 % on the additional bolt forces and within
   6 % on the bending moments of the bolts.
-- **Tests:** about five hundred automated tests cover the formulas, the
+- **Tests:** about six hundred automated tests cover the formulas, the
   mesher, the solver and the user interface.
 
 ## Limits

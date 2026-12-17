@@ -7,6 +7,10 @@ Die Verbindung wird in Tabellen beschrieben und gezeichnet. Nach der
 Bestätigung der Geometrie laufen die gewählten Berechnungen, die Ergebnisse
 erscheinen als Tabellen.
 
+Wie man mit MCalc Schritt für Schritt zu einem belastbaren Ergebnis kommt,
+zeigt die Anleitung [docs/howto.md](docs/howto.md) an Beispielen, die als
+Projektdateien im Programm stecken.
+
 ![Kreisflansch mit acht Schrauben unter Biegung: links die Eingabetabellen, rechts die 3D-Ansicht mit den Axialkräften der Schrauben und darunter die Ergebnisse](docs/screenshots/flange-circle.png)
 
 Links stehen die Eingaben: Körper, Werkstoffe, Schrauben und Lasten, jede
@@ -349,7 +353,8 @@ Das Untermenü **Datei → Beispiele** lädt die Projektdateien des Ordners `sam
 das Programm eingebaut sind: ein Schraubenfeld mit vier Schrauben, eine
 Schraubenreihe für den gebetteten Biegebalken, die Beispiele B1
 (Zentralschraube am Hydraulikkolben) und B2 (Scheibenkupplung) aus VDI 2230
-Blatt 1, Anhang B, die exzentrischen Beispiele B4 (Pleuelverschraubung mit
+Blatt 1, Anhang B, B3 (Schwungrad mit hohler Zentralschraube, die ein
+Drehmoment durch Reibung überträgt), die exzentrischen Beispiele B4 (Pleuelverschraubung mit
 überelastisch angezogener Taillenschraube) und B5 (Zylinderdeckel), ein Flanschdeckel aus einer Aluminiumlegierung mit
 acht Schrauben M6 auf einem Lochkreis unter Biegemoment, mit einem Rohr unter
 dem Innenflansch, sowie ein Deckel mit vier Senkschrauben M10 nach
