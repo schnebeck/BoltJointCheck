@@ -11,7 +11,7 @@
 //! that need what the model does not deliver carry the remark that they
 //! are not evaluated.
 
-use super::supplied::{Slip, SlipShares, Supplied, Taken, WHOLE_SLIDE};
+use super::supplied::{Slip, Supplied, Taken};
 use super::supplied_preload::Required;
 use super::{
     report, report_bearing, report_checks, report_countersunk, report_engagement, report_shear,
@@ -23,7 +23,6 @@ use crate::table::{Cell, ResultTable};
 
 const N_PER_KN: f64 = 1000.0;
 const NMM_PER_NM: f64 = 1000.0;
-const PERCENT: f64 = 100.0;
 
 fn remark(step: &str, key: &'static str, remark: &'static str) -> Vec<Cell> {
     vec![
@@ -60,51 +59,30 @@ pub(super) fn clamp_rows(taken: &Taken, required: f64) -> Vec<Vec<Cell>> {
             None => remark("R2", "sym.clamp_required", "verdict.not_evaluated"),
         });
     }
-    rows.push(match taken.slip {
-        Slip::NoLoad => remark("R12", "sym.slip_global", "verdict.no_load"),
-        Slip::Open => remark("R12", "sym.slip_global", "verdict.not_evaluated"),
-        Slip::Safety(safety) => vec![
+    let model = taken.slip_model.filter(|_| taken.slip != Slip::NoLoad);
+    match taken.slip {
+        Slip::NoLoad => rows.push(remark("R12", "sym.slip_global", "verdict.no_load")),
+        // The safety at the bolts covers what Eq. (94) leaves open.
+        Slip::Open if model.is_some() => {}
+        Slip::Open => rows.push(remark("R12", "sym.slip_global", "verdict.not_evaluated")),
+        Slip::Safety(safety) => rows.push(vec![
             Cell::text("R12"),
             Cell::Label("sym.slip_global"),
             Cell::Number(safety),
             Cell::text(""),
             report_checks::slip_verdict(safety, required),
-        ],
-    });
-    if let (Some(shares), false) = (taken.sliding, taken.slip == Slip::NoLoad) {
-        rows.push(sliding_row(shares));
+        ]),
+    }
+    if let Some((_, safety)) = model {
+        rows.push(vec![
+            Cell::text("R12"),
+            Cell::Label("sym.slip_safety"),
+            Cell::Number(safety),
+            Cell::text(""),
+            report_checks::slip_verdict(safety, required),
+        ]);
     }
     rows
-}
-
-/// R12 from the sliding of the model: slipping as a whole under the
-/// working loads fails, under the loads times S_G,erf stays below it.
-fn sliding_row(shares: SlipShares) -> Vec<Cell> {
-    let share_row = |key: &'static str, share: f64, verdict: Cell| {
-        vec![
-            Cell::text("R12"),
-            Cell::Label(key),
-            Cell::Number(share * PERCENT),
-            Cell::text("%"),
-            verdict,
-        ]
-    };
-    let working = "sym.slip_share_working";
-    if shares.working >= WHOLE_SLIDE {
-        return share_row(working, shares.working, report_checks::verdict(false));
-    }
-    match shares.raised {
-        Some((_, Some(share))) => {
-            let verdict = if share >= WHOLE_SLIDE {
-                Cell::Label("verdict.below_required")
-            } else {
-                report_checks::verdict(true)
-            };
-            share_row("sym.slip_share_raised", share, verdict)
-        }
-        Some((_, None)) => remark("R12", "sym.slip_share_raised", "verdict.not_evaluated"),
-        None => share_row(working, shares.working, report_checks::verdict(true)),
-    }
 }
 
 fn quantity(key: &'static str, value: f64, unit: &str) -> Vec<Cell> {

@@ -12,7 +12,7 @@
 
 use mcalc_core::model::Joint;
 use mcalc_core::table::{Cell, Column, ResultTable};
-use mcalc_fem::result::{Analysis, InterfaceResult, Sliding, TypeResult};
+use mcalc_fem::result::{Analysis, InterfaceResult, TypeResult};
 
 use crate::fem_compare;
 use crate::fem_verify::highest;
@@ -44,6 +44,7 @@ fn bolt_table(joint: &Joint, analysis: &Analysis) -> ResultTable {
     columns.push(Column::number("col.fem_shear", "N", 1));
     columns.push(Column::number("col.fem_plate_relief", "N", 0));
     columns.push(Column::number("col.fem_residual_clamp", "N", 0));
+    columns.push(Column::number("col.fem_slip", "", 2));
     columns.push(Column::text("col.fem_highest"));
     let marked = highest(joint, analysis);
     let row = |(index, bolt): (usize, &mcalc_fem::result::BoltResult)| {
@@ -59,6 +60,12 @@ fn bolt_table(joint: &Joint, analysis: &Analysis) -> ResultTable {
         cells.push(Cell::Number(bolt.shear));
         cells.push(Cell::Number(bolt.plate_relief));
         cells.push(Cell::Number(bolt.residual_clamp));
+        // Without a transverse load there is no safety to show.
+        cells.push(if bolt.slip.safety.is_finite() {
+            Cell::Number(bolt.slip.safety)
+        } else {
+            Cell::text("")
+        });
         cells.push(if marked.contains(&index) {
             Cell::Label("verdict.highest")
         } else {
@@ -84,7 +91,7 @@ fn quantity(key: &'static str, value: f64, unit: &str) -> Vec<Cell> {
     vec![Cell::Label(key), Cell::Number(value), Cell::text(unit)]
 }
 
-fn interface_table(joint: &Joint, face: &InterfaceResult, slides: bool) -> ResultTable {
+fn interface_table(joint: &Joint, face: &InterfaceResult) -> ResultTable {
     let name = |index: usize| {
         joint
             .bodies
@@ -92,11 +99,6 @@ fn interface_table(joint: &Joint, face: &InterfaceResult, slides: bool) -> Resul
             .map_or("", |body| body.name.as_str())
     };
     let bodies = format!("{} / {}", name(face.bodies[0]), name(face.bodies[1]));
-    let sliding = if slides {
-        "fem.face_slides"
-    } else {
-        "fem.face_sliding"
-    };
     let rows = vec![
         vec![
             Cell::Label("fem.face_bodies"),
@@ -111,7 +113,6 @@ fn interface_table(joint: &Joint, face: &InterfaceResult, slides: bool) -> Resul
             "%",
         ),
         quantity("fem.face_open", PERCENT * face.open_share, "%"),
-        quantity(sliding, PERCENT * face.sliding_share, "%"),
         quantity("fem.face_friction", face.friction_force, "N"),
         quantity("fem.face_pressure", face.pressure_max, "N/mm^2"),
     ];
@@ -174,8 +175,7 @@ pub fn tables(joint: &Joint, analysis: &Analysis) -> Vec<ResultTable> {
     let mut tables = vec![bolt_table(joint, analysis)];
     tables.extend(fem_compare::table(joint, analysis));
     let faces = analysis.interfaces.iter();
-    let slides = analysis.sliding == Sliding::Followed;
-    tables.extend(faces.map(|face| interface_table(joint, face, slides)));
+    tables.extend(faces.map(|face| interface_table(joint, face)));
     let seals = analysis.seals.iter();
     tables.extend(seals.map(|seal| crate::fem_seal_table::seal_table(joint, seal)));
     let kinds = analysis.types.iter();

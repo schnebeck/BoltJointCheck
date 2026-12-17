@@ -58,7 +58,6 @@ fn model_loads_with_stress_diameter_stand_beside_the_verification() {
         clamp: 50_000.0,
         stress_thread: None,
         lower: None,
-        sliding: None,
         lower_thread: None,
         clamps: None,
     };
@@ -95,7 +94,6 @@ fn the_lower_state_with_stress_diameter_gives_the_fatigue_safety() {
         clamp: 50_000.0,
         stress_thread: Some([vec![850.0; count], vec![30_000.0; count]]),
         lower: Some([vec![400.0; count], vec![10_000.0; count]]),
-        sliding: None,
         lower_thread: None,
         clamps: None,
     };

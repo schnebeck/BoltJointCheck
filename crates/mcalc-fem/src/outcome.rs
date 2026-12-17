@@ -16,7 +16,7 @@ use mcalc_core::model::Joint;
 use crate::bolt_clamp::BoltClamp;
 use crate::bolt_entries::split;
 use crate::fem_bolts::{preload, FemBolt};
-use crate::result::{BoltResult, InterfaceResult, PreloadSource, TypeResult};
+use crate::result::{BoltResult, InterfaceResult, PreloadSource, SlipAt, TypeResult};
 use crate::steps::Steps;
 
 /// Motions of the foot and the head of the bolt `index`.
@@ -79,6 +79,9 @@ pub fn bolt_results(
             plate_relief: clamp.map_or(f64::NAN, |clamp| clamp.relief),
             interface_shear: clamp.map_or(f64::NAN, |clamp| clamp.shear),
             interface_torque: clamp.map_or(f64::NAN, |clamp| clamp.torque),
+            // The beam carries its torsion at the place of the axial force.
+            torsion: raised[10].abs(),
+            slip: SlipAt::UNKNOWN,
         }
     };
     bolts.iter().enumerate().map(result).collect()
@@ -153,12 +156,10 @@ pub fn interface_results(
             bodies: *bodies,
             clamp: after[0],
             open_share: after[1],
-            sliding_share: after[2],
             pressure_max: after[3],
             friction_force: after[4],
             clamp_preload: before[0],
             open_share_preload: before[1],
-            sliding_share_preload: before[2],
         }
     };
     bodies.iter().enumerate().map(result).collect()

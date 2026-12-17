@@ -11,13 +11,14 @@
 //! assembly preload from Blatt 1, R5 and R6, with the values of the model:
 //! F_Mmin = F_Kerf + F_PA + F_Z, (R5/1), and F_Mmax = alpha_A F_Mmin,
 //! (R6/1). At every bolt the model gives the change of the plate force
-//! F_PA, which holds the relief by eccentric loads, and the transverse
-//! force F_Q the interface carries there, from transverse forces and
-//! torques alike. The required clamp load is F_Kerf = max(F_KQ, F_KP) with
-//! F_KQ = F_Q / mu_T, (R2/1) for the one interface that carries F_Q. F_KQ
-//! belongs to loads that the interface has to pass on by friction: without
-//! a transverse force or a torque about the bolt axis it is zero, even
-//! where the interface shears locally as the parts deform. The
+//! F_PA, which holds the relief by eccentric loads, and the clamp load
+//! F_KQ that would just hold the transverse forces and torques passed on
+//! there by friction, (R2/1) with the friction force and the friction
+//! radius of the model (see `supplied`). The required clamp load is
+//! F_Kerf = max(F_KQ, F_KP). F_KQ belongs to loads that the interface has
+//! to pass on by friction: without a transverse force or a torque about
+//! the bolt axis it is zero, even where the interface shears locally as
+//! the parts deform. The
 //! clamp load F_KA against opening has no place: the model lets the
 //! interface open and shows the open share. The model runs without
 //! temperatures, so Delta F_Vth is zero. The bolt with the largest F_Mmin
@@ -56,11 +57,7 @@ pub(super) fn require(
         .iter()
         .any(|load| load.force[0] != 0.0 || load.force[2] != 0.0 || load.moment[1] != 0.0);
     let demand = |(bolt, clamp): (usize, &ClampAt)| {
-        let friction = if transverse {
-            clamp.shear / assembly.friction_interface
-        } else {
-            0.0
-        };
+        let friction = if transverse { clamp.friction } else { 0.0 };
         let required = friction.max(assembly.clamp_load);
         let relief = clamp.relief.max(0.0);
         let least = equations::min_assembly_preload(required, relief, preload.embedding_loss, 0.0);
@@ -72,7 +69,7 @@ pub(super) fn require(
         };
         (found, least)
     };
-    let usable = |clamp: &ClampAt| clamp.shear.is_finite() && clamp.relief.is_finite();
+    let usable = |clamp: &ClampAt| clamp.friction.is_finite() && clamp.relief.is_finite();
     let pairs = clamps.iter().enumerate();
     let mut demands = pairs.filter(|(_, clamp)| usable(clamp)).map(demand);
     let first = demands.next()?;

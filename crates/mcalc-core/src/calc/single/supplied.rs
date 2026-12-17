@@ -21,10 +21,10 @@
 //! preload alone; for a ratio above zero the model gives F_SAu and M_SAu
 //! under the loads times the ratio, and without them R9 is not evaluated.
 //!
-//! The model shows slipping directly (Blatt 2, 7.4, R12): an interface
-//! whose whole closed area slides under the working loads lets the joint
-//! slip; one that slides as a whole only under the loads raised by the
-//! required safety S_G,erf holds with less than that safety.
+//! R12 follows Blatt 1 with values of the model (Blatt 2, 7.4, R12): at
+//! every bolt the model gives the clamp load F_KQ that would just hold the
+//! loads passed on there by friction, and S_G = F_KR / F_KQ. The smallest
+//! safety over the bolts of the type counts.
 //!
 //! The model gives the residual clamp load F_KR at every bolt as well; R2
 //! asks of the smallest one at least the clamp load F_KP for sealing
@@ -62,8 +62,6 @@ pub struct Supplied {
     pub lower: Option<[Vec<f64>; 2]>,
     /// The same with the stress diameter d_S in the free loaded thread.
     pub lower_thread: Option<[Vec<f64>; 2]>,
-    /// Sliding of the interfaces, where the model gives it.
-    pub sliding: Option<SlipShares>,
     /// Clamp loads at every bolt, where the model gives them.
     pub clamps: Option<Vec<ClampAt>>,
 }
@@ -76,25 +74,13 @@ pub struct ClampAt {
     /// Change of the plate force F_PA: clamp load under preload minus
     /// residual clamp load.
     pub relief: f64,
-    /// Transverse force the interface carries at the bolt under the
-    /// working loads, from transverse forces and torques alike.
-    pub shear: f64,
+    /// Clamp load F_KQ that would just hold the transverse forces and the
+    /// torques passed on at the bolt by friction.
+    pub friction: f64,
+    /// Safety against slipping S_G = F_KR / F_KQ at the bolt, at the
+    /// interface where it is smallest; infinite without a transverse load.
+    pub slip: f64,
 }
-
-/// Sliding of the interfaces of the model.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SlipShares {
-    /// Largest share of the closed area of an interface that slides under
-    /// the working loads.
-    pub working: f64,
-    /// The factor S_G,erf on the loads and the largest sliding share under
-    /// them, none for a step that did not settle; none where the step with
-    /// raised loads did not run.
-    pub raised: Option<(f64, Option<f64>)>,
-}
-
-/// Sliding share from which an interface slides as a whole.
-pub const WHOLE_SLIDE: f64 = 0.999;
 
 /// Global safety against slipping.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -128,8 +114,9 @@ pub struct Taken {
     /// lower working loads; none where the lower state is the preload.
     pub lower: Option<[f64; 2]>,
     pub slip: Slip,
-    /// Sliding of the interfaces of the model.
-    pub sliding: Option<SlipShares>,
+    /// The bolt with the smallest safety against slipping S_G of the model
+    /// and that safety.
+    pub slip_model: Option<(usize, f64)>,
     /// Clamp load F_KP that the joint asks for at every bolting point.
     pub clamp_required: f64,
     /// The bolt with the smallest residual clamp load F_KR and that load.
@@ -209,7 +196,10 @@ pub(super) fn take(
         fatigue: ratio == 0.0 || lower.is_some(),
         lower: lower.filter(|_| ratio > 0.0),
         slip: slip(joint, supplied.clamp),
-        sliding: supplied.sliding,
+        slip_model: supplied.clamps.as_deref().and_then(|clamps| {
+            let safeties: Vec<f64> = clamps.iter().map(|clamp| clamp.slip).collect();
+            smallest(&safeties)
+        }),
         clamp_required: joint.assembly.clamp_load,
         required: None,
         residual: supplied.clamps.as_deref().and_then(|clamps| {

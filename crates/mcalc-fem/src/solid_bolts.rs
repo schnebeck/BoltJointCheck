@@ -29,8 +29,8 @@ use mcalc_core::model::Joint;
 
 use crate::finding::Finding;
 use crate::mesh::Mesh;
-use crate::solid_mesh::solid_mesh;
 use crate::solid_cone::HeadCone;
+use crate::solid_mesh::solid_mesh;
 use crate::solid_shape::{shape, Seat};
 
 /// Stiffness of a locking spring of the cut over modulus times diameter.

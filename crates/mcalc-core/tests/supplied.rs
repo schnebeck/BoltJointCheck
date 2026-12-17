@@ -44,7 +44,6 @@ fn loads(joint: &Joint) -> Supplied {
         clamp: CLAMP,
         stress_thread: None,
         lower: None,
-        sliding: None,
         lower_thread: None,
         clamps: None,
     }

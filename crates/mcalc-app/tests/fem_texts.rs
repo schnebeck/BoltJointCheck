@@ -12,13 +12,15 @@ use mcalc_app::fem_tables::tables;
 use mcalc_core::model::Joint;
 use mcalc_core::table::Cell;
 use mcalc_fem::mesh::CutRing;
-use mcalc_fem::result::{Analysis, BoltResult, InterfaceResult, PreloadSource, Sizes, TypeResult};
+use mcalc_fem::result::{
+    Analysis, BoltResult, InterfaceResult, PreloadSource, Sizes, SlipAt, TypeResult,
+};
 use mcalc_fem::thread_span::ThreadSpan;
 use mcalc_fem::{BoltMode, Finding, Sliding};
 
-/// A result of one bolt whose interface has the share `sliding` beyond
-/// the stick limit and took shear as `state` says.
-fn analysis(sliding: f64, state: Sliding) -> Analysis {
+/// A result of one bolt with the safety against slipping `slip` whose
+/// interface took shear as `state` says.
+fn analysis(slip: f64, state: Sliding) -> Analysis {
     let bolt = BoltResult {
         name: "S1".to_string(),
         fastener: 0,
@@ -33,17 +35,21 @@ fn analysis(sliding: f64, state: Sliding) -> Analysis {
         plate_relief: 100.0,
         interface_shear: 50.0,
         interface_torque: 0.0,
+        torsion: 0.0,
+        slip: SlipAt {
+            friction_clamp: 5000.0 / slip,
+            residual: 5000.0,
+            safety: slip,
+        },
     };
     let face = InterfaceResult {
         bodies: [0, 1],
         clamp: 9_000.0,
         open_share: 0.4,
-        sliding_share: sliding,
         pressure_max: 80.0,
         friction_force: 150.0,
         clamp_preload: 10_000.0,
         open_share_preload: 0.0,
-        sliding_share_preload: 0.5,
     };
     let kind = TypeResult {
         fastener: 0,
@@ -65,7 +71,6 @@ fn analysis(sliding: f64, state: Sliding) -> Analysis {
         sizes: Sizes::default(),
         span: None,
         lower: None,
-        raised: None,
         wedges: Vec::new(),
         seals: Vec::new(),
     }
@@ -74,7 +79,7 @@ fn analysis(sliding: f64, state: Sliding) -> Analysis {
 #[test]
 fn notes_name_changed_rings_and_joined_outlines() {
     let joint = Joint::example();
-    let mut analysis = analysis(0.0, Sliding::Followed);
+    let mut analysis = analysis(2.0, Sliding::Followed);
     let before = notes(&joint, &analysis).len();
     let head = CutRing {
         bolt: 0,
@@ -111,27 +116,28 @@ fn tables_and_notes_carry_the_result() {
     assert_eq!(
         warnings.len(),
         2,
-        "sliding did not settle, share beyond the limit"
+        "sliding did not settle, a bolt below the friction limit"
     );
-    assert!(warnings[1].contains("90"), "{}", warnings[1]);
+    assert!(warnings[1].contains("0,90"), "{}", warnings[1]);
+    assert!(warnings[1].contains("S1"), "{}", warnings[1]);
     assert!(notes.iter().all(|note| !note.text.contains('{')));
     assert!(notes[0].text.contains("10000"), "{}", notes[0].text);
 }
 
 #[test]
 fn sticking_interface_below_the_limit_carries_no_warning() {
-    let found = notes(&Joint::example(), &analysis(0.01, Sliding::Sticking));
+    let found = notes(&Joint::example(), &analysis(1.5, Sliding::Sticking));
     assert!(found.iter().all(|note| !note.warning));
 }
 
 #[test]
-fn followed_sliding_is_a_note_with_friction_and_share() {
+fn followed_sliding_is_a_note_with_the_friction() {
     let found = notes(&Joint::example(), &analysis(0.9, Sliding::Followed));
     assert!(found.iter().all(|note| !note.warning));
     let named = |note: &&mcalc_app::fem_messages::Note| note.text.contains("Coulomb");
     let note = found.iter().find(named).expect("note on sliding");
     assert!(note.text.contains("0,1"), "{}", note.text);
-    assert!(note.text.contains("90"), "{}", note.text);
+    assert!(!note.text.contains('{'), "{}", note.text);
 }
 
 #[test]
@@ -228,7 +234,7 @@ fn time_table_splits_the_run_into_its_parts() {
 #[test]
 fn notes_name_pairs_that_the_values_with_stress_diameter_would_change() {
     let joint = Joint::example();
-    let mut analysis = analysis(0.0, Sliding::Followed);
+    let mut analysis = analysis(2.0, Sliding::Followed);
     analysis.sizes.pairs = 1000;
     let before = notes(&joint, &analysis).len();
     let mut span = ThreadSpan {

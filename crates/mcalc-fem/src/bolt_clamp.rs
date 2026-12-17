@@ -20,14 +20,19 @@
 //! moment about the bolt axis, less that under preload, is the torque the
 //! interface passes on at the bolt, the counterpart of M_Y. The
 //! interfaces are planes, so the tangents of all their pairs agree.
+//!
+//! Every interface at a bolt also gives the work rates of the added shear
+//! and of full friction along the slip the loads drive (see `slip_mode`);
+//! `slip_safety` sets them against each other.
 
 use fem_contact::Pair;
 
 use crate::fem_bolts::FemBolt;
+use crate::slip_mode::{fit, rates};
 use crate::steps::Steps;
 
 /// Clamp forces at one bolt in N.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct BoltClamp {
     /// Residual clamp force F_KR under the working loads.
     pub residual: f64,
@@ -40,6 +45,27 @@ pub struct BoltClamp {
     /// Size of the torque about the bolt axis that the interface carries
     /// at the bolt under the working loads, in N mm.
     pub torque: f64,
+    /// Every interface at the bolt, in the order of the interfaces.
+    pub faces: Vec<FaceAt>,
+}
+
+/// One interface at one bolt under the working loads.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FaceAt {
+    /// Clamp force in N.
+    pub clamp: f64,
+    /// Transverse force and torque about the bolt axis that the interface
+    /// carries, less those under preload, in N and N mm.
+    pub shear: f64,
+    pub torque: f64,
+    /// Work rates of the added shear and of full friction along the slip
+    /// of the interface, over the pairs at the bolt.
+    pub demand: f64,
+    pub capacity: f64,
+    /// Speed of that slip at the bolt axis and its rate of turn, to weigh
+    /// the shear and the torsion the bolt carries itself.
+    pub speed: f64,
+    pub turn: f64,
 }
 
 /// Clamp force, the shear along the two tangents and its moment about the
@@ -125,6 +151,10 @@ pub fn bolt_clamps(
         &second.stresses,
         shape,
     );
+    let stresses = [first.stresses.as_slice(), second.stresses.as_slice()];
+    let modes = fit(nodes, pairs, &steps.closed[1], stresses, interfaces);
+    let owned = (owners.as_slice(), bolts.len());
+    let work = rates(nodes, pairs, &steps.closed[1], stresses, &modes, owned);
     let clamp = |bolt: usize| {
         let mut face = 0;
         for index in 1..interfaces {
@@ -132,13 +162,31 @@ pub fn bolt_clamps(
                 face = index;
             }
         }
-        let [clamp, along, across, turn] = after[bolt][face];
-        let [preload, along_before, across_before, turn_before] = before[bolt][face];
+        let faces: Vec<FaceAt> = (0..interfaces)
+            .map(|index| {
+                let [clamp, along, across, turn] = after[bolt][index];
+                let [_, along_before, across_before, turn_before] = before[bolt][index];
+                let [demand, capacity] = work[bolt][index];
+                let speed = modes[index].at(bolts[bolt].foot);
+                FaceAt {
+                    clamp,
+                    shear: (along - along_before).hypot(across - across_before),
+                    torque: (turn - turn_before).abs(),
+                    demand,
+                    capacity,
+                    speed: speed[0].hypot(speed[1]),
+                    turn: modes[index].turn.abs(),
+                }
+            })
+            .collect();
+        let preload = before[bolt][face][0];
+        let held = faces[face];
         BoltClamp {
-            residual: clamp,
-            relief: preload - clamp,
-            shear: (along - along_before).hypot(across - across_before),
-            torque: (turn - turn_before).abs(),
+            residual: held.clamp,
+            relief: preload - held.clamp,
+            shear: held.shear,
+            torque: held.torque,
+            faces,
         }
     };
     (0..bolts.len()).map(clamp).collect()

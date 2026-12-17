@@ -24,9 +24,10 @@ fn close(found: f64, expected: f64) {
     );
 }
 
-/// The example joint; the second bolt carries the largest interface
-/// shear, the third one the largest relief of the plate force.
-fn case(shear: f64, relief: f64) -> (Joint, Supplied) {
+/// The example joint; the second bolt asks for the largest clamp load
+/// against slipping, the third one has the largest relief of the plate
+/// force.
+fn case(friction: f64, relief: f64) -> (Joint, Supplied) {
     let mut joint = Joint::example();
     joint.assembly.load_ratio = 0.0;
     joint.assembly.clamp_load = 2000.0;
@@ -35,11 +36,13 @@ fn case(shear: f64, relief: f64) -> (Joint, Supplied) {
         ClampAt {
             residual: 9000.0,
             relief: 100.0,
-            shear: 50.0,
+            friction: 500.0,
+            slip: 18.0,
         };
         count
     ];
-    clamps[1].shear = shear;
+    clamps[1].friction = friction;
+    clamps[1].slip = 9000.0 / friction;
     clamps[2].relief = relief;
     let loads = Supplied {
         preload: 20_000.0,
@@ -48,7 +51,6 @@ fn case(shear: f64, relief: f64) -> (Joint, Supplied) {
         clamp: 60_000.0,
         stress_thread: None,
         lower: None,
-        sliding: None,
         lower_thread: None,
         clamps: Some(clamps),
     };
@@ -57,13 +59,12 @@ fn case(shear: f64, relief: f64) -> (Joint, Supplied) {
 
 #[test]
 fn the_bolt_with_the_largest_minimum_preload_governs() {
-    let (joint, loads) = case(1200.0, 3000.0);
+    let (joint, loads) = case(12_000.0, 3000.0);
     let result = verify_supplied(&joint, 0, &loads).unwrap();
     let preload = &result.preload;
-    let friction = joint.assembly.friction_interface;
     let alpha = joint.fasteners[0].tightening_factor;
-    let at_shear = (1200.0 / friction).max(2000.0) + 100.0;
-    let at_relief = (50.0 / friction).max(2000.0) + 3000.0;
+    let at_shear = 12_000.0_f64.max(2000.0) + 100.0;
+    let at_relief = 500.0_f64.max(2000.0) + 3000.0;
     let governing = if at_shear > at_relief { 1 } else { 2 };
     let expected = at_shear.max(at_relief) + preload.embedding_loss;
     assert_eq!(preload.governing, governing);
@@ -75,7 +76,7 @@ fn the_bolt_with_the_largest_minimum_preload_governs() {
 
 #[test]
 fn r7_compares_the_permitted_preload_with_f_mmax() {
-    let (joint, loads) = case(1200.0, 3000.0);
+    let (joint, loads) = case(12_000.0, 3000.0);
     let result = verify_supplied(&joint, 0, &loads).unwrap();
     let preload = &result.preload;
     let tables = supplied_tables(&joint, &[(0, loads.clone())]).unwrap();
@@ -99,7 +100,7 @@ fn r7_compares_the_permitted_preload_with_f_mmax() {
 
 #[test]
 fn without_transverse_loads_local_shear_asks_no_clamp_load() {
-    let (mut joint, loads) = case(1200.0, 3000.0);
+    let (mut joint, loads) = case(12_000.0, 3000.0);
     joint.loads[0].force = [0.0, 8000.0, 0.0];
     let result = verify_supplied(&joint, 0, &loads).unwrap();
     let required = result.taken.unwrap().required.unwrap();

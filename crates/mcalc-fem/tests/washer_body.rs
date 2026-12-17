@@ -52,7 +52,10 @@ fn compare(options: &Options) {
     );
     let grown = with.bolt_model / without.bolt_model;
     let guideline = with.bolt_guideline / without.bolt_guideline;
-    assert!((grown / guideline - 1.0).abs() < 0.02, "{grown} {guideline}");
+    assert!(
+        (grown / guideline - 1.0).abs() < 0.02,
+        "{grown} {guideline}"
+    );
     assert!(with.parts_model > 0.0 && with.parts_model < without.parts_model);
 }
 

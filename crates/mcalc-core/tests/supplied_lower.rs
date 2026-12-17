@@ -12,7 +12,7 @@
 
 use std::f64::consts::PI;
 
-use mcalc_core::calc::single::supplied::{ClampAt, SlipShares, Supplied};
+use mcalc_core::calc::single::supplied::{ClampAt, Supplied};
 use mcalc_core::calc::single::{supplied_tables, verify_supplied};
 use mcalc_core::data::thread;
 use mcalc_core::model::Joint;
@@ -47,7 +47,6 @@ fn case() -> (Joint, Supplied) {
         clamp: 60_000.0,
         stress_thread: None,
         lower: Some([lower_forces, lower_moments]),
-        sliding: None,
         lower_thread: None,
         clamps: None,
     };
@@ -89,54 +88,45 @@ fn the_tables_name_the_lower_state() {
     assert!(!has("verdict.second_case"));
 }
 
-/// The R12 row from the sliding of the model, with its verdict.
-fn sliding_verdict(sliding: SlipShares) -> (&'static str, Cell) {
+/// The R12 row from the safeties against slipping `slips` of the model
+/// at the bolts, with its value and verdict.
+fn slip_row(slips: &[f64]) -> (Cell, Cell) {
     let (mut joint, mut loads) = case();
     joint.assembly.load_ratio = 0.0;
+    joint.assembly.slip_required = 1.2;
     loads.lower = None;
-    loads.sliding = Some(sliding);
+    let clamp = |slip: &f64| ClampAt {
+        residual: 9000.0,
+        relief: 0.0,
+        friction: 9000.0 / slip,
+        slip: *slip,
+    };
+    loads.clamps = Some(slips.iter().map(clamp).collect());
     let tables = supplied_tables(&joint, &[(0, loads)]).unwrap();
-    let keys = ["sym.slip_share_working", "sym.slip_share_raised"];
+    let key = Cell::Label("sym.slip_safety");
     for row in tables.iter().flat_map(|table| &table.rows) {
-        for key in keys {
-            if row
-                .iter()
-                .any(|cell| matches!(cell, Cell::Label(label) if *label == key))
-            {
-                return (key, row.last().unwrap().clone());
-            }
+        if row.first() == Some(&Cell::text("R12")) && row.contains(&key) {
+            return (row[2].clone(), row.last().unwrap().clone());
         }
     }
-    panic!("no sliding row");
+    panic!("no R12 row of the model");
 }
 
 #[test]
-fn sliding_as_a_whole_under_the_raised_loads_is_below_the_required_safety() {
-    let (key, verdict) = sliding_verdict(SlipShares {
-        working: 0.4,
-        raised: Some((1.2, Some(1.0))),
-    });
-    assert_eq!(key, "sym.slip_share_raised");
+fn the_smallest_safety_against_slipping_at_a_bolt_counts() {
+    let count = case().1.forces.len();
+    let mut slips = vec![3.0; count];
+    slips[1] = 1.1;
+    let (value, verdict) = slip_row(&slips);
+    assert_eq!(value, Cell::Number(1.1));
     assert_eq!(verdict, Cell::Label("verdict.below_required"));
-    let (_, held) = sliding_verdict(SlipShares {
-        working: 0.4,
-        raised: Some((1.2, Some(0.7))),
-    });
+    slips[1] = 0.9;
+    let (_, failed) = slip_row(&slips);
+    slips[1] = 1.5;
+    let (_, held) = slip_row(&slips);
+    assert_ne!(failed, held);
     assert_ne!(held, Cell::Label("verdict.below_required"));
-}
-
-#[test]
-fn sliding_as_a_whole_under_the_working_loads_fails() {
-    let (key, verdict) = sliding_verdict(SlipShares {
-        working: 1.0,
-        raised: Some((1.2, None)),
-    });
-    assert_eq!(key, "sym.slip_share_working");
-    let (_, held) = sliding_verdict(SlipShares {
-        working: 0.4,
-        raised: Some((1.2, Some(0.7))),
-    });
-    assert_ne!(verdict, held);
+    assert_ne!(failed, Cell::Label("verdict.below_required"));
 }
 
 /// The R2 row for the residual clamp loads `residuals` and F_KP.
@@ -148,7 +138,8 @@ fn clamp_verdict(residuals: Vec<f64>, required: f64) -> Vec<Cell> {
     let clamp = |residual: f64| ClampAt {
         residual,
         relief: 0.0,
-        shear: 0.0,
+        friction: 0.0,
+        slip: f64::INFINITY,
     };
     loads.clamps = Some(residuals.into_iter().map(clamp).collect());
     let result = verify_supplied(&joint, 0, &loads).unwrap();

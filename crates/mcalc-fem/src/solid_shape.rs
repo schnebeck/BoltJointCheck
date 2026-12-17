@@ -175,7 +175,9 @@ pub fn shape(
     };
     let thread_radius = thread_diameter(thread, settings.thread) / 2.0;
     let shank_radius = d / 2.0;
-    let head_radius = seat.cone.map_or(fastener.head_diameter / 2.0, |cone| cone.outer());
+    let head_radius = seat
+        .cone
+        .map_or(fastener.head_diameter / 2.0, |cone| cone.outer());
     // The bottom of the head: the bearing plane, or the inner edge of the cone.
     let under = seat.cone.map_or(seat.head, |cone| cone.under());
     let (bottom, base, outer) = match (seat.nut, seat.engaged) {

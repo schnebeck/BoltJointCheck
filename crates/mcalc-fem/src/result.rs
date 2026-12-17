@@ -48,6 +48,32 @@ pub struct BoltResult {
     /// Size of the torque about the bolt axis that the interface carries
     /// at the bolt in N mm; see `bolt_clamp`.
     pub interface_torque: f64,
+    /// Additional torque about its axis that the bolt carries in N mm.
+    pub torsion: f64,
+    /// Clamp force F_KQ against slipping at the bolt in N and the safety
+    /// against slipping S_G = F_KR / F_KQ there; see `slip_safety`.
+    pub slip: SlipAt,
+}
+
+/// Slipping at one bolt, at the interface where it is closest.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SlipAt {
+    /// Clamp force that would just hold the loads at the bolt by friction,
+    /// F_KQ in N; zero without a transverse load.
+    pub friction_clamp: f64,
+    /// Residual clamp force F_KR at that interface in N.
+    pub residual: f64,
+    /// S_G = F_KR / F_KQ; infinite without a transverse load.
+    pub safety: f64,
+}
+
+impl SlipAt {
+    /// No value, where the model gives no clamp force at the bolt.
+    pub const UNKNOWN: SlipAt = SlipAt {
+        friction_clamp: f64::NAN,
+        residual: f64::NAN,
+        safety: f64::NAN,
+    };
 }
 
 /// One interface under the working loads.
@@ -59,9 +85,6 @@ pub struct InterfaceResult {
     pub clamp: f64,
     /// Share of the interface area that is open.
     pub open_share: f64,
-    /// Share of the closed area that slides; in a sticking interface the
-    /// share whose shear exceeds friction times pressure.
-    pub sliding_share: f64,
     /// Largest pressure in N/mm^2.
     pub pressure_max: f64,
     /// Size of the sum of the shear forces in the plane of the interface in N.
@@ -69,7 +92,6 @@ pub struct InterfaceResult {
     /// Same values under the preload alone.
     pub clamp_preload: f64,
     pub open_share_preload: f64,
-    pub sliding_share_preload: f64,
 }
 
 /// How the closed parts of the interfaces took shear in the result.
@@ -157,17 +179,6 @@ pub struct LowerLoads {
     pub bending: Vec<f64>,
 }
 
-/// The interfaces under the working loads times the required safety
-/// against slipping S_G,erf (VDI 2230 Blatt 2:2014-12, 7.4, R12).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct RaisedSlip {
-    /// The factor S_G,erf on the loads.
-    pub scale: f64,
-    /// Largest share of the closed area that slides, over all interfaces;
-    /// none when the step did not settle.
-    pub sliding_share: Option<f64>,
-}
-
 /// Forces of a countersunk head on the cone of its countersink in N.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Wedge {
@@ -197,9 +208,6 @@ pub struct Analysis {
     /// F_SAu and M_SAu of every bolt under the lower working loads, the
     /// loads times the load ratio; none for a load ratio of zero.
     pub lower: Option<LowerLoads>,
-    /// Sliding of the interfaces under the loads times S_G,erf; none where
-    /// that step does not run.
-    pub raised: Option<RaisedSlip>,
     /// Forces of every countersunk head on its cone under the preload, in
     /// the order of the bolts; none for other heads.
     pub wedges: Vec<Option<Wedge>>,

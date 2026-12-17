@@ -51,10 +51,10 @@ fn sheared(shear: f64, friction: Friction) -> Analysis {
     let face = analysis.interfaces[0];
     let bolt = &analysis.bolts[0];
     println!(
-        "{shear} N, {friction:?}: friction {:.1} N, clamp {:.1} N, sliding {:.3}, bolt shear {:.1} N, F_SA {:.1} N, rounds {:?}",
+        "{shear} N, {friction:?}: friction {:.1} N, clamp {:.1} N, S_G {:.3}, bolt shear {:.1} N, F_SA {:.1} N, rounds {:?}",
         face.friction_force,
         face.clamp,
-        face.sliding_share,
+        bolt.slip.safety,
         bolt.shear,
         bolt.added,
         analysis.sizes.rounds
@@ -85,8 +85,13 @@ fn shear_beyond_the_limit_slides_at_coulombs_limit() {
     let shear = 6_000.0;
     let analysis = sheared(shear, Friction::Joint);
     let face = analysis.interfaces[0];
-    assert!(face.sliding_share > 0.99, "{}", face.sliding_share);
     let limit = analysis.friction * face.clamp;
+    let safety = analysis.bolts[0].slip.safety;
+    assert!(
+        (safety / (limit / shear) - 1.0).abs() < 0.01,
+        "{safety} against {}",
+        limit / shear
+    );
     assert!(
         (face.friction_force / limit - 1.0).abs() < 0.01,
         "{} against {limit}",

@@ -14,7 +14,8 @@ use mcalc_app::{fem_tables, fem_verify};
 use mcalc_core::model::Joint;
 use mcalc_core::table::{Cell, ResultTable};
 use mcalc_fem::result::{
-    Analysis, BoltResult, InterfaceResult, PreloadSource, SealResult, Sizes, Sliding, TypeResult,
+    Analysis, BoltResult, InterfaceResult, PreloadSource, SealResult, Sizes, Sliding, SlipAt,
+    TypeResult,
 };
 use mcalc_fem::BoltMode;
 
@@ -38,18 +39,22 @@ fn analysis(joint: &Joint) -> Analysis {
             plate_relief: 100.0,
             interface_shear: 50.0,
             interface_torque: 0.0,
+            torsion: 0.0,
+            slip: SlipAt {
+                friction_clamp: 500.0,
+                residual: 5000.0,
+                safety: 10.0,
+            },
         }
     };
     let face = InterfaceResult {
         bodies: [0, 1],
         clamp: 9_000.0,
         open_share: 0.4,
-        sliding_share: 0.2,
         pressure_max: 80.0,
         friction_force: 150.0,
         clamp_preload: 10_000.0,
         open_share_preload: 0.0,
-        sliding_share_preload: 0.1,
     };
     let kind = TypeResult {
         fastener: 0,
@@ -71,7 +76,6 @@ fn analysis(joint: &Joint) -> Analysis {
         sizes: Sizes::default(),
         span: None,
         lower: None,
-        raised: None,
         wedges: Vec::new(),
         seals: vec![SealResult {
             body: 0,

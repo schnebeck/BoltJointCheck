@@ -19,9 +19,6 @@
 //! ratio of the assembly above zero, runs a further load step from the
 //! state after step 1 with the loads times that ratio. It gives the lower
 //! state of the alternating stress, VDI 2230 Blatt 2:2014-12, Eq. (93).
-//! A joint with transverse loads and a required safety against slipping
-//! above one runs one more from there with the loads times that safety,
-//! see `load_step`.
 
 use fem_contact::friction::Slide;
 use fem_contact::kernel::{Base, Contact, Settled, State};
@@ -33,7 +30,7 @@ use crate::contact::JointRounds;
 use crate::fem_bolts::FemBolt;
 use crate::fem_setup::Setup;
 use crate::finding::Finding;
-use crate::load_step::{raised_scale, Loading, Lower, Raised};
+use crate::load_step::{Loading, Lower};
 use crate::outcome::ends;
 use crate::seal::Seals;
 use crate::settle_gauge::{wanted, Gauge};
@@ -60,9 +57,6 @@ pub struct Steps {
     /// The step under the lower working loads; none for a load ratio of
     /// zero, where the lower state is the preload alone.
     pub lower: Option<Lower>,
-    /// The step under the loads times the required safety against
-    /// slipping; none where it does not run.
-    pub raised: Option<Raised>,
     pub closed: [Vec<bool>; 2],
     pub slides: [Slide; 2],
     pub seals: [Vec<(usize, f64)>; 2],
@@ -170,8 +164,6 @@ pub fn two_steps(
     gauge.sections = Some(gauge.solid_start(&first.run)?);
     let ratio = stage.joint.assembly.load_ratio;
     let lower_state = (ratio > 0.0 && stage.ends.is_none()).then(|| state.clone());
-    let raise = raised_scale(stage);
-    let raised_state = raise.map(|_| state.clone());
     watch.step(Step::Load);
     let loading = Loading {
         contact,
@@ -185,14 +177,9 @@ pub fn two_steps(
         Some(mut lower_state) => Some(loading.lower(&mut lower_state, ratio)?),
         None => None,
     };
-    let raised = match (raise, raised_state) {
-        (Some(scale), Some(mut raised_state)) => Some(loading.raised(&mut raised_state, scale)?),
-        _ => None,
-    };
     Ok(Steps {
         settled: [first, second],
         lower,
-        raised,
         closed: [closed_first, state.closed],
         slides: [slide_first, state.slide],
         seals: [seal_first, seal_second],

@@ -76,7 +76,10 @@ impl Builder<'_> {
     fn add(&mut self, polar: [f64; 3]) -> usize {
         let [radius, angle, height] = polar;
         // A countersunk head moves its outer rings onto the cone.
-        let radius = self.shape.cone.map_or(radius, |cone| cone.mapped(radius, height));
+        let radius = self
+            .shape
+            .cone
+            .map_or(radius, |cone| cone.mapped(radius, height));
         let [x, z] = self.shape.axis;
         let node = [x + radius * angle.cos(), height, z + radius * angle.sin()];
         self.mesh.nodes.push(node);

@@ -101,11 +101,11 @@ fn main() -> ExitCode {
         println!("type {}: preload {:.1} ({:?}), bolt {:.4e} (guideline {:.4e}), parts {:.4e} (guideline {:.4e})", kind.fastener, kind.preload, kind.source, kind.bolt_model, kind.bolt_guideline, kind.parts_model, kind.parts_guideline);
     }
     println!(
-        "bolt, preload, force, added, bending, bending mid, shear, residual clamp, plate relief"
+        "bolt, preload, force, added, bending, bending mid, shear, residual clamp, plate relief, F_KQ, S_G"
     );
     for bolt in &analysis.bolts {
         println!(
-            "{}, {:.1}, {:.1}, {:.2}, {:.2}, {:.2}, {:.2}, {:.1}, {:.1}",
+            "{}, {:.1}, {:.1}, {:.2}, {:.2}, {:.2}, {:.2}, {:.1}, {:.1}, {:.1}, {:.3}",
             bolt.name,
             bolt.preload,
             bolt.force,
@@ -114,11 +114,13 @@ fn main() -> ExitCode {
             bolt.bending_mid,
             bolt.shear,
             bolt.residual_clamp,
-            bolt.plate_relief
+            bolt.plate_relief,
+            bolt.slip.friction_clamp,
+            bolt.slip.safety
         );
     }
     for face in &analysis.interfaces {
-        println!("interface {:?}: clamp {:.1} (preload {:.1}), open {:.4} (preload {:.4}), sliding {:.4} (preload {:.4}), friction force {:.1}, pressure up to {:.1}", face.bodies, face.clamp, face.clamp_preload, face.open_share, face.open_share_preload, face.sliding_share, face.sliding_share_preload, face.friction_force, face.pressure_max);
+        println!("interface {:?}: clamp {:.1} (preload {:.1}), open {:.4} (preload {:.4}), friction force {:.1}, pressure up to {:.1}", face.bodies, face.clamp, face.clamp_preload, face.open_share, face.open_share_preload, face.friction_force, face.pressure_max);
     }
     for seal in &analysis.seals {
         println!("o-ring in body {}: force {:.1} N (preload {:.1} N), per length {:.3} N/mm (preload {:.3} N/mm), least squeeze {:?} (preload {:?}), installed and least of the norm {:?}", seal.body, seal.force[1], seal.force[0], seal.line[1], seal.line[0], seal.squeeze[1], seal.squeeze[0], seal.installed);

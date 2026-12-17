@@ -57,7 +57,13 @@ pub struct WasherPart {
 
 /// The outline of a washer between the heights `low` and `high`; `bearing`
 /// is the radius of the ring that head or nut bear on.
-fn outline(joint: &Joint, washer: &Washer, axis: [f64; 2], [low, high]: [f64; 2], bearing: f64) -> Shape {
+fn outline(
+    joint: &Joint,
+    washer: &Washer,
+    axis: [f64; 2],
+    [low, high]: [f64; 2],
+    bearing: f64,
+) -> Shape {
     let mut radii = vec![washer.inner / 2.0, washer.outer / 2.0];
     if bearing > radii[0] && bearing < radii[1] {
         radii.insert(1, bearing);
@@ -95,10 +101,17 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<WasherPart>, Finding
     for (bolt, place) in joint.bolts().iter().enumerate() {
         let fastener = &joint.fasteners[place.fastener];
         let axis = [place.x, place.z];
-        let head = fastener.washer_head.as_ref().filter(|_| fastener.cone().is_none());
+        let head = fastener
+            .washer_head
+            .as_ref()
+            .filter(|_| fastener.cone().is_none());
         let sides = [
             (head, true, fastener.head_diameter / 2.0),
-            (fastener.nut_washer(kind), false, fastener.nut.bearing_diameter / 2.0),
+            (
+                fastener.nut_washer(kind),
+                false,
+                fastener.nut.bearing_diameter / 2.0,
+            ),
         ];
         for (washer, under_head, bearing) in sides {
             let Some(washer) = washer.filter(|washer| washer.usable()) else {
@@ -185,13 +198,20 @@ pub fn materials(model: &mut Model, parts: &[WasherPart]) {
 /// Contact pairs between the washers and the plates with the coefficient
 /// of friction under the head of every bolt.
 pub fn pairs(mesh: &Mesh, parts: &[WasherPart]) -> Vec<Pair> {
-    let plates = parts.first().map_or(mesh.elements.len(), |part| part.elements.start);
+    let plates = parts
+        .first()
+        .map_or(mesh.elements.len(), |part| part.elements.start);
     let interface = mesh.interfaces.len();
     let mut found = Vec::new();
     for part in parts {
         let faces = faces_in(&mesh.elements[..plates], &part.plate, mesh.nodes.len());
         let lying = ties(&mesh.nodes, &faces, &part.lying, part.reach);
-        found.extend(bearing_pairs(&lying, part.under_head, interface, part.friction));
+        found.extend(bearing_pairs(
+            &lying,
+            part.under_head,
+            interface,
+            part.friction,
+        ));
     }
     found
 }

@@ -16,7 +16,7 @@ use mcalc_app::report::{self, Block, Meta};
 use mcalc_app::session::Session;
 use mcalc_core::calc::CalcKind;
 use mcalc_core::model::Joint;
-use mcalc_fem::result::{Analysis, BoltResult, PreloadSource, TypeResult};
+use mcalc_fem::result::{Analysis, BoltResult, PreloadSource, SlipAt, TypeResult};
 use mcalc_fem::{Finding, Stop};
 
 const PRELOAD: f64 = 10_000.0;
@@ -42,6 +42,12 @@ fn typed(joint: &Joint, stop: &Stop) -> Result<Analysis, Finding> {
             plate_relief: 100.0,
             interface_shear: 50.0,
             interface_torque: 0.0,
+            torsion: 0.0,
+            slip: SlipAt {
+                friction_clamp: 500.0,
+                residual: 5000.0,
+                safety: 10.0,
+            },
         }
     };
     analysis.bolts = joint.bolts().iter().enumerate().map(bolt).collect();

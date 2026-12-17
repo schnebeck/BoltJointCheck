@@ -145,6 +145,7 @@ pub fn solid_results(
         result.bending_mid = mid[3].hypot(mid[5]);
         result.bending_preload = preload_largest;
         result.shear = mid[0].hypot(mid[2]);
+        result.torsion = mid[4].abs();
     }
     for kind in types.iter_mut() {
         let leader = bolts.iter().position(|bolt| bolt.fastener == kind.fastener);

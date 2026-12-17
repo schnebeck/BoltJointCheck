@@ -9,16 +9,14 @@
 
 //! The lower working loads give F_SAu and M_SAu of every bolt the same way
 //! as the main step gives F_SA and M_SA (VDI 2230 Blatt 2:2014-12, Eq.
-//! (90) and (93)). The loads times S_G,erf give the largest sliding share
-//! of the interfaces (7.4, R12).
+//! (90) and (93)).
 
 use fem_contact::{Model, Pair};
 
 use crate::fem_bolts::FemBolt;
 use crate::finding::Finding;
-use crate::load_step::Raised;
-use crate::outcome::{bolt_results, interface_state};
-use crate::result::{LowerLoads, RaisedSlip, TypeResult, Wedge};
+use crate::outcome::bolt_results;
+use crate::result::{LowerLoads, TypeResult, Wedge};
 use crate::solid_section::solid_results;
 use crate::steps::Steps;
 
@@ -42,44 +40,6 @@ pub fn lower_loads(
         added: values.iter().map(|bolt| bolt.added).collect(),
         bending: values.iter().map(|bolt| bolt.bending).collect(),
     }))
-}
-
-/// The largest sliding share of the interfaces under the raised loads;
-/// none without that step.
-pub fn raised_slip(
-    pairs: &[Pair],
-    steps: &Steps,
-    friction: f64,
-    faces: usize,
-) -> Option<RaisedSlip> {
-    let found = match steps.raised.as_ref()? {
-        Raised::Settled {
-            scale,
-            settled,
-            closed,
-        } => {
-            let share = |face: usize| {
-                let state = interface_state(
-                    pairs,
-                    closed,
-                    &settled.stresses,
-                    &settled.slips,
-                    friction,
-                    face,
-                );
-                state[2]
-            };
-            RaisedSlip {
-                scale: *scale,
-                sliding_share: Some((0..faces).map(share).fold(0.0, f64::max)),
-            }
-        }
-        Raised::Unsettled { scale } => RaisedSlip {
-            scale: *scale,
-            sliding_share: None,
-        },
-    };
-    Some(found)
 }
 
 /// Forces of every countersunk head on its cone from the pressure and the

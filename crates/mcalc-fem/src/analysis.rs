@@ -29,7 +29,7 @@ use crate::result::{Analysis, Sizes};
 use crate::run_parts::{body_mesh, on_pool, settled_steps};
 use crate::settings::MeshSettings;
 use crate::solid_section::solid_results;
-use crate::step_results::{lower_loads, raised_slip, wedges};
+use crate::step_results::{lower_loads, wedges};
 use crate::steps::Stage;
 use crate::thread_span::{thread_span, Span};
 use crate::watch::{Step, Stop, Watch};
@@ -169,7 +169,6 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         &first.stresses[cone_start..],
         bolts.len(),
     );
-    let raised = raised_slip(&pairs, &steps, friction.unwrap_or(given), bodies.len());
     let (before, after) = (&first.run, &second.run);
     solid_results(
         &setup.model,
@@ -179,6 +178,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         &mut bolt_values,
         &mut types,
     )?;
+    crate::slip_safety::fill(joint, &mut bolt_values, &clamps);
     Ok(Analysis {
         mode: options.mode,
         sliding,
@@ -208,7 +208,6 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         },
         span,
         lower,
-        raised,
         wedges,
         seals: crate::seal_result::seal_results(joint, &seal, &steps),
     })

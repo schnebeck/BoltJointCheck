@@ -11,7 +11,7 @@ use mcalc_core::coverage::limits;
 use mcalc_core::fem::{BoltModel, CrossSection, MeshLevel};
 use mcalc_core::model::Joint;
 use mcalc_fem::mesh::CutRing;
-use mcalc_fem::result::{Analysis, PreloadSource};
+use mcalc_fem::result::{Analysis, BoltResult, PreloadSource};
 use mcalc_fem::Sliding;
 
 pub use crate::fem_findings::{failure_text, finding_text};
@@ -19,9 +19,6 @@ use crate::i18n::{fill, tr};
 use crate::texts::{format_number, plain_number};
 use crate::ui::method_choice::limit_text;
 
-/// Share of the closed area beyond the stick limit from which the result
-/// carries a warning.
-const SLIDING_NOTICE: f64 = 0.05;
 const PERCENT: f64 = 100.0;
 /// Smallest shift of an outline in mm that the notes name.
 const WELD_NOTICE: f64 = 0.005;
@@ -101,13 +98,10 @@ pub fn notes(joint: &Joint, analysis: &Analysis) -> Vec<Note> {
     if joint.fem.cross_section == CrossSection::Free {
         notes.push(plain(tr("fem.note_cross_free").to_string()));
     }
-    let shares = analysis.interfaces.iter().map(|face| face.sliding_share);
-    let sliding = shares.fold(0.0, f64::max);
-    let share = format_number(PERCENT * sliding, 0);
     match analysis.sliding {
         Sliding::Followed => {
             let friction = plain_number(analysis.friction);
-            notes.push(plain(fill("fem.note_slide", &[&friction, &share])));
+            notes.push(plain(fill("fem.note_slide", &[&friction])));
         }
         Sliding::Sticking => notes.push(plain(tr("fem.note_stick").to_string())),
         Sliding::Unsettled => notes.push(warning(tr("fem.note_unsettled").to_string())),
@@ -145,8 +139,16 @@ pub fn notes(joint: &Joint, analysis: &Analysis) -> Vec<Note> {
         let moved = format_number(sizes.welded, 2);
         notes.push(plain(fill("fem.note_welded", &[&moved])));
     }
-    if analysis.sliding != Sliding::Followed && sliding > SLIDING_NOTICE {
-        notes.push(warning(fill("fem.note_sliding", &[&share])));
+    if let Some(bolt) = least_slip(analysis).filter(|_| analysis.sliding != Sliding::Followed) {
+        let safety = format_number(bolt.slip.safety, 2);
+        notes.push(warning(fill("fem.note_sliding", &[&bolt.name, &safety])));
     }
     notes
+}
+
+/// The bolt with the smallest safety against slipping, where that safety
+/// is one or less.
+fn least_slip(analysis: &Analysis) -> Option<&BoltResult> {
+    let bolts = analysis.bolts.iter().filter(|bolt| bolt.slip.safety <= 1.0);
+    bolts.min_by(|one, other| one.slip.safety.total_cmp(&other.slip.safety))
 }

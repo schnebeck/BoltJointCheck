@@ -11,7 +11,7 @@
 //! result (VDI 2230 Blatt 2:2014-12, 7.3.3.2). Per fastener type the bolt
 //! with the largest nominal stress of the additional loads is verified.
 
-use mcalc_core::calc::single::supplied::{ClampAt, SlipShares, Supplied};
+use mcalc_core::calc::single::supplied::{ClampAt, Supplied};
 use mcalc_core::calc::single::{supplied_tables, verify_supplied};
 use mcalc_core::calc::CalcError;
 use mcalc_core::model::Joint;
@@ -24,13 +24,6 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
     let bolts = joint.bolts();
     let clamps = analysis.interfaces.iter().map(|face| face.clamp);
     let clamp = clamps.fold(f64::INFINITY, f64::min);
-    let shares = analysis.interfaces.iter().map(|face| face.sliding_share);
-    let sliding = SlipShares {
-        working: shares.fold(0.0, f64::max),
-        raised: analysis
-            .raised
-            .map(|raised| (raised.scale, raised.sliding_share)),
-    };
     let of_type = |kind: usize| {
         let pairs = bolts.iter().zip(&analysis.bolts);
         pairs.filter(move |(bolt, _)| bolt.fastener == kind)
@@ -62,7 +55,6 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
                 .as_ref()
                 .and_then(|span| span.lower.as_ref())
                 .map(|[added, bending]| [pick(added), pick(bending)]),
-            sliding: Some(sliding),
             clamps: Some(
                 of_type(kind.fastener)
                     .map(|(_, bolt)| clamp_at(bolt))
@@ -107,6 +99,7 @@ fn clamp_at(bolt: &mcalc_fem::result::BoltResult) -> ClampAt {
     ClampAt {
         residual: bolt.residual_clamp,
         relief: bolt.plate_relief,
-        shear: bolt.interface_shear,
+        friction: bolt.slip.friction_clamp,
+        slip: bolt.slip.safety,
     }
 }

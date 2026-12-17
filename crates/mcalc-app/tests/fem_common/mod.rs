@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use mcalc_app::fem_run::{FemRun, Solver};
 use mcalc_core::model::Joint;
-use mcalc_fem::result::{Analysis, BoltResult, InterfaceResult, Sizes, Sliding};
+use mcalc_fem::result::{Analysis, BoltResult, InterfaceResult, Sizes, Sliding, SlipAt};
 use mcalc_fem::{BoltMode, Finding, Stop};
 
 pub const WAIT_LIMIT: Duration = Duration::from_secs(20);
@@ -41,17 +41,21 @@ pub fn quick(joint: &Joint, _: &Stop) -> Result<Analysis, Finding> {
         plate_relief: 100.0,
         interface_shear: 50.0,
         interface_torque: 0.0,
+        torsion: 0.0,
+        slip: SlipAt {
+            friction_clamp: 500.0,
+            residual: 5000.0,
+            safety: 10.0,
+        },
     };
     let face = InterfaceResult {
         bodies: [0, 1],
         clamp: 9_000.0,
         open_share: 0.4,
-        sliding_share: 0.9,
         pressure_max: 80.0,
         friction_force: 150.0,
         clamp_preload: 10_000.0,
         open_share_preload: 0.0,
-        sliding_share_preload: 0.5,
     };
     Ok(Analysis {
         mode: BoltMode::Guideline,
@@ -64,7 +68,6 @@ pub fn quick(joint: &Joint, _: &Stop) -> Result<Analysis, Finding> {
         sizes,
         span: None,
         lower: None,
-        raised: None,
         wedges: Vec::new(),
         seals: Vec::new(),
     })

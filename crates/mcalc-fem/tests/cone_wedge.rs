@@ -69,7 +69,11 @@ fn a_solid_bolt_seats_its_countersunk_head_in_the_cone() {
         assert!(solid.added.is_finite() && solid.bending.is_finite());
     }
     let largest = |analysis: &mcalc_fem::Analysis| {
-        analysis.bolts.iter().map(|bolt| bolt.added.abs()).fold(0.0, f64::max)
+        analysis
+            .bolts
+            .iter()
+            .map(|bolt| bolt.added.abs())
+            .fold(0.0, f64::max)
     };
     let ratio = largest(&solid) / largest(&beam);
     assert!((0.5..2.0).contains(&ratio), "solid over beam {ratio}");
