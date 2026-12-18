@@ -2384,7 +2384,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-app"
-version = "0.7.2"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "dirs",
@@ -2403,7 +2403,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-core"
-version = "0.7.2"
+version = "1.0.0"
 dependencies = [
  "serde",
  "toml",
@@ -2411,7 +2411,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-fem"
-version = "0.7.2"
+version = "1.0.0"
 dependencies = [
  "fem-contact",
  "mcalc-core",
@@ -2422,7 +2422,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-setup"
-version = "0.7.2"
+version = "1.0.0"
 dependencies = [
  "dirs",
  "mslnk",
