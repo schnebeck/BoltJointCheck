@@ -10,9 +10,9 @@
 //! Once the finite element calculation of the confirmed input has a
 //! result, the view can show its mesh in place of the model: the surface
 //! of every body, washer and solid bolt with the edges of its elements. It
-//! is coloured by part, by the displacement or by the von Mises stress of
-//! the preload step or the load step, and the deformation can be shown
-//! magnified.
+//! is coloured by part, by the displacement, by the von Mises stress, or
+//! by the pressure or the state of the interfaces, in the preload step or
+//! the load step, and the deformation can be shown magnified.
 
 use eframe::egui::{ComboBox, Ui};
 
@@ -25,16 +25,28 @@ pub enum Coloring {
     Parts,
     Displacement,
     Stress,
+    /// Pressure in the interfaces.
+    Pressure,
+    /// Sticking, sliding and open pairs of the interfaces.
+    Contact,
 }
 
 impl Coloring {
-    const ALL: [Coloring; 3] = [Coloring::Parts, Coloring::Displacement, Coloring::Stress];
+    const ALL: [Coloring; 5] = [
+        Coloring::Parts,
+        Coloring::Displacement,
+        Coloring::Stress,
+        Coloring::Pressure,
+        Coloring::Contact,
+    ];
 
     pub fn key(self) -> &'static str {
         match self {
             Coloring::Parts => "view.coloring_parts",
             Coloring::Displacement => "view.coloring_displacement",
             Coloring::Stress => "view.coloring_stress",
+            Coloring::Pressure => "view.coloring_pressure",
+            Coloring::Contact => "view.coloring_contact",
         }
     }
 }

@@ -36,10 +36,16 @@ transverse force of every bolt and names the most loaded ones.
 
 After a finite element run the switch “FE-Netz” replaces the model by the
 mesh the run used, with the edges of its elements. It can be coloured by
-part, by the displacement or by the von Mises stress, under the preload or
-under the working load, and the deformation can be magnified. Bolts of
-Part 1 and cylinders with end springs are beams and have no surface in the
-mesh; solid bolts show with head and nut.
+part, by the displacement, by the von Mises stress, or by the pressure or
+the state of the interfaces (sticking, sliding, open), under the preload or
+under the working load, which includes what the preload does, and the
+deformation can be magnified. The scale of
+stress and pressure ends at the value that 98 % of the area stays below,
+so the peaks under the heads do not leave the rest of the part in the
+colour of zero; the legend names the largest value. Bolts of Part 1 and
+cylinders with end springs are beams without elements in the run; the mesh
+view draws them with the shank, head and nut of the model, moved with
+their two ends. Solid bolts show with their own mesh.
 
 ## What it calculates
 

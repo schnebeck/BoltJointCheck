@@ -432,16 +432,30 @@ benannten Achsen dreht sich mit dem Modell.
 Nach einer FE-Rechnung zeigt der Schalter **FE-Netz** statt des Modells das
 Netz der Rechnung: die Oberfläche jedes Körpers mit Anschlusskonstruktion,
 jeder Scheibe und jeder Volumenschraube mit den Kanten ihrer Elemente.
-Schrauben nach Blatt 1 und Zylinder mit Endfedern sind Balken ohne
-Oberfläche und fehlen im Netz. Gefärbt wird nach Teilen, nach dem Betrag der
-Verschiebung oder nach der Vergleichsspannung nach von Mises, jeweils unter
-Vorspannung oder unter Betriebslast. Die Spannung an einem Punkt ist der
-Mittelwert der Elemente, die ihn teilen, jedes in seiner Mitte genommen;
-Spitzen an Kanten und Auflagen fallen dadurch niedriger aus als im
-Element. „Verformung überhöht“ verschiebt jeden Punkt um seine Verschiebung,
-mit einem runden Faktor, der die größte Verschiebung auf ein Zwanzigstel der
-Modellgröße bringt. Eine Legende links oben nennt Größe, Lastschritt,
-Farbskala und Faktor.
+Schrauben nach Blatt 1 und Zylinder mit Endfedern sind in der Rechnung
+Balken ohne Elemente; das Netzbild zeigt sie mit Schaft, Kopf und Mutter des
+Modells, verschoben mit ihren beiden Enden, dazwischen linear. Gefärbt wird
+nach Teilen, nach dem Betrag der Verschiebung, nach der Vergleichsspannung
+nach von Mises, nach der Pressung in den Trennfugen oder nach deren Zustand,
+haftend, gleitend oder offen, jeweils unter Vorspannung oder unter
+Betriebslast; unter Betriebslast enthalten Verschiebung und Spannung die der
+Vorspannung. Die Spannung an einem Punkt ist der Mittelwert der Elemente,
+die ihn teilen, jedes in seiner Mitte genommen; Spitzen an Kanten und
+Auflagen fallen dadurch niedriger aus als im Element. Pressung und Zustand
+zeigen nur die Flächen der Trennfugen. Ein Eckpunkt nimmt dort den
+Mittelwert über sich und die Seitenmittenknoten der angrenzenden Kanten, ein
+offenes Paar zählt mit null; die quadratischen Elemente tragen den größten
+Teil der Pressung in den Seitenmitten. Er ist offen, wenn keiner dieser
+Knoten geschlossen ist, und gleitet, wenn mehr der geschlossenen gleiten
+als haften. Die Farbskala von Spannung und Pressung reicht bis zu dem Wert,
+den 98 % der Fläche nicht überschreiten, jeder Punkt mit einem Drittel der
+Dreiecke um ihn gezählt; Punkte darüber tragen die Farbe
+des oberen Endes, und die Legende nennt den größten Wert. So bestimmen die
+Spitzen unter den Köpfen nicht die Farbe des ganzen Bauteils. „Verformung
+überhöht“ verschiebt jeden Punkt um seine Verschiebung, mit einem runden
+Faktor, der die größte Verschiebung auf ein Zwanzigstel der Modellgröße
+bringt. Eine Legende links oben nennt Größe, Lastschritt, Farbskala und
+Faktor.
 
 Zwei Steuerungen stehen zur Wahl:
 
@@ -691,7 +705,7 @@ Der Eingabeabschnitt **Finite Elemente** steht unter **Berechnungen** und öffne
 | Ausgabe | Inhalt |
 | --- | --- |
 | Schraubenkräfte | je Schraube Vorspannkraft F_V, Schraubenkraft F_S unter Last, Schraubenzusatzkraft F_SA, Zusatzbiegemoment M_SA (größter Wert längs der Schraube) und M_Sb in der Mitte, Querkraft F_Q, Änderung der Plattenkraft F_PA, Restklemmkraft F_KR und Sicherheit gegen Gleiten S_G (R12) |
-| Vergleich mit der Starrkörpermechanik | nur wenn beide Verfahren für die Verbindung gelten: je Schraube drei Zeilen untereinander, FE, starr und die Abweichung Δ, also FE minus starr in Prozent des Betrags des starren Werts derselben Schraube, mit den Spalten F_A, F_Q und F_SA. F_A aus FE ist F_SA + F_PA, also der Anteil der Last an der Schraube, der teils in die Schraube geht und teils die Trennfuge rings um sie entlastet. F_Q aus FE ist die Querkraft, die die Trennfuge rings um die Schraube durch Reibung überträgt, gesammelt wie F_PA. F_SA ist in der Zeile starr Φ_n · F_A, die Zusatzkraft im Nachweis nach Starrkörpermechanik. Am Beispiel „Schraubenfeld mit vier Schrauben M12“ weichen an der höchstbelasteten Schraube F_A um 13 % und F_Q um 3 % ab; an Schrauben mit kleinen Kräften sind die Prozentwerte groß, bei S1 mit F_A = −75 N starr gegen −605 N aus FE rund 700 %. F_SA liegt dagegen weit unter Φ_n · F_A, weil die Last im FE-Modell an der Plattenoberseite angreift und größtenteils über die Platten abfließt; der Nachweis rechnet ohne Vorgabe mit n = 1. |
+| Vergleich mit der Starrkörpermechanik | nur wenn beide Verfahren für die Verbindung gelten: je Schraube drei Zeilen untereinander, FE, starr und die Abweichung Δ, also FE minus starr in Prozent des Betrags des starren Werts derselben Schraube, mit den Spalten F_A, F_Q und F_SA. F_A aus FE ist F_SA + F_PA, also der Anteil der Last an der Schraube, der teils in die Schraube geht und teils die Trennfuge rings um sie entlastet. F_Q aus FE ist die Querkraft, die die Trennfuge rings um die Schraube durch Reibung überträgt, gesammelt wie F_PA. F_SA ist in der Zeile starr Φ_n · F_A, die Zusatzkraft im Nachweis nach Starrkörpermechanik. Am Beispiel „Schraubenfeld mit vier Schrauben M12“ weichen an der höchstbelasteten Schraube F_A um 11 % und F_Q um 2 % ab; an Schrauben mit kleinen Kräften sind die Prozentwerte groß, bei S1 mit F_A = −75 N starr gegen −478 N aus FE rund 540 %. Die Differenz von 403 N sind dort 6 % der größten Axialkraft. Die starre Rechnung setzt jede Kraft in die Schraubenachse; im Modell sammelt jede Schraube auch die Pressung der Trennfuge um sie herum, und deren Schwerpunkt liegt näher an der Feldmitte. Für dasselbe Moment werden dann die Zugkräfte auf der Lastseite und die Druckkräfte gegenüber größer: Mit den Kräften des Modells in den Schraubenachsen ergäbe sich ein um 14 % größeres Moment. F_SA liegt dagegen weit unter Φ_n · F_A, weil die Last im FE-Modell an der Plattenoberseite angreift und größtenteils über die Platten abfließt; der Nachweis rechnet ohne Vorgabe mit n = 1. |
 | Trennfugen | Klemmkraft und abgehobener Flächenanteil unter Vorspannkraft und unter Last, Summe der Schubkräfte, größte Pressung |
 | Schraubentypen | Vorspannkraft, δ_S im Modell und nach Blatt 1, δ_P aus dem FE-Modell und nach Blatt 1 |
 | Modellgröße | Knoten, Elemente, Unbekannte, Knotenpaare, Kontaktrunden |

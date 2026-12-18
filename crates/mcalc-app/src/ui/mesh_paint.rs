@@ -9,18 +9,23 @@
 
 //! The triangles that face the eye are painted from the back to the front,
 //! each with its edges, so a nearer triangle covers what lies behind it.
-//! All of them go into one mesh of the painter. A magnified deformation
-//! moves every point by its displacement times a round factor that makes
-//! the largest displacement a twentieth of the size of the model.
+//! All of them go into one mesh of the painter. Bolts held as beams join
+//! them with the solids of the model view (see `mesh_rods`). A magnified
+//! deformation moves every point by its displacement times a round factor
+//! that makes the largest displacement a twentieth of the size of the
+//! model. The pressure and the state of the interfaces show the faces of
+//! the interface pairs alone.
 
 use eframe::egui::{Color32, Mesh, Painter, Pos2, Shape, Vec2, Visuals};
-use mcalc_fem::surface::{Part, Surface};
+use mcalc_fem::surface::{Contact, Part, Surface};
 
-use super::bolt_marks::ramp;
 use super::camera::Projection;
 use super::canvas::body_tint;
+use super::mesh_colors::{interfaces_only, point_colors};
 use super::mesh_legend::{legend, Legend};
-use super::mesh_view::{Coloring, MeshShown};
+use super::mesh_rods;
+use super::mesh_view::MeshShown;
+use super::scene::Scene;
 
 const SHADE: f32 = 0.45;
 const EDGE_WIDTH: f32 = 0.7;
@@ -29,6 +34,15 @@ const WASHER: [u8; 3] = [214, 196, 150];
 const BOLT: [u8; 3] = [176, 184, 196];
 /// Largest displacement over the size of the model in a magnified view.
 const DEFORMED_SHARE: f64 = 0.05;
+
+/// A triangle to paint.
+struct Drawn {
+    corners: [[f64; 3]; 3],
+    colors: [Color32; 3],
+    facing: [f64; 3],
+    /// The edges of the triangle are edges of elements.
+    edged: bool,
+}
 
 fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -68,15 +82,16 @@ fn round_factor(largest: f64, wanted: f64) -> f64 {
         .unwrap_or(power)
 }
 
-fn part_color(part: Part) -> [u8; 3] {
-    match part {
+fn part_color(part: Part) -> Color32 {
+    let [red, green, blue] = match part {
         Part::Body(index) => {
             let [red, green, blue, _] = body_tint(index);
             [red, green, blue]
         }
         Part::Washer => WASHER,
         Part::Bolt(_) => BOLT,
-    }
+    };
+    Color32::from_rgb(red, green, blue)
 }
 
 fn dim(color: Color32, light: f32) -> Color32 {
@@ -99,40 +114,15 @@ fn edge(mesh: &mut Mesh, from: Pos2, to: Pos2) {
     mesh.add_triangle(start, start + 2, start + 3);
 }
 
-/// Value of every point for the colouring, with its range; none for the
-/// colouring by part.
-fn values(surface: &Surface, shown: MeshShown) -> Option<(Vec<f64>, [f64; 2])> {
-    let step = shown.step.min(1);
-    let values: Vec<f64> = match shown.coloring {
-        Coloring::Parts => return None,
-        Coloring::Displacement => surface.moves[step].iter().map(|m| length(*m)).collect(),
-        Coloring::Stress => surface.stresses[step]
-            .iter()
-            .map(|s| f64::from(*s))
-            .collect(),
-    };
-    let high = values.iter().copied().fold(0.0, f64::max);
-    Some((values, [0.0, high]))
-}
-
-/// Paints the surface; `size` is the size of the model.
-pub fn paint(
-    painter: &Painter,
-    visuals: &Visuals,
-    projection: &Projection,
+/// The triangles of the surface and of the bolts held as beams, with the
+/// colours of the points or else those of the parts.
+fn triangles(
     (surface, shown): (&Surface, MeshShown),
-    size: f64,
-) {
+    colors: Option<&[Color32]>,
+    scene: &Scene,
+    factor: f64,
+) -> Vec<Drawn> {
     let step = shown.step.min(1);
-    let largest = surface.moves[step]
-        .iter()
-        .map(|m| length(*m))
-        .fold(0.0, f64::max);
-    let factor = if shown.deformed {
-        round_factor(largest, DEFORMED_SHARE * size)
-    } else {
-        0.0
-    };
     let places: Vec<[f64; 3]> = surface
         .points
         .iter()
@@ -141,48 +131,92 @@ pub fn paint(
             [0, 1, 2].map(|axis| f64::from(point[axis]) + factor * f64::from(shift[axis]))
         })
         .collect();
-    let colored = values(surface, shown);
-    let mut order: Vec<(f64, usize, [f64; 3])> = Vec::new();
+    let only = interfaces_only(shown.coloring);
+    let outside = |point: &u32| surface.contacts[step][*point as usize] == Contact::None;
+    let mut found = Vec::new();
     for (index, triangle) in surface.triangles.iter().enumerate() {
-        let [a, b, c] = triangle.map(|point| places[point as usize]);
+        if only && triangle.iter().any(outside) {
+            continue;
+        }
+        let corners = triangle.map(|point| places[point as usize]);
+        let colors = match colors {
+            Some(colors) => triangle.map(|point| colors[point as usize]),
+            None => [part_color(surface.parts[index]); 3],
+        };
+        let [a, b, c] = corners;
         let facing = normal(a, b, c);
-        if projection.faces_eye(facing) {
-            let depth = (projection.depth(a) + projection.depth(b) + projection.depth(c)) / 3.0;
-            order.push((depth, index, facing));
+        let edged = true;
+        found.push(Drawn {
+            corners,
+            colors,
+            facing,
+            edged,
+        });
+    }
+    if !only {
+        for facet in mesh_rods::facets(scene, &surface.rods, step, factor) {
+            let [red, green, blue] = facet.tint;
+            found.push(Drawn {
+                corners: facet.corners,
+                colors: [Color32::from_rgb(red, green, blue); 3],
+                facing: facet.normal,
+                edged: false,
+            });
         }
     }
-    order.sort_by(|left, right| left.0.total_cmp(&right.0));
+    found
+}
+
+/// Paints the surface of the mesh in place of the solids of `scene`.
+pub fn paint(
+    painter: &Painter,
+    visuals: &Visuals,
+    projection: &Projection,
+    (surface, shown): (&Surface, MeshShown),
+    scene: &Scene,
+) {
+    let step = shown.step.min(1);
+    let largest = surface.moves[step]
+        .iter()
+        .map(|m| length(*m))
+        .fold(0.0, f64::max);
+    let factor = if shown.deformed {
+        round_factor(largest, DEFORMED_SHARE * 2.0 * scene.radius)
+    } else {
+        0.0
+    };
+    let (colors, scale) = point_colors(surface, shown);
+    let mut drawn = triangles((surface, shown), colors.as_deref(), scene, factor);
+    drawn.retain(|item| projection.faces_eye(item.facing));
+    let depth = |item: &Drawn| {
+        item.corners
+            .iter()
+            .map(|c| projection.depth(*c))
+            .sum::<f64>()
+    };
+    drawn.sort_by(|left, right| depth(left).total_cmp(&depth(right)));
     let mut mesh = Mesh::default();
-    for (_, index, facing) in order {
-        let triangle = surface.triangles[index];
-        let light = projection.light(facing);
-        let screen = triangle.map(|point| projection.point(places[point as usize]));
+    for item in &drawn {
+        let light = projection.light(item.facing);
+        let screen = item.corners.map(|corner| projection.point(corner));
         let start = mesh.vertices.len() as u32;
-        for (corner, point) in screen.iter().zip(triangle) {
-            let color = match &colored {
-                Some((values, [low, high])) => {
-                    let share = (values[point as usize] - low) / (high - low).max(1e-30);
-                    ramp(share)
-                }
-                None => {
-                    let [red, green, blue] = part_color(surface.parts[index]);
-                    Color32::from_rgb(red, green, blue)
-                }
-            };
+        for (corner, color) in screen.iter().zip(item.colors) {
             mesh.colored_vertex(*corner, dim(color, light));
         }
         mesh.add_triangle(start, start + 1, start + 2);
-        for side in 0..3 {
-            edge(&mut mesh, screen[side], screen[(side + 1) % 3]);
+        if item.edged {
+            for side in 0..3 {
+                edge(&mut mesh, screen[side], screen[(side + 1) % 3]);
+            }
         }
     }
     painter.add(Shape::mesh(mesh));
-    let quantity = colored.map(|(_, span)| (shown.coloring, span));
     legend(
         painter,
         visuals,
         &Legend {
-            quantity,
+            coloring: shown.coloring,
+            scale,
             step,
             factor,
         },

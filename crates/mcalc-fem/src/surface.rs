@@ -12,16 +12,19 @@
 //! their own, so the faces where they touch are surface faces too. The
 //! surface keeps the corner triangles of those faces, turned so that their
 //! normal points out of the material, and for every corner its place, its
-//! displacement and the von Mises stress in both load steps. The stress at
-//! a corner is the mean over the elements that share it, each taken at
-//! its centre.
+//! displacement, the von Mises stress and the state of an interface pair
+//! in both load steps. The stress at a corner is the mean over the
+//! elements that share it, each taken at its centre. A bolt that the
+//! calculation holds as a beam has no elements; it comes as a rod between
+//! its foot and its head with their displacements.
 
 use std::collections::HashMap;
 
 use fem_contact::element::gradients;
-use fem_contact::Model;
+use fem_contact::{Model, Pair};
 
 use crate::fem_bolts::FemBolt;
+use crate::fem_setup::Setup;
 use crate::mesh::Mesh;
 use crate::steps::Steps;
 use crate::washers::WasherPart;
@@ -36,6 +39,30 @@ pub enum Part {
     Bolt(usize),
 }
 
+/// State of an interface at a point of the surface.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Contact {
+    /// The point belongs to no interface pair.
+    #[default]
+    None,
+    Open,
+    /// Closed and sticking, with the pressure in N/mm^2.
+    Sticking(f32),
+    /// Closed and sliding, with the pressure in N/mm^2.
+    Sliding(f32),
+}
+
+/// A bolt that the calculation holds as a beam.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rod {
+    /// Index of the bolt.
+    pub bolt: usize,
+    /// Foot and head point.
+    pub ends: [[f32; 3]; 2],
+    /// Displacement of foot and head under the preload and under the load.
+    pub moves: [[[f32; 3]; 2]; 2],
+}
+
 /// The surface of the mesh, values in single precision.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Surface {
@@ -48,6 +75,10 @@ pub struct Surface {
     pub triangles: Vec<[u32; 3]>,
     /// The part of every triangle.
     pub parts: Vec<Part>,
+    /// State of the interfaces at every point in both steps.
+    pub contacts: [Vec<Contact>; 2],
+    /// The bolts held as beams.
+    pub rods: Vec<Rod>,
 }
 
 /// Corner triangles of the faces of a tetrahedron, each with the corner
@@ -148,10 +179,11 @@ fn parts(mesh: &Mesh, washers: &[WasherPart], bolts: &[FemBolt]) -> Vec<Part> {
 /// The surface of the model of `mesh` with the displacements of both
 /// steps.
 pub(crate) fn surface(
-    model: &Model,
+    setup: &Setup,
     (mesh, washers, bolts): (&Mesh, &[WasherPart], &[FemBolt]),
-    steps: &Steps,
+    (steps, pairs): (&Steps, &[Pair]),
 ) -> Surface {
+    let model = &setup.model;
     let moves = steps
         .settled
         .each_ref()
@@ -203,5 +235,9 @@ pub(crate) fn surface(
             .map(|(sum, count)| (sum / (*count).max(1) as f64) as f32)
             .collect();
     }
+    let samples = crate::surface_contact::samples(model, &triangles, &point_of);
+    let interfaces = mesh.interfaces.len();
+    result.contacts = crate::surface_contact::contacts((pairs, interfaces), steps, &samples);
+    result.rods = crate::surface_rods::rods(bolts, steps);
     result
 }

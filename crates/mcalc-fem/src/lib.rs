@@ -83,6 +83,8 @@ pub mod step_results;
 pub mod steps;
 pub mod support;
 pub mod surface;
+mod surface_contact;
+mod surface_rods;
 pub mod tet;
 pub mod thread_span;
 pub mod trace;

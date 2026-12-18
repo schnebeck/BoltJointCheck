@@ -19,6 +19,7 @@ use mcalc_core::fittings::Washer;
 use mcalc_core::geometry::{body_bounds, stack_layers};
 use mcalc_core::model::{Body, Bolt, Joint, ShapeKind};
 
+use super::scene_bounds::enclosing;
 use super::solid::{cuboid, pillar, tube, Pillar, Solid, Tint};
 use super::{
     bolt_marks, canvas, load_marks, scene_adjoining, scene_bores, scene_groove, scene_head,
@@ -52,6 +53,8 @@ pub struct Scene {
     pub bodies: Vec<Solid>,
     /// Opaque parts of the bolts: shanks, heads and nuts.
     pub bolts: Vec<Solid>,
+    /// Index of the bolt of every part in `bolts`.
+    pub owners: Vec<usize>,
     pub marks: Vec<BoltMark>,
     /// Centre and radius of a sphere that holds everything drawn.
     pub center: [f64; 3],
@@ -182,28 +185,6 @@ fn bolt(joint: &Joint, bolt: &Bolt, stack: [f64; 2]) -> (Vec<Solid>, BoltMark) {
     (solids, mark)
 }
 
-fn enclosing(points: impl Iterator<Item = [f64; 3]>) -> Option<([f64; 3], f64)> {
-    let mut span: Option<([f64; 3], [f64; 3])> = None;
-    for point in points {
-        let (mut low, mut high) = span.unwrap_or((point, point));
-        for axis in 0..3 {
-            low[axis] = low[axis].min(point[axis]);
-            high[axis] = high[axis].max(point[axis]);
-        }
-        span = Some((low, high));
-    }
-    let (low, high) = span?;
-    let center = [
-        (low[0] + high[0]) / 2.0,
-        (low[1] + high[1]) / 2.0,
-        (low[2] + high[2]) / 2.0,
-    ];
-    let diagonal = (0..3)
-        .map(|axis| (high[axis] - low[axis]).powi(2))
-        .sum::<f64>();
-    Some((center, diagonal.sqrt() / 2.0))
-}
-
 /// Solids of the joint, or nothing while the joint has no body, bolt or load.
 pub fn build(joint: &Joint) -> Option<Scene> {
     let layers = stack_layers(joint);
@@ -226,9 +207,11 @@ pub fn build(joint: &Joint) -> Option<Scene> {
         ));
     }
     let mut bolts = Vec::new();
+    let mut owners = Vec::new();
     let mut marks = Vec::new();
-    for item in &joint.bolts() {
+    for (index, item) in joint.bolts().iter().enumerate() {
         let (solids, mark) = bolt(joint, item, stack);
+        owners.extend(std::iter::repeat_n(index, solids.len()));
         bolts.extend(solids);
         marks.push(mark);
     }
@@ -250,6 +233,7 @@ pub fn build(joint: &Joint) -> Option<Scene> {
     Some(Scene {
         bodies,
         bolts,
+        owners,
         marks,
         center,
         radius,

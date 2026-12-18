@@ -232,6 +232,6 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         lower,
         wedges,
         seals: crate::seal_result::seal_results(joint, &seal, &steps),
-        surface: crate::surface::surface(&setup.model, (&mesh, &washers, &bolts), &steps),
+        surface: crate::surface::surface(&setup, (&mesh, &washers, &bolts), (&steps, &pairs)),
     })
 }

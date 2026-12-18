@@ -183,8 +183,7 @@ pub fn show(
     if let Some(scene) = &scene {
         match model.surface.filter(|_| shown.mesh.on) {
             Some(surface) => {
-                let size = 2.0 * scene.radius;
-                mesh_paint::paint(&painter, visuals, &projection, (surface, shown.mesh), size);
+                mesh_paint::paint(&painter, visuals, &projection, (surface, shown.mesh), scene);
             }
             None => {
                 solid_paint::solids(&painter, visuals, &projection, &scene.bodies, true);
