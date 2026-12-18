@@ -443,7 +443,8 @@ nach Teilen, nach dem Betrag der Verschiebung, nach der Vergleichsspannung
 nach von Mises, nach der Pressung in den Trennfugen oder nach deren Zustand,
 haftend, gleitend oder offen, jeweils unter Vorspannung oder unter
 Betriebslast; unter Betriebslast enthalten Verschiebung und Spannung die der
-Vorspannung. Die Spannung an einem Punkt ist der Mittelwert der Elemente,
+Vorspannung. Die Wahl „nur Last“ zeigt die Verschiebung, die die Betriebslast
+zur Vorspannung hinzufügt, als Farbe und als überhöhte Verformung. Die Spannung an einem Punkt ist der Mittelwert der Elemente,
 die ihn teilen, jedes in seiner Mitte genommen; Spitzen an Kanten und
 Auflagen fallen dadurch niedriger aus als im Element. Pressung und Zustand
 zeigen nur die Flächen der Trennfugen. Ein Eckpunkt nimmt dort den

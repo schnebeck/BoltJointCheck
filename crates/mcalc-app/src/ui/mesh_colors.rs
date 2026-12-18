@@ -123,7 +123,7 @@ pub fn point_colors(
     shown: MeshShown,
     bolts: bool,
 ) -> (Option<Vec<Color32>>, Scale) {
-    let step = shown.step.min(1);
+    let step = shown.results();
     let contacts = &surface.contacts[step];
     let values: Vec<f64> = match shown.coloring {
         Coloring::Parts => return (None, Scale::Parts),
@@ -135,7 +135,7 @@ pub fn point_colors(
             };
             return (Some(contacts.iter().map(color).collect()), Scale::States);
         }
-        Coloring::Displacement => surface.moves[step].iter().map(|m| length(*m)).collect(),
+        Coloring::Displacement => shown.moves(surface).iter().map(|m| length(*m)).collect(),
         Coloring::Stress => surface.stresses[step]
             .iter()
             .map(|s| f64::from(*s))

@@ -123,11 +123,11 @@ fn triangles(
     scene: &Scene,
     factor: f64,
 ) -> Vec<Drawn> {
-    let step = shown.step.min(1);
+    let step = shown.results();
     let places: Vec<[f64; 3]> = surface
         .points
         .iter()
-        .zip(&surface.moves[step])
+        .zip(&shown.moves(surface))
         .map(|(point, shift)| {
             [0, 1, 2].map(|axis| f64::from(point[axis]) + factor * f64::from(shift[axis]))
         })
@@ -155,7 +155,7 @@ fn triangles(
         });
     }
     if !only && bolts {
-        for facet in mesh_rods::facets(scene, &surface.rods, step, factor) {
+        for facet in mesh_rods::facets(scene, &surface.rods, shown, factor) {
             let [red, green, blue] = facet.tint;
             found.push(Drawn {
                 corners: facet.corners,
@@ -176,8 +176,8 @@ pub fn paint(
     (surface, shown, bolts): (&Surface, MeshShown, bool),
     scene: &Scene,
 ) {
-    let step = shown.step.min(1);
-    let largest = surface.moves[step]
+    let largest = shown
+        .moves(surface)
         .iter()
         .map(|m| length(*m))
         .fold(0.0, f64::max);
@@ -218,7 +218,7 @@ pub fn paint(
         &Legend {
             coloring: shown.coloring,
             scale,
-            step,
+            step: shown.step,
             factor,
         },
     );

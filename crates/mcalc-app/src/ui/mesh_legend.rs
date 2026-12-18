@@ -18,7 +18,7 @@ use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Vec2, Visuals};
 use super::bolt_marks::ramp;
 use super::marks;
 use super::mesh_colors::{Scale, OPEN, SLIDING, STICKING};
-use super::mesh_view::Coloring;
+use super::mesh_view::{Coloring, STEPS};
 use crate::i18n::{fill, tr};
 use crate::texts::format_number;
 
@@ -29,7 +29,6 @@ const CORNER: Vec2 = Vec2::new(12.0, 12.0);
 const BAR_STEPS: usize = 24;
 const TAG_OFFSET: Vec2 = Vec2::new(7.0, 0.0);
 const LINE_GAP: f32 = 6.0;
-const STEPS: [&str; 2] = ["view.step_preload", "view.step_load"];
 /// Relative excess of the largest value over the top of a clipped scale.
 const CLIPPED: f64 = 1e-6;
 /// Significant digits of the top of the scale, and the most decimals.
@@ -158,7 +157,7 @@ pub fn legend(painter: &Painter, visuals: &Visuals, legend: &Legend) {
         .map(str::to_owned)
         .into_iter()
         .collect();
-    text.push(tr(STEPS[legend.step.min(1)]).to_owned());
+    text.push(tr(STEPS[legend.step.min(STEPS.len() - 1)]).to_owned());
     if legend.factor > 0.0 {
         text.push(fill("view.legend_factor", &[&marks::number(legend.factor)]));
     }

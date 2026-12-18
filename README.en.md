@@ -39,7 +39,9 @@ mesh the run used, with the edges of its elements. It can be coloured by
 part, by the displacement, by the von Mises stress, or by the pressure or
 the state of the interfaces (sticking, sliding, open), under the preload or
 under the working load, which includes what the preload does, and the
-deformation can be magnified. The scale of
+deformation can be magnified. The choice “nur Last” shows the displacement
+the working load adds to the preloaded state, as colour and as magnified
+deformation. The scale of
 stress and pressure ends at the value that 98 % of the area stays below,
 so the peaks under the heads do not leave the rest of the part in the
 colour of zero; the legend names the largest value. Bolts of Part 1 and

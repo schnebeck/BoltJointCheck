@@ -12,9 +12,12 @@
 //! of every body, washer and solid bolt with the edges of its elements. It
 //! is coloured by part, by the displacement, by the von Mises stress, or
 //! by the pressure or the state of the interfaces, in the preload step or
-//! the load step, and the deformation can be shown magnified.
+//! the load step, and the deformation can be shown magnified. The
+//! displacement can also count from the preloaded state, so it shows what
+//! the load alone does; stress, pressure and state exist only in full.
 
 use eframe::egui::{ComboBox, Ui};
+use mcalc_fem::surface::Surface;
 
 use crate::i18n::tr;
 
@@ -40,6 +43,11 @@ impl Coloring {
         Coloring::Contact,
     ];
 
+    /// Whether the colouring can show the load alone.
+    fn by_load_alone(self) -> bool {
+        matches!(self, Coloring::Parts | Coloring::Displacement)
+    }
+
     pub fn key(self) -> &'static str {
         match self {
             Coloring::Parts => "view.coloring_parts",
@@ -57,13 +65,40 @@ pub struct MeshShown {
     /// The mesh replaces the model.
     pub on: bool,
     pub coloring: Coloring,
-    /// The load step: 0 under the preload, 1 under the load.
+    /// The load step: 0 under the preload, 1 under the load, `LOAD_ALONE`
+    /// the displacement from the preloaded state to the loaded one.
     pub step: usize,
     /// The nodes stand at their displaced places, magnified.
     pub deformed: bool,
 }
 
-const STEPS: [&str; 2] = ["view.step_preload", "view.step_load"];
+/// The step that shows the displacement of the load alone.
+pub const LOAD_ALONE: usize = 2;
+pub const STEPS: [&str; 3] = [
+    "view.step_preload",
+    "view.step_load",
+    "view.step_load_alone",
+];
+
+impl MeshShown {
+    /// The results shown: 0 under the preload, 1 under the load.
+    pub fn results(self) -> usize {
+        self.step.min(1)
+    }
+
+    /// The displacement of every point of `surface` in the chosen step.
+    pub fn moves(self, surface: &Surface) -> Vec<[f32; 3]> {
+        let [preload, load] = &surface.moves;
+        match self.step {
+            LOAD_ALONE => load
+                .iter()
+                .zip(preload)
+                .map(|(after, before)| std::array::from_fn(|axis| after[axis] - before[axis]))
+                .collect(),
+            step => surface.moves[step.min(1)].clone(),
+        }
+    }
+}
 
 /// The switch of the mesh and, while it is on, its choices. The switch
 /// waits for a result of the finite element calculation.
@@ -84,9 +119,18 @@ pub fn switches(ui: &mut Ui, shown: &mut MeshShown, available: bool) {
             }
         });
     label.response.on_hover_text(tr("view.coloring_hint"));
-    for (step, key) in STEPS.iter().enumerate() {
+    let alone = shown.coloring.by_load_alone();
+    if shown.step == LOAD_ALONE && !alone {
+        shown.step = 1;
+    }
+    for (step, key) in STEPS.iter().enumerate().take(LOAD_ALONE) {
         ui.selectable_value(&mut shown.step, step, tr(key));
     }
+    ui.add_enabled_ui(alone, |ui| {
+        ui.selectable_value(&mut shown.step, LOAD_ALONE, tr(STEPS[LOAD_ALONE]))
+            .on_hover_text(tr("view.step_load_alone_hint"))
+            .on_disabled_hover_text(tr("view.step_load_alone_later"));
+    });
     ui.checkbox(&mut shown.deformed, tr("view.mesh_deformed"))
         .on_hover_text(tr("view.mesh_deformed_hint"));
 }
