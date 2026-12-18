@@ -11,6 +11,7 @@ pub mod acceleration;
 pub mod app;
 pub mod bolt_loads;
 pub mod build_info;
+pub mod checked;
 pub mod examples;
 pub mod expression;
 pub mod fem_basis;
@@ -38,6 +39,7 @@ pub mod session;
 pub mod speed;
 pub mod texts;
 pub mod ui;
+pub mod unsaved;
 pub mod verdict;
 
 use eframe::egui;

@@ -10,14 +10,14 @@
 use std::path::{Path, PathBuf};
 
 use mcalc_core::calc::bedded_fit::{row_fit, RowFit};
-use mcalc_core::calc::{CalcError, CalcKind};
+use mcalc_core::calc::CalcKind;
 use mcalc_core::coverage::covered;
 use mcalc_core::model::Joint;
 use mcalc_core::project::{Project, ProjectError};
-use mcalc_core::table::ResultTable;
-use mcalc_core::validate::{blocks_fem, has_errors, validate, Issue};
+use mcalc_core::validate::{blocks_fem, has_errors, validate};
 
 use crate::acceleration::Acceleration;
+pub use crate::checked::{CalcRun, Checked, Notice, Selection};
 use crate::fem_run::FemRun;
 use crate::history::History;
 use crate::samples::{self, Sample};
@@ -25,39 +25,7 @@ use crate::speed::test::SpeedTest;
 use crate::ui::camera::Camera;
 use crate::ui::navigation::Navigation;
 use crate::ui::views::Shown;
-
-/// One calculation and whether it runs on confirmation.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Selection {
-    pub kind: CalcKind,
-    pub enabled: bool,
-}
-
-pub struct CalcRun {
-    pub kind: CalcKind,
-    pub outcome: Result<Vec<ResultTable>, CalcError>,
-}
-
-/// Outcome of one confirmation. It belongs to the input it was made from.
-pub struct Checked {
-    joint: Joint,
-    selections: Vec<Selection>,
-    fem: bool,
-    pub issues: Vec<Issue>,
-    pub runs: Vec<CalcRun>,
-}
-
-impl Checked {
-    pub fn is_confirmed(&self) -> bool {
-        !has_errors(&self.issues)
-    }
-}
-
-/// Outcome of the last file action, shown in the command bar.
-pub struct Notice {
-    pub text: String,
-    pub failed: bool,
-}
+use crate::unsaved::Pending;
 
 pub struct Session {
     pub joint: Joint,
@@ -77,6 +45,12 @@ pub struct Session {
     pub acceleration: Acceleration,
     /// The speed test of the solver settings.
     pub speed: SpeedTest,
+    /// What waits for the answer on unsaved changes.
+    pub pending: Option<Pending>,
+    /// The window closes; no further question on unsaved changes.
+    pub closing: bool,
+    /// The input as the project file holds it or as it was loaded.
+    pub(crate) kept: Joint,
     history: History,
     checked: Option<Checked>,
 }
@@ -99,6 +73,9 @@ impl Default for Session {
         let joint = start_joint();
         Session {
             history: History::new(&joint),
+            kept: joint.clone(),
+            pending: None,
+            closing: false,
             joint,
             selections,
             fem: FemRun::default(),
@@ -115,6 +92,13 @@ impl Default for Session {
 }
 
 impl Session {
+    /// Takes the input of this moment as the start: no step leads back
+    /// behind it and it counts as kept.
+    pub fn begin(&mut self) {
+        self.history = History::new(&self.joint);
+        self.keep();
+    }
+
     /// Notes the input for undo. `busy` holds the step back while the user
     /// drags a value or types.
     pub fn settle(&mut self, busy: bool) {
@@ -148,6 +132,7 @@ impl Session {
             selection.enabled = project.calculations.contains(&selection.kind);
         }
         self.file = None;
+        self.keep();
         Ok(())
     }
 
@@ -237,6 +222,7 @@ impl Session {
     pub fn save(&mut self, path: &Path) -> Result<(), ProjectError> {
         self.project().save(path)?;
         self.file = Some(path.to_path_buf());
+        self.keep();
         Ok(())
     }
 
@@ -252,7 +238,7 @@ impl Session {
         self.file = Some(path.to_path_buf());
         // The steps start anew: an undo must not put the input of another
         // file under the name of this one.
-        self.history = History::new(&self.joint);
+        self.begin();
         Ok(())
     }
 

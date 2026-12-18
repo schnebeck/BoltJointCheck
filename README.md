@@ -345,7 +345,11 @@ unter den Namen der geöffneten legt. „Alles löschen“ im selben Menü setzt
 Eingaben auf ein leeres Projekt zurück; auch das nimmt Rückgängig zurück.
 
 Das Menü **Datei** öffnet und speichert Projekte und exportiert das
-PDF-Protokoll. Die Statuszeile am unteren Fensterrand zeigt die Projektdatei,
+PDF-Protokoll. Weichen die Eingaben von der Projektdatei ab, fragt MCalc vor
+dem Schließen des Fensters, vor dem Öffnen einer anderen Datei und vor dem
+Laden eines Beispiels, ob sie gespeichert oder verworfen werden. Die
+Statuszeile am unteren Fensterrand zeigt die Projektdatei, mit dem Zusatz
+„geändert“, solange Eingaben ungespeichert sind,
 ob die Verbindung geprüft ist oder wie weit die FE-Rechnung ist, die Zahl der
 Modellfehler und Hinweise und ob eine Grafikkarte mitrechnet. **Einstellungen**
 schaltet die Grafikkarte und die FP32-Zerlegung auf dem Prozessor und startet den

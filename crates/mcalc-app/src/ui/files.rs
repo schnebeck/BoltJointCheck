@@ -16,8 +16,10 @@ use mcalc_core::project::{ProjectError, EXTENSION, FORMAT};
 
 use crate::i18n::{fill, tr};
 use crate::report::{self, Meta, ReportError};
-use crate::samples;
+use crate::samples::{self, Sample};
 use crate::session::{Notice, Session};
+use crate::ui::unsaved_dialog;
+use crate::unsaved::Pending;
 
 const REPORT_EXTENSION: &str = "pdf";
 /// Day, month, year, hour and minute as printed in the report.
@@ -94,7 +96,8 @@ pub fn open_path(session: &mut Session, path: &Path) {
     note(session, text);
 }
 
-fn open(session: &mut Session) {
+/// Lets the open dialog pick a project file and opens it.
+pub(super) fn open(session: &mut Session) {
     let mut dialog = rfd::FileDialog::new().add_filter(tr("file.filter_project"), &[EXTENSION]);
     // The dialog starts in the folder of the open file, before the first
     // file among the samples.
@@ -149,20 +152,32 @@ fn write_report(session: &mut Session) {
     note(session, text);
 }
 
+/// Saves into the project file, or asks for a name when there is none.
+pub(super) fn save(session: &mut Session) {
+    match session.file.clone() {
+        Some(path) => save_to(session, &path),
+        None => save_as(session),
+    }
+}
+
+/// Loads the built-in sample and reports the outcome in the command bar.
+pub(super) fn load_sample(session: &mut Session, sample: &Sample) {
+    let name = tr(sample.key);
+    let outcome = session.show_sample(sample);
+    let text = outcome
+        .map(|()| fill("file.sample_shown", &[name]))
+        .map_err(|error| project_error(Path::new(name), &error));
+    note(session, text);
+}
+
 /// Submenu of the built-in sample projects.
 fn samples(ui: &mut Ui, session: &mut Session) {
     ui.menu_button(tr("file.samples"), |ui| {
         for sample in samples::ALL {
-            if !ui.button(tr(sample.key)).clicked() {
-                continue;
+            if ui.button(tr(sample.key)).clicked() {
+                unsaved_dialog::request(ui.ctx(), session, Pending::Sample(sample));
+                ui.close();
             }
-            let name = tr(sample.key);
-            let outcome = session.show_sample(sample);
-            let text = outcome
-                .map(|()| fill("file.sample_shown", &[name]))
-                .map_err(|error| project_error(Path::new(name), &error));
-            note(session, text);
-            ui.close();
         }
     });
 }
@@ -171,15 +186,12 @@ fn samples(ui: &mut Ui, session: &mut Session) {
 pub fn entries(ui: &mut Ui, session: &mut Session) {
     if ui.button(tr("file.open")).clicked() {
         ui.close();
-        open(session);
+        unsaved_dialog::request(ui.ctx(), session, Pending::Open);
     }
     samples(ui, session);
     if ui.button(tr("file.save")).clicked() {
         ui.close();
-        match session.file.clone() {
-            Some(path) => save_to(session, &path),
-            None => save_as(session),
-        }
+        save(session);
     }
     if ui.button(tr("file.save_as")).clicked() {
         ui.close();

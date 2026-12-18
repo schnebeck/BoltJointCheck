@@ -78,5 +78,6 @@ pub mod speed_panel;
 pub mod status;
 pub mod support_marks;
 pub mod type_choice;
+pub mod unsaved_dialog;
 pub mod views;
 mod wizard_bolt;

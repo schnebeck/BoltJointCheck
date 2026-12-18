@@ -149,8 +149,10 @@ examples and a flange with eight bolts under a bending moment. Open one with
 field explains itself in the program.
 
 The menus hold the file commands (open, save, export the PDF report) and the
-edit commands (undo, redo, clear everything). A status line along the bottom
-shows the project file, whether the joint is checked or how far the FE run has
+edit commands (undo, redo, clear everything). Closing the window, opening
+another file or loading a sample never drops work silently: with unsaved
+input MCalc first asks whether to save or discard it. A status line along the
+bottom shows the project file and marks it while it has unsaved changes, whether the joint is checked or how far the FE run has
 got, the number of model errors and whether a graphics card helps. While the FE
 run works, the button below the view cancels it. The settings switch the card and
 single precision on the processor and start the speed test.

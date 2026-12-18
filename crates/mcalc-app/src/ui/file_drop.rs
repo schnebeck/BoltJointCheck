@@ -7,14 +7,15 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use eframe::egui::{Align2, Color32, Context, FontId, Id, LayerId, Order, StrokeKind};
 
 use crate::i18n::tr;
 use crate::opening::{self, Choice};
 use crate::session::{Notice, Session};
-use crate::ui::files;
+use crate::ui::{files, unsaved_dialog};
+use crate::unsaved::Pending;
 
 const SHADE: Color32 = Color32::from_black_alpha(170);
 const FRAME: Color32 = Color32::from_rgb(90, 160, 230);
@@ -61,6 +62,12 @@ fn add_skipped(session: &mut Session, skipped: &[PathBuf]) {
     }
 }
 
+/// Opens the dropped project file and names the files that stayed closed.
+pub(super) fn open(session: &mut Session, path: &Path, skipped: &[PathBuf]) {
+    files::open_path(session, path);
+    add_skipped(session, skipped);
+}
+
 /// Shows the hint and opens the first project file dropped on the window
 /// the way the open dialog does.
 pub fn handle(context: &Context, session: &mut Session) {
@@ -68,8 +75,8 @@ pub fn handle(context: &Context, session: &mut Session) {
     match opening::choose(&dropped(context)) {
         Choice::Nothing => {}
         Choice::Open { path, skipped } => {
-            files::open_path(session, &path);
-            add_skipped(session, &skipped);
+            let pending = Pending::Dropped { path, skipped };
+            unsaved_dialog::request(context, session, pending);
         }
         Choice::Refused(paths) => {
             let text = opening::refused_note(&paths);

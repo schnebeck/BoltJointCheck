@@ -33,6 +33,7 @@ cancelled = "Berechnung abgebrochen."
 
 [status]
 unsaved = "Projekt noch nicht gespeichert"
+modified = "{0} – geändert"
 running = "Rechnet seit {0} s"
 fem_failed = "FE-Rechnung ohne Ergebnis"
 no_issues = "Keine Modellfehler"
@@ -130,6 +131,14 @@ error_report = "Das Protokoll lässt sich nicht erzeugen: {0}"
 drop_hint = "Zum Öffnen loslassen"
 drop_skipped = "Nicht geöffnet: {0}."
 drop_refused = "Nicht geöffnet: {0}. Nur MCalc-Projektdateien mit der Endung .{1} lassen sich öffnen."
+
+[unsaved]
+title = "Ungespeicherte Änderungen"
+file = "Die Änderungen an {0} sind nicht gespeichert. Ohne Speichern gehen sie verloren."
+project = "Das Projekt ist nicht gespeichert. Ohne Speichern gehen die Eingaben verloren."
+save = "Speichern"
+discard = "Verwerfen"
+back = "Zurück zum Projekt"
 
 [report]
 title = "Berechnungsprotokoll Mehrschraubenverbindung"

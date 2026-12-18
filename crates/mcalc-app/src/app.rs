@@ -17,7 +17,7 @@ use crate::bolt_loads;
 use crate::i18n::tr;
 use crate::preferences::Preferences;
 use crate::session::Session;
-use crate::ui::{dialogs, file_drop, files, inputs, results, status, views};
+use crate::ui::{dialogs, file_drop, files, inputs, results, status, unsaved_dialog, views};
 
 const INPUT_WIDTH: f32 = 860.0;
 /// Interval at which the window looks for the answer of a running calculation.
@@ -93,6 +93,8 @@ impl McalcApp {
         }
         session.acceleration.apply();
         crate::acceleration::Acceleration::search();
+        // The kept settings are no change of the input and no step to undo.
+        session.begin();
         Self { session }
     }
 }
@@ -132,6 +134,7 @@ fn panel_frame(ui: &Ui) -> egui::Frame {
 
 /// Draws the whole window content into `ui`.
 pub fn draw(ui: &mut Ui, session: &mut Session) {
+    unsaved_dialog::guard_close(ui.ctx(), session);
     file_drop::handle(ui.ctx(), session);
     egui::Panel::top("commands").show(ui, |ui| command_bar(ui, session));
     egui::Panel::bottom("status").show(ui, |ui| status::line(ui, session));
@@ -182,6 +185,7 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
         status::action(ui, session);
     });
     dialogs::show(ui, session);
+    unsaved_dialog::show(ui.ctx(), session);
     session.settle(editing(ui));
 }
 

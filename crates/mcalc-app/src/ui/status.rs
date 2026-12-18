@@ -91,15 +91,22 @@ fn card(session: &Session) -> String {
     }
 }
 
+/// The project file, marked while the input differs from what it holds.
+fn file(session: &Session) -> String {
+    let Some(path) = session.file.as_ref() else {
+        return tr("status.unsaved").to_string();
+    };
+    let name = path.display().to_string();
+    match session.modified() {
+        true => fill("status.modified", &[&name]),
+        false => name,
+    }
+}
+
 /// The line: project file, state, findings, card and the last message.
 pub fn line(ui: &mut Ui, session: &Session) {
     ui.horizontal(|ui| {
-        let file = session.file.as_ref();
-        let file = file.map_or_else(
-            || tr("status.unsaved").to_string(),
-            |path| path.display().to_string(),
-        );
-        ui.label(file);
+        ui.label(file(session));
         ui.separator();
         let busy = matches!(session.fem.state(), State::Running { .. });
         if busy {
