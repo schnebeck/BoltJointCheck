@@ -19,7 +19,7 @@
 //! Point and comma both mark the decimals. Every function takes exactly one
 //! argument, `pi()` none, so a comma never separates arguments. Angles are
 //! radians; `deg(x)` turns radians into degrees, `rad(x)` degrees into
-//! radians. `sqr(x)` is the square root.
+//! radians. `sqrt(x)` and `sqr(x)` are both the square root.
 
 use std::f64::consts::PI;
 
@@ -32,8 +32,8 @@ use tokens::{tokens, Token};
 /// Deepest nesting of parentheses and signs that is evaluated.
 const MAX_DEPTH: usize = 64;
 /// Names of the functions.
-const FUNCTIONS: [&str; 10] = [
-    "sin", "cos", "tan", "asin", "acos", "atan", "sqr", "deg", "rad", "pi",
+const FUNCTIONS: [&str; 11] = [
+    "sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "sqr", "deg", "rad", "pi",
 ];
 
 /// Value of the expression.
@@ -198,8 +198,8 @@ fn applied(name: &str, argument: f64) -> Result<f64, Problem> {
         "asin" => unit().map(f64::asin),
         "acos" => unit().map(f64::acos),
         "atan" => Ok(argument.atan()),
-        "sqr" if argument < 0.0 => Err(Problem::NegativeRoot),
-        "sqr" => Ok(argument.sqrt()),
+        "sqrt" | "sqr" if argument < 0.0 => Err(Problem::NegativeRoot),
+        "sqrt" | "sqr" => Ok(argument.sqrt()),
         "deg" => Ok(argument.to_degrees()),
         _ => Ok(argument.to_radians()),
     }

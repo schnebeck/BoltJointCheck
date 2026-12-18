@@ -323,12 +323,12 @@ ersetzt; ein zweiter Klick setzt den Cursor an die Stelle unter dem Zeiger.
 Entf auf einer ganz markierten Zahl setzt sie auf 0,0.
 
 Zahlenfelder nehmen auch Rechenausdrücke: `+ - * / ^` und Klammern, die
-Funktionen `sin() cos() tan() asin() acos() atan()`, `sqr()` für die
-Quadratwurzel, `pi()` sowie `deg()` (Bogenmaß in Grad) und `rad()` (Grad in
+Funktionen `sin() cos() tan() asin() acos() atan()`, `sqrt()` für die
+Quadratwurzel (auch `sqr()`), `pi()` sowie `deg()` (Bogenmaß in Grad) und `rad()` (Grad in
 Bogenmaß). Winkel stehen im Bogenmaß, etwa `cos(rad(30))`. `^` bindet nach
 rechts und stärker als ein Vorzeichen: `-2^2` ergibt −4. Jede Funktion hat
 genau ein Argument, deshalb ist das Komma auch in Ausdrücken immer
-Dezimaltrennzeichen: `sqr(2,25)` ergibt 1,5. Ein Ausdruck gilt, sobald das
+Dezimaltrennzeichen: `sqrt(2,25)` ergibt 1,5. Ein Ausdruck gilt, sobald das
 Feld die Tastatur abgibt (Enter, Tabulator oder ein Klick daneben); das Feld
 zeigt dann sein Ergebnis. Ein Ausdruck ohne Ergebnis, etwa eine Division
 durch null, lässt den Wert unverändert, bleibt in der Fehlerfarbe stehen und

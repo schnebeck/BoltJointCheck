@@ -70,6 +70,7 @@ fn every_function_gives_its_value() {
     close("acos(0)", PI / 2.0);
     close("atan(1)", PI / 4.0);
     close("sqr(16)", 4.0);
+    close("sqrt(16)", 4.0);
     close("deg(pi())", 180.0);
     close("rad(90)", PI / 2.0);
     close("SIN(0)", 0.0);
@@ -106,6 +107,7 @@ fn texts_without_value_name_the_reason() {
         Err(Problem::OutsideUnit("acos".into()))
     );
     assert_eq!(evaluate("sqr(-1)"), Err(Problem::NegativeRoot));
+    assert_eq!(evaluate("sqrt(-1)"), Err(Problem::NegativeRoot));
     assert_eq!(evaluate("0^-1"), Err(Problem::NotFinite));
     assert_eq!(evaluate("10^400"), Err(Problem::NotFinite));
     let deep = format!("{}1{}", "(".repeat(100), ")".repeat(100));
