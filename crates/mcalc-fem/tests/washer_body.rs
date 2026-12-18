@@ -22,10 +22,10 @@
 //! A solid bolt takes the plates from the held model; there the washer
 //! spreads the bearing pressure from d_W towards its outer diameter (Blatt
 //! 1, Eq. (194)), head and nut press less deeply into the plates, and the
-//! plates grow stiffer. The head of a solid bolt on the washer is not
-//! converged: one, two and three divisions of each ring of the washer give
-//! a bolt 5 % stiffer, 2 % and 7 % softer than Blatt 1, so the solid bolt
-//! is held within a band of Blatt 1 on each side.
+//! plates grow stiffer. The solid bolt lies about 6 % under Blatt 1 with
+//! and without the washers, as in the reference of `check_solid.py` on an
+//! M12 between two plates, 7 % under Blatt 1 without and 5 % with washers
+//! (see `solid_reference`).
 
 use std::path::PathBuf;
 
@@ -34,8 +34,8 @@ use mcalc_core::model::Joint;
 use mcalc_core::project::Project;
 use mcalc_fem::{analyse, Analysis, Options};
 
-/// Share by which the solid bolt may differ from Blatt 1.
-const SOLID: f64 = 0.07;
+/// Range of the deviation of the solid bolt from Blatt 1.
+const SOLID: [f64; 2] = [-0.09, -0.02];
 
 /// Largest growth of the plate resilience of the model by the washers.
 const PLATES: f64 = 1.4;
@@ -72,10 +72,8 @@ fn compare(options: &Options) {
             (with.bolt_model, with.bolt_guideline),
             (without.bolt_model, without.bolt_guideline),
         ] {
-            assert!(
-                (model / guideline - 1.0).abs() < SOLID,
-                "{model} {guideline}"
-            );
+            let share = model / guideline - 1.0;
+            assert!(share > SOLID[0] && share < SOLID[1], "{model} {guideline}");
         }
         assert!(with.parts_model > 0.0 && with.parts_model < without.parts_model);
         return;

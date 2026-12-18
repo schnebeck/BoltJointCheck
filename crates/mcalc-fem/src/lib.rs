@@ -73,6 +73,7 @@ pub mod solid_bolts;
 pub mod solid_cone;
 pub mod solid_couple;
 pub mod solid_cut;
+mod solid_levels;
 pub mod solid_mesh;
 pub mod solid_section;
 pub mod solid_shape;

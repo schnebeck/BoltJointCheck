@@ -11,7 +11,10 @@
 //! couplings of the cut faces take the preload (see `solid_cut`). The head
 //! bearing face, the bearing face of the nut and the surface of the
 //! engaged thread are tied to the plate faces next to them (see
-//! `solid_tie`); with contact in the bearings, head and nut nodes become
+//! `solid_tie`). A bearing is tied both ways, with half the springs each:
+//! the bolt nodes to the plate faces and the plate nodes to the bearing
+//! faces of the bolt, so neither of the two meshes decides alone how
+//! stiff the seat is. With contact in the bearings, head and nut nodes become
 //! contact pairs against those faces instead. On the cone of a countersunk
 //! head the pairs take the normal of the cone.
 
@@ -126,8 +129,8 @@ pub fn tie(
             let faces = faces_in(&mesh.elements[..plate], set, mesh.nodes.len());
             let found = ties(&mesh.nodes, &faces, nodes, part.reach);
             count += found.len();
-            match bearing.filter(|_| contact) {
-                Some(head) => {
+            match (bearing, contact) {
+                (Some(head), true) => {
                     let interface = mesh.interfaces.len();
                     let mut pairs = bearing_pairs(&found, head, interface, friction);
                     let cone = bolt_cone(mesh, joint, bolt).filter(|_| head);
@@ -138,7 +141,18 @@ pub fn tie(
                     }
                     bearings.extend(pairs);
                 }
-                None => added.extend(tie_entries(base, &found, scale)?),
+                (Some(_), false) => {
+                    let own = faces_in(
+                        &mesh.elements[part.elements.clone()],
+                        nodes,
+                        mesh.nodes.len(),
+                    );
+                    let back = ties(&mesh.nodes, &own, set, part.reach);
+                    let half = if back.is_empty() { 1.0 } else { 0.5 };
+                    added.extend(tie_entries(base, &found, scale * half)?);
+                    added.extend(tie_entries(base, &back, scale * half)?);
+                }
+                (None, _) => added.extend(tie_entries(base, &found, scale)?),
             }
         }
         crate::trace::line(|| format!("solid bolt {}: {count} tied nodes", fem_bolt.name));

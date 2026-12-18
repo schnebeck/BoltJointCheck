@@ -13,8 +13,10 @@
 //! pull its displacement to the displacement of that point, which the
 //! six nodes of the plate face give through their shape functions. The
 //! springs carry ten times the contact stiffness of the interface times
-//! the face area each bolt node stands for: ten times stiffer springs
-//! still change the bolt resilience delta_S by less than 0.1 %.
+//! the face area each bolt node stands for. Stiffer springs make the bolt
+//! resilience delta_S approach a limit: on an M12 between two plates ten
+//! times stiffer springs lower it by 1.1 %, a hundred times stiffer ones
+//! by 1.6 %.
 
 use fem_contact::element::shapes;
 use fem_contact::kernel::{Base, Entry};
