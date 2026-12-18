@@ -98,7 +98,7 @@ starr. Damit wandert die
 kleinste Sicherheit gegen Gleiten von S2 nach S3 und sinkt von 1,48 auf
 1,31. Sie bleibt über 1,2.
 
-An S1 steht in der Zeile Δ von F_A ein Strich. Starr ergeben dort die
+An S1 steht in der Zeile ΔX/|X_starr| unter F_A ein Strich. Starr ergeben dort die
 Anteile 2000 N, −3200 N und 1125 N zusammen nur −75 N, aus FE sind es
 −478 N. Als Prozentzahl wären das über 500 %, obwohl die Differenz von
 403 N nur 6 % der größten Axialkraft ist. Die Tabelle „Lastanteile der
