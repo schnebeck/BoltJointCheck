@@ -16,6 +16,7 @@ pub mod expression;
 pub mod fem_basis;
 pub mod fem_compare;
 pub mod fem_findings;
+pub mod fem_introduction;
 pub mod fem_messages;
 pub mod fem_progress;
 pub mod fem_run;

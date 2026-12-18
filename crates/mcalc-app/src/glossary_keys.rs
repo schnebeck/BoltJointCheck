@@ -136,6 +136,8 @@ fn explained(key: &str) -> Option<&'static str> {
         "sym.end_force" => "glossary.end_force",
         "sym.end_moment" => "glossary.end_moment",
         "sym.introduction" => "glossary.introduction",
+        "fem.introduction_model" => "glossary.introduction_model",
+        "fem.introduction_check" => "glossary.introduction",
         "sym.factor_bolt" => "glossary.factor_bolt",
         "sym.factor_clamp" => "glossary.factor_clamp",
         "sym.strength_ratio" => "glossary.strength_ratio",

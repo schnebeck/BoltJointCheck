@@ -12,7 +12,7 @@ mod fem_common;
 use std::sync::OnceLock;
 
 use mcalc_app::samples;
-use mcalc_app::{fem_compare, fem_shares};
+use mcalc_app::{fem_compare, fem_introduction, fem_shares};
 use mcalc_core::model::Joint;
 use mcalc_core::table::Cell;
 use mcalc_fem::result::Analysis;
@@ -212,4 +212,31 @@ fn a_rigid_value_of_rounding_size_counts_as_zero() {
         }
     }
     assert_eq!(empty, 2);
+}
+
+/// The bolt pattern takes its load through the whole upper face and
+/// holds the whole lower face: most of the load passes the bolts through
+/// the plates, and the model gives a small n where the verification takes
+/// n = 1 of the rigid body model. A note names both.
+#[test]
+fn the_model_shows_its_load_introduction_factor() {
+    let (joint, analysis) = pattern();
+    let [model, check] = fem_introduction::factors(joint, analysis, 0).expect("factors");
+    let model = model.expect("a pulled bolt");
+    assert!((0.01..0.15).contains(&model), "{model}");
+    assert_eq!(check, Some(1.0));
+    let notes = fem_introduction::notes(joint, analysis);
+    assert_eq!(notes.len(), 1, "{notes:?}");
+}
+
+/// Example B4 takes n from Table 2 for a load that enters as the model
+/// lets it enter: both factors agree.
+#[test]
+fn both_factors_agree_where_the_load_enters_alike() {
+    let joint = sample_joint(&samples::CONNECTING_ROD);
+    let analysis = analyse(&joint, &Options::default()).expect("an analysis");
+    let [model, check] = fem_introduction::factors(&joint, &analysis, 0).expect("factors");
+    let (model, check) = (model.expect("a pulled bolt"), check.expect("a factor"));
+    assert!((model / check - 1.0).abs() < 0.15, "{model} {check}");
+    assert!(fem_introduction::notes(&joint, &analysis).is_empty());
 }

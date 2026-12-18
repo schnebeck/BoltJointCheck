@@ -120,16 +120,30 @@ fn interface_table(joint: &Joint, face: &InterfaceResult) -> ResultTable {
 }
 
 /// Resiliences of one fastener type: the bolt as modelled and the parts
-/// as the model yields them, each beside the value of VDI 2230 Blatt 1.
-fn type_table(joint: &Joint, kind: &TypeResult) -> ResultTable {
+/// as the model yields them, each beside the value of VDI 2230 Blatt 1;
+/// then the load introduction factor n of the model beside that of the
+/// verification (see `fem_introduction`).
+fn type_table(joint: &Joint, analysis: &Analysis, kind: &TypeResult) -> ResultTable {
     let row =
         |key: &'static str, value: f64| quantity(key, RESILIENCE_SCALE * value, UNIT_RESILIENCE);
-    let rows = vec![
+    let mut rows = vec![
         row("fem.bolt_model", kind.bolt_model),
         row("fem.bolt_guideline", kind.bolt_guideline),
         row("fem.parts_model", kind.parts_model),
         row("fem.parts_guideline", kind.parts_guideline),
     ];
+    let keys = ["fem.introduction_model", "fem.introduction_check"];
+    let factors = crate::fem_introduction::factors(joint, analysis, kind.fastener);
+    for (key, factor) in keys.into_iter().zip(factors.into_iter().flatten()) {
+        rows.push(match factor {
+            Some(factor) => quantity(key, factor, ""),
+            None => vec![
+                Cell::Label(key),
+                Cell::Label("compare.spread"),
+                Cell::text(""),
+            ],
+        });
+    }
     let name = joint.fasteners.get(kind.fastener);
     let name = name.map_or("", |fastener| fastener.name.as_str());
     quantity_table("table.fem_resilience", 3, rows).about(name)
@@ -180,7 +194,7 @@ pub fn tables(joint: &Joint, analysis: &Analysis) -> Vec<ResultTable> {
     let seals = analysis.seals.iter();
     tables.extend(seals.map(|seal| crate::fem_seal_table::seal_table(joint, seal)));
     let kinds = analysis.types.iter();
-    tables.extend(kinds.map(|kind| type_table(joint, kind)));
+    tables.extend(kinds.map(|kind| type_table(joint, analysis, kind)));
     tables.push(model_table(analysis));
     tables.push(time_table(analysis));
     tables

@@ -95,6 +95,11 @@ pub fn notes(joint: &Joint, analysis: &Analysis) -> Vec<Note> {
         notes.push(plain(tr("fem.note_seal").to_string()));
     }
     notes.extend(crate::messages::span_state_note(analysis).map(plain));
+    notes.extend(
+        crate::fem_introduction::notes(joint, analysis)
+            .into_iter()
+            .map(plain),
+    );
     if joint.fem.cross_section == CrossSection::Free {
         notes.push(plain(tr("fem.note_cross_free").to_string()));
     }
