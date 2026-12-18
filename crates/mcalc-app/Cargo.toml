@@ -22,6 +22,7 @@ path = "src/main.rs"
 [dependencies]
 mcalc-core = { path = "../mcalc-core" }
 mcalc-fem = { path = "../mcalc-fem" }
+mcalc-l10n = { path = "../mcalc-l10n" }
 eframe = { version = "0.38", features = ["persistence"] }
 serde = { version = "1", features = ["derive"] }
 toml = "1"

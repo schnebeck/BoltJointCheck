@@ -11,8 +11,8 @@
 //! `runs` splits such a text into pieces on the line, below it and above it.
 //!
 //! A subscript follows the underscore after a symbol of one letter, with or
-//! without primes or stars, as in `D'_A` and `F*_K`. It takes letters and digits, and a comma that a letter or
-//! digit follows. A superscript follows the caret and takes a sign, letters
+//! without primes or stars, as in `D'_A` and `F*_K`. It takes letters and digits, a comma that a letter or
+//! digit follows, and a decimal point between two digits, as in `R_p0.2`. A superscript follows the caret and takes a sign, letters
 //! and digits. A backslash keeps the underscore or caret after it as it is.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,6 +68,10 @@ fn is_word(character: Option<char>) -> bool {
     character.is_some_and(char::is_alphanumeric)
 }
 
+fn is_digit(character: Option<char>) -> bool {
+    character.is_some_and(|character| character.is_ascii_digit())
+}
+
 /// True if the characters before `index` end in a symbol of one letter,
 /// alone or after a difference mark.
 fn after_symbol(characters: &[char], index: usize) -> bool {
@@ -89,8 +93,12 @@ fn after_symbol(characters: &[char], index: usize) -> bool {
 fn sub_end(characters: &[char], start: usize) -> usize {
     let mut end = start;
     loop {
-        let joined = at(characters, end) == Some(',') && is_word(at(characters, end + 1));
-        if !is_word(at(characters, end)) && !joined {
+        let comma = at(characters, end) == Some(',') && is_word(at(characters, end + 1));
+        let point = at(characters, end) == Some('.')
+            && end > start
+            && is_digit(at(characters, end - 1))
+            && is_digit(at(characters, end + 1));
+        if !is_word(at(characters, end)) && !comma && !point {
             return end;
         }
         end += 1;

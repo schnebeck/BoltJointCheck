@@ -41,7 +41,7 @@ pub fn register(places: &Places) -> io::Result<()> {
     let program = places.program.display().to_string();
     let file_type = file_type_key();
     set_default(&user, EXTENSION, FILE_TYPE)?;
-    set_default(&user, &file_type, texts::FILE_TYPE_NAME)?;
+    set_default(&user, &file_type, texts::file_type_name())?;
     let icon = format!("\"{program}\",0");
     set_default(&user, &format!(r"{file_type}\DefaultIcon"), &icon)?;
     let open = format!("\"{program}\" \"%1\"");

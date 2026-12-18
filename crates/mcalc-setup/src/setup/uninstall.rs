@@ -27,12 +27,12 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 pub fn run() -> Result<(), String> {
     let places = places::find()?;
-    if !ask::confirm(texts::UNINSTALL_QUESTION) {
+    if !ask::confirm(texts::uninstall_question()) {
         return Ok(());
     }
     match fs::remove_file(&places.program) {
         Err(error) if error.kind() == ErrorKind::PermissionDenied => {
-            return Err(texts::PROGRAM_RUNNING.to_string());
+            return Err(texts::program_running().to_string());
         }
         Err(error) if error.kind() != ErrorKind::NotFound => {
             return Err(texts::not_removed(&places.program, &error));
@@ -46,7 +46,7 @@ pub fn run() -> Result<(), String> {
         _ => {}
     }
     registry::unregister().map_err(|error| texts::registry_failed(&error))?;
-    ask::inform(texts::UNINSTALLED);
+    ask::inform(texts::uninstalled());
     remove_later(&places.folder);
     Ok(())
 }

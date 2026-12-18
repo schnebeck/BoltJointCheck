@@ -58,7 +58,7 @@ pub fn existing_folder() -> Option<PathBuf> {
 pub fn write_into(folder: &Path) -> io::Result<()> {
     fs::create_dir_all(folder)?;
     for sample in samples::ALL {
-        fs::write(folder.join(sample.file), sample.text)?;
+        fs::write(folder.join(sample.file), sample.localized())?;
     }
     Ok(())
 }
@@ -95,7 +95,7 @@ mod tests {
         assert_eq!(count, samples::ALL.len());
         for sample in samples::ALL {
             let text = fs::read_to_string(folder.join(sample.file)).expect("file");
-            assert_eq!(text, sample.text);
+            assert_eq!(text, sample.localized());
         }
         fs::remove_dir_all(&folder).expect("cleaned");
     }

@@ -22,8 +22,6 @@ use crate::ui::unsaved_dialog;
 use crate::unsaved::Pending;
 
 const REPORT_EXTENSION: &str = "pdf";
-/// Day, month, year, hour and minute as printed in the report.
-const DATE_FORMAT: &str = "%d.%m.%Y %H:%M";
 
 fn shown(path: &Path) -> String {
     path.display().to_string()
@@ -144,7 +142,7 @@ fn write_report(session: &mut Session) {
     let path = with_extension(path, REPORT_EXTENSION);
     let meta = Meta {
         file: session.file_name(),
-        date: Local::now().format(DATE_FORMAT).to_string(),
+        date: Local::now().format(tr("format.date")).to_string(),
     };
     let text = report::write(&path, session, &meta)
         .map(|()| fill("file.report_written", &[&shown(&path)]))

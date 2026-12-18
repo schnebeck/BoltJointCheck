@@ -44,6 +44,7 @@ mod input_shank;
 mod input_shearing;
 mod input_yielding;
 pub mod inputs;
+pub mod language_choice;
 pub mod list_choice;
 pub mod load_marks;
 pub mod marks;

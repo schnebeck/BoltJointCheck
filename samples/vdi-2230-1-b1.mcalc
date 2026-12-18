@@ -11,7 +11,7 @@ format = 1
 calculations = ["rigid_body", "single_bolt"]
 
 [[joint.bodies]]
-name = "Stange"
+name = "Rod"
 shape = "disc"
 size_a = 25.0
 size_b = 0.0
@@ -29,7 +29,7 @@ proof_stress = 430.0
 expansion = 11.1
 
 [[joint.bodies]]
-name = "Kolben"
+name = "Piston"
 shape = "disc"
 size_a = 80.0
 size_b = 0.0

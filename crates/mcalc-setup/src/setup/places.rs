@@ -36,8 +36,8 @@ pub struct Places {
 
 /// The places of the installation for the current user.
 pub fn find() -> Result<Places, String> {
-    let local = dirs::data_local_dir().ok_or(texts::NO_USER_FOLDER)?;
-    let roaming = dirs::data_dir().ok_or(texts::NO_USER_FOLDER)?;
+    let local = dirs::data_local_dir().ok_or(texts::no_user_folder())?;
+    let roaming = dirs::data_dir().ok_or(texts::no_user_folder())?;
     let folder = local.join("Programs").join(NAME);
     let mut link = roaming;
     for part in START_MENU {

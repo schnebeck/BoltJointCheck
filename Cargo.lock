@@ -2392,6 +2392,7 @@ dependencies = [
  "epaint_default_fonts",
  "mcalc-core",
  "mcalc-fem",
+ "mcalc-l10n",
  "num_cpus",
  "printpdf",
  "rfd",
@@ -2421,10 +2422,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcalc-l10n"
+version = "1.0.0"
+dependencies = [
+ "sys-locale",
+ "toml",
+]
+
+[[package]]
 name = "mcalc-setup"
 version = "1.0.0"
 dependencies = [
  "dirs",
+ "mcalc-l10n",
  "mslnk",
  "rfd",
  "winreg",

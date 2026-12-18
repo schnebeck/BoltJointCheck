@@ -140,7 +140,7 @@ fn every_head_and_every_quantity_of_a_result_is_classified() {
 
 #[test]
 fn every_symbol_of_the_text_file_is_classified() {
-    let texts = i18n::german();
+    let texts = i18n::texts(i18n::FALLBACK).expect("language");
     let symbols: Vec<&String> = texts
         .keys()
         .filter(|key| key.starts_with("col.") || key.starts_with("sym."))
@@ -155,12 +155,14 @@ fn every_symbol_of_the_text_file_is_classified() {
 
 #[test]
 fn every_explanation_has_a_text() {
-    let texts = i18n::german();
-    let keys = texts.keys().filter(|key| !key.starts_with("glossary."));
-    for key in keys {
-        if let Some(Gloss::Explained(entry)) = glossary::of_key(key) {
-            let text = texts.get(entry).map(String::as_str).unwrap_or("");
-            assert!(text.len() > 20, "{key}: {entry} is empty");
+    for code in i18n::codes() {
+        let texts = i18n::texts(code).expect("language");
+        let keys = texts.keys().filter(|key| !key.starts_with("glossary."));
+        for key in keys {
+            if let Some(Gloss::Explained(entry)) = glossary::of_key(key) {
+                let text = texts.get(entry).map(String::as_str).unwrap_or("");
+                assert!(text.len() > 20, "{code}: {key}: {entry} is empty");
+            }
         }
     }
     for step in 2..=13 {

@@ -19,7 +19,7 @@ format = 1
 calculations = ["rigid_body", "single_bolt"]
 
 [[joint.bodies]]
-name = "Kurbelwelle"
+name = "Crankshaft"
 shape = "disc"
 size_a = 50.0
 size_b = 0.0
@@ -37,7 +37,7 @@ proof_stress = 850.0
 expansion = 11.5
 
 [[joint.bodies]]
-name = "Schwungrad"
+name = "Flywheel"
 shape = "disc"
 size_a = 72.0
 size_b = 0.0
@@ -55,7 +55,7 @@ proof_stress = 850.0
 expansion = 11.5
 
 [[joint.fasteners]]
-name = "M27x2 hohl"
+name = "M27x2 hollow"
 diameter = 27.0
 pitch = 2.0
 head_kind = "hexagon"

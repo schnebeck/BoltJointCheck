@@ -13,7 +13,8 @@
 //! of the window, and with them the monitor it opens on, and the memory of
 //! egui with the open and closed list entries and the scroll positions.
 //! This module adds what belongs to the program: the chosen calculation
-//! methods, the shown loads and the parametrization of the solver.
+//! methods, the shown loads, the parametrization of the solver and the
+//! language the user chose.
 
 use mcalc_core::fem::FemSetup;
 use serde::{Deserialize, Serialize};
@@ -44,6 +45,8 @@ pub struct Preferences {
     pub processor_single: Option<bool>,
     /// Threads of the solver; none takes one per physical core.
     pub threads: Option<usize>,
+    /// Code of the chosen language; none follows the system.
+    pub language: Option<String>,
 }
 
 impl Preferences {
@@ -57,6 +60,7 @@ impl Preferences {
             card: Some(session.acceleration.card),
             processor_single: Some(session.acceleration.single),
             threads: session.acceleration.threads,
+            language: session.language.clone(),
         }
     }
 
@@ -72,6 +76,7 @@ impl Preferences {
         session.acceleration.card = self.card.unwrap_or(true);
         session.acceleration.single = self.processor_single.unwrap_or(false);
         session.acceleration.threads = self.threads.filter(|&count| count > 0);
+        session.language = self.language.clone();
         if let (true, Some(kept)) = (solver, self.solver) {
             let fem = &mut session.joint.fem;
             fem.mesh = kept.mesh;

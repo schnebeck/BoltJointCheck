@@ -177,10 +177,18 @@ fn report_of_a_failed_calculation_still_renders() {
     assert!(bytes.starts_with(b"%PDF-"));
 }
 
+/// Texts of the Windows installer dialogs, which never reach the report.
+const INSTALLER_SECTION: &str = "setup.";
+
 #[test]
 fn typeface_holds_every_character_of_the_texts() {
-    for (key, text) in i18n::german() {
-        assert_eq!(report::printable(&text), text, "{key}");
+    for code in i18n::codes() {
+        for (key, text) in i18n::texts(code).expect("language") {
+            if key.starts_with(INSTALLER_SECTION) {
+                continue;
+            }
+            assert_eq!(&report::printable(text), text, "{code}: {key}");
+        }
     }
     let session = confirmed();
     for block in report::blocks(&session, &meta()).expect("blocks") {

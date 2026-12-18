@@ -9,7 +9,13 @@
 
 [workspace]
 resolver = "2"
-members = ["crates/mcalc-core", "crates/mcalc-fem", "crates/mcalc-app", "crates/mcalc-setup"]
+members = [
+    "crates/mcalc-core",
+    "crates/mcalc-fem",
+    "crates/mcalc-l10n",
+    "crates/mcalc-app",
+    "crates/mcalc-setup",
+]
 
 [workspace.package]
 version = "1.0.0"

@@ -49,14 +49,14 @@ fn write_program(target: &Path) -> Result<(), String> {
         fs::write(target, PAYLOAD)
     };
     written.map_err(|error| match error.kind() {
-        ErrorKind::PermissionDenied => texts::PROGRAM_RUNNING.to_string(),
+        ErrorKind::PermissionDenied => texts::program_running().to_string(),
         _ => texts::not_written(target, &error),
     })
 }
 
 fn beside_installer(name: &str) -> Result<std::path::PathBuf, String> {
     let installer = std::env::current_exe().map_err(|error| texts::not_found(name, &error))?;
-    let folder = installer.parent().ok_or(texts::NO_USER_FOLDER)?;
+    let folder = installer.parent().ok_or(texts::no_user_folder())?;
     Ok(folder.join(name))
 }
 

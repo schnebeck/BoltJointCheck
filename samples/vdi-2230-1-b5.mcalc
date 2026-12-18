@@ -19,7 +19,7 @@ format = 1
 calculations = ["rigid_body", "single_bolt"]
 
 [[joint.bodies]]
-name = "Zylinder"
+name = "Cylinder"
 shape = "ring"
 size_a = 210.0
 size_b = 144.0
@@ -37,7 +37,7 @@ proof_stress = 270.0
 expansion = 12.5
 
 [[joint.bodies]]
-name = "Deckel"
+name = "Cover"
 shape = "disc"
 size_a = 210.0
 size_b = 0.0

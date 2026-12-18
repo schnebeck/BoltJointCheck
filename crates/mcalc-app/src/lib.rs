@@ -79,6 +79,8 @@ pub fn run() -> eframe::Result {
         options,
         Box::new(move |creation| {
             let kept = preferences::Preferences::load(creation.storage);
+            let language = kept.as_ref().and_then(|kept| kept.language.as_deref());
+            ui::language_choice::apply(&creation.egui_ctx, language);
             Ok(Box::new(app::McalcApp::new(start.as_deref(), kept)))
         }),
     )

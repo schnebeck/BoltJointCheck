@@ -9,6 +9,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Fails when a program file holds non-ASCII text or a localization file
 writes a word without umlaut although the system dictionary knows it with one.
+Languages without umlauts need no dictionary; their files pass that check.
 """
 
 import pathlib
@@ -20,6 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIPPED_DIRS = {"target", ".cache", ".git", "dist", "norms", "LICENSES"}
 PROGRAM_SUFFIXES = {".rs", ".py", ".sh", ".toml"}
 PROGRAM_NAMES = {"dev", "Dockerfile"}
+# Dictionaries of the languages that write umlauts.
 DICTIONARIES = {"de": "de_DE"}
 REPLACEMENTS = (("ae", "\u00e4"), ("oe", "\u00f6"), ("ue", "\u00fc"), ("ss", "\u00df"))
 FLAG = "l10n:"
@@ -119,11 +121,9 @@ def main():
         language = locale_language(path)
         if language is not None:
             dictionary = DICTIONARIES.get(language)
-            if dictionary is None:
-                failures.append(f"{relative}: no dictionary for language '{language}'")
-                continue
-            for word, better in transliterated_words(path, dictionary).items():
-                failures.append(f"{relative}: '{word}' should be {better}")
+            if dictionary is not None:
+                for word, better in transliterated_words(path, dictionary).items():
+                    failures.append(f"{relative}: '{word}' should be {better}")
             checked += 1
         elif is_program(path):
             for number in non_ascii_lines(path):

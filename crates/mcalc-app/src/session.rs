@@ -45,6 +45,8 @@ pub struct Session {
     pub acceleration: Acceleration,
     /// The speed test of the solver settings.
     pub speed: SpeedTest,
+    /// Code of the language the user chose; none follows the system.
+    pub language: Option<String>,
     /// What waits for the answer on unsaved changes.
     pub pending: Option<Pending>,
     /// The window closes; no further question on unsaved changes.
@@ -86,6 +88,7 @@ impl Default for Session {
             notice: None,
             acceleration: Acceleration::default(),
             speed: SpeedTest::default(),
+            language: None,
             checked: None,
         }
     }

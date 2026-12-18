@@ -1,6 +1,5 @@
-// l10n: de
 // MCalc - crates/mcalc-setup/src/setup/texts.rs
-// Texts of the installer dialogs.
+// Texts of the installer dialogs, in the language of the system.
 //
 // Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // Generator: Claude Opus 5.5
@@ -8,71 +7,77 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+//! The words stand in the section `[setup]` of the localization files of
+//! the program; [`choose_language`] picks the one of the system.
+
 use std::io;
 use std::path::Path;
 
+use mcalc_l10n::{fill, tr};
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-pub const TITLE: &str = "MCalc einrichten";
+/// Makes the language of the system the one of the dialogs.
+pub fn choose_language() {
+    mcalc_l10n::set(mcalc_l10n::choose(None));
+}
 
-pub const FILE_TYPE_NAME: &str = "MCalc-Projekt";
+pub fn title() -> &'static str {
+    tr("setup.title")
+}
 
-pub const NO_USER_FOLDER: &str =
-    "Der Ordner für Programme und Daten dieses Benutzers ist nicht bekannt.";
+pub fn file_type_name() -> &'static str {
+    tr("setup.file_type")
+}
 
-pub const PROGRAM_RUNNING: &str =
-    "MCalc läuft noch. Bitte MCalc schließen und die Einrichtung erneut starten.";
+pub fn no_user_folder() -> &'static str {
+    tr("setup.no_user_folder")
+}
 
-pub const UNINSTALL_QUESTION: &str = "MCalc von diesem Rechner entfernen?\n\n\
-    Der Ordner „MCalc“ in Ihren Dokumenten mit den Beispielen und Ihre \
-    Projektdateien bleiben erhalten.";
+pub fn program_running() -> &'static str {
+    tr("setup.program_running")
+}
 
-pub const UNINSTALLED: &str = "MCalc ist entfernt.";
+pub fn uninstall_question() -> &'static str {
+    tr("setup.uninstall_question")
+}
+
+pub fn uninstalled() -> &'static str {
+    tr("setup.uninstalled")
+}
 
 pub fn install_question(folder: &Path) -> String {
-    format!(
-        "MCalc {VERSION} für diesen Benutzer installieren?\n\n\
-         Programm: {}\n\
-         Beispiele: Ordner „MCalc“ in Ihren Dokumenten\n\n\
-         Dazu kommen ein Eintrag im Startmenü und die Zuordnung der \
-         Projektdateien (.mcalc) zu MCalc. Administratorrechte sind nicht \
-         nötig. Eine vorhandene Installation wird ersetzt, die Beispiele \
-         werden auf den Stand dieser Version gebracht.",
-        folder.display()
-    )
+    let folder = folder.display().to_string();
+    fill("setup.install_question", &[VERSION, &folder])
 }
 
 pub fn installed(folder: &Path, examples: &str) -> String {
-    format!(
-        "MCalc {VERSION} ist installiert.\n\n\
-         Programm: {}\n\
-         Beispiele: {examples}\n\n\
-         Start über das Startmenü oder per Doppelklick auf eine \
-         .mcalc-Datei. Entfernen über Einstellungen › Apps.",
-        folder.display()
-    )
+    let folder = folder.display().to_string();
+    fill("setup.installed", &[VERSION, &folder, examples])
 }
 
 pub fn not_written(path: &Path, error: &io::Error) -> String {
-    format!("{} ließ sich nicht schreiben: {error}", path.display())
+    let path = path.display().to_string();
+    fill("setup.not_written", &[&path, &error.to_string()])
 }
 
 pub fn not_removed(path: &Path, error: &io::Error) -> String {
-    format!("{} ließ sich nicht löschen: {error}", path.display())
+    let path = path.display().to_string();
+    fill("setup.not_removed", &[&path, &error.to_string()])
 }
 
 pub fn not_found(name: &str, error: &io::Error) -> String {
-    format!("{name} wurde nicht gefunden: {error}")
+    fill("setup.not_found", &[name, &error.to_string()])
 }
 
 pub fn examples_failed(detail: &str) -> String {
-    format!("Die Beispiele ließen sich nicht ablegen: {detail}")
+    fill("setup.examples_failed", &[detail])
 }
 
 pub fn link_failed(detail: &str) -> String {
-    format!("Der Eintrag im Startmenü ließ sich nicht anlegen: {detail}")
+    fill("setup.link_failed", &[detail])
 }
 
 pub fn registry_failed(error: &io::Error) -> String {
-    format!("Die Zuordnung der .mcalc-Dateien ließ sich nicht eintragen: {error}")
+    fill("setup.registry_failed", &[&error.to_string()])
 }

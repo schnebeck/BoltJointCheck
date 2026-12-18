@@ -23,6 +23,7 @@ pub const UNINSTALL_FLAG: &str = "--uninstall";
 
 /// Runs the installer or the uninstaller and returns the exit status.
 pub fn run() -> i32 {
+    texts::choose_language();
     let uninstalling = std::env::args_os().any(|argument| argument == UNINSTALL_FLAG);
     let outcome = if uninstalling {
         uninstall::run()

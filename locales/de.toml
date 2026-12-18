@@ -1,4 +1,4 @@
-# MCalc - crates/mcalc-app/locales/de.toml
+# MCalc - locales/de.toml
 # German texts of the user interface. "{0}" and "{1}" stand for element names, "{2}" and "{3}" for sizes.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -6,6 +6,9 @@
 #
 # SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 # SPDX-License-Identifier: GPL-3.0-or-later
+
+[language]
+name = "Deutsch"
 
 [app]
 title = "MCalc – Mehrschraubenverbindungen"
@@ -44,6 +47,9 @@ searching = "Grafikkarte wird gesucht …"
 
 [settings]
 title = "Einstellungen"
+language = "Sprache"
+language_system = "Sprache des Systems ({0})"
+language_hint = "Sprache der Oberfläche und des Protokolls. Sie gilt sofort und beim nächsten Start."
 card = "GPU-Beschleunigung"
 card_hint = "Große FE-Modelle, etwa ab einer Million Unbekannten, zerlegt eine AMD- oder NVIDIA-Grafikkarte mit, wenn deren Bibliotheken installiert sind (ROCm oder HIP SDK, CUDA). Die Ergebnisse bleiben gleich. Ob die Karte Rechenzeit spart, hängt von Karte und Prozessor ab; neben acht schnellen Kernen kann sie auch bremsen. Das zeigt der Leistungstest. Kleinere Modelle rechnet weiter der Prozessor."
 card_found = "Gefundene Grafikkarte: {0}"
@@ -406,6 +412,25 @@ flange = "Flanschdeckel mit Kreismuster 8 × M6 und Rohr unter Biegemoment"
 groove = "Flanschdeckel mit O-Ring in einer Ringnut der Trennfuge"
 countersunk = "Deckel mit vier Senkschrauben M10 nach DIN EN ISO 10642 in Kegelsenkungen DIN 74-F10"
 
+# Names of bodies, materials, bolts and loads in the samples. The key is the
+# English name of the sample file; a name without entry stays as it is.
+[names]
+"Base plate" = "Grundplatte"
+"Blind flange" = "Blindflansch"
+Cap = "Deckel"
+"Connecting rod" = "Pleuel"
+Cover = "Deckel"
+Crankshaft = "Kurbelwelle"
+Cylinder = "Zylinder"
+"F_A and F_Q" = "F_A und F_Q"
+Flywheel = "Schwungrad"
+"Inner flange" = "Innenflansch"
+"M10 countersunk" = "M10 Senkschraube"
+"M27x2 hollow" = "M27x2 hohl"
+Piston = "Kolben"
+Rod = "Stange"
+Steel = "Stahl"
+
 [introduction]
 rigid = "Kräfte aus dem Starrkörpermodell (n = 1 und n = 0)"
 given = "Faktor n vorgeben"
@@ -505,6 +530,7 @@ table = "VDI 2230 Blatt 1, Tabelle A9"
 entry = "{0} ({1})"
 [format]
 decimal = ","
+date = "%d.%m.%Y %H:%M"
 minus = "−"
 with_unit = "{0} in {1}"
 unit_in = "in {0}"
@@ -1476,3 +1502,20 @@ hint = "Senkung für den Kopf: wie der Kopf im obersten Körper sitzt. Keine: Se
 
 [hint]
 hide = "Erklärung ausblenden. Ausgeblendet erscheint sie, solange der Zeiger auf dem Zeichen ruht."
+
+# Dialogs of the Windows installer.
+[setup]
+title = "MCalc einrichten"
+file_type = "MCalc-Projekt"
+no_user_folder = "Der Ordner für Programme und Daten dieses Benutzers ist nicht bekannt."
+program_running = "MCalc läuft noch. Bitte MCalc schließen und die Einrichtung erneut starten."
+uninstall_question = "MCalc von diesem Rechner entfernen?\n\nDer Ordner „MCalc“ in Ihren Dokumenten mit den Beispielen und Ihre Projektdateien bleiben erhalten."
+uninstalled = "MCalc ist entfernt."
+install_question = "MCalc {0} für diesen Benutzer installieren?\n\nProgramm: {1}\nBeispiele: Ordner „MCalc“ in Ihren Dokumenten\n\nDazu kommen ein Eintrag im Startmenü und die Zuordnung der Projektdateien (.mcalc) zu MCalc. Administratorrechte sind nicht nötig. Eine vorhandene Installation wird ersetzt, die Beispiele werden auf den Stand dieser Version gebracht."
+installed = "MCalc {0} ist installiert.\n\nProgramm: {1}\nBeispiele: {2}\n\nStart über das Startmenü oder per Doppelklick auf eine .mcalc-Datei. Entfernen über Einstellungen › Apps."
+not_written = "{0} ließ sich nicht schreiben: {1}"
+not_removed = "{0} ließ sich nicht löschen: {1}"
+not_found = "{0} wurde nicht gefunden: {1}"
+examples_failed = "Die Beispiele ließen sich nicht ablegen: {0}"
+link_failed = "Der Eintrag im Startmenü ließ sich nicht anlegen: {0}"
+registry_failed = "Die Zuordnung der .mcalc-Dateien ließ sich nicht eintragen: {0}"

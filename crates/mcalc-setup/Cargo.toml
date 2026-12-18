@@ -22,6 +22,9 @@ build = "build.rs"
 name = "mcalc-setup"
 path = "src/main.rs"
 
+[dependencies]
+mcalc-l10n = { path = "../mcalc-l10n" }
+
 [target.'cfg(windows)'.dependencies]
 dirs = "6"
 mslnk = "0.1"

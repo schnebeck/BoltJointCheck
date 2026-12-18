@@ -13,7 +13,7 @@ use mcalc_fem::accel;
 use crate::build_info;
 use crate::i18n::{fill, tr};
 use crate::session::Session;
-use crate::ui::{files, speed_panel};
+use crate::ui::{files, language_choice, speed_panel};
 
 /// Where the open windows hang: below the button that opened them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -61,8 +61,10 @@ pub fn card_text() -> String {
 }
 
 fn settings(ui: &mut Ui, session: &mut Session) {
-    let before = session.acceleration;
     ui.set_max_width(WIDTH);
+    language_choice::show(ui, session);
+    ui.separator();
+    let before = session.acceleration;
     let found = matches!(accel::known(), Some(Some(_)));
     let card = Checkbox::new(&mut session.acceleration.card, tr("settings.card"));
     ui.add_enabled(found, card);

@@ -13,7 +13,7 @@ use super::texts;
 
 fn dialog(text: &str, level: MessageLevel, buttons: MessageButtons) -> MessageDialogResult {
     MessageDialog::new()
-        .set_title(texts::TITLE)
+        .set_title(texts::title())
         .set_description(text)
         .set_level(level)
         .set_buttons(buttons)

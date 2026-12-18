@@ -8,9 +8,41 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The samples are the project files of the folder `samples`. They are
-//! built into the program, so that it stays one file.
+//! built into the program, so that it stays one file. Their names of
+//! bodies, materials, bolts and loads are English; the section `[names]`
+//! of a localization file gives them in its language.
 
 use mcalc_core::project::{Project, ProjectError};
+
+use crate::i18n;
+
+/// Start of a line that names an element.
+const NAME_LINE: &str = "name = \"";
+
+/// The line with the name in the current language, if it has one.
+fn localized_line(line: &str) -> Option<String> {
+    let start = line.find(NAME_LINE)? + NAME_LINE.len();
+    let length = line[start..].find('"')?;
+    let name = &line[start..start + length];
+    let local = i18n::find(&format!("names.{name}"))?;
+    Some(format!(
+        "{}{local}{}",
+        &line[..start],
+        &line[start + length..]
+    ))
+}
+
+/// A project text with its names in the current language.
+pub fn localized(text: &str) -> String {
+    let mut result = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        match localized_line(line) {
+            Some(local) => result.push_str(&local),
+            None => result.push_str(line),
+        }
+    }
+    result
+}
 
 /// One sample: the key of its name in the localization file, its file name
 /// in the folder of the samples and its project document.
@@ -22,8 +54,14 @@ pub struct Sample {
 }
 
 impl Sample {
+    /// The project with its names in the current language.
     pub fn project(&self) -> Result<Project, ProjectError> {
-        Project::from_text(self.text)
+        Project::from_text(&self.localized())
+    }
+
+    /// The project text with its names in the current language.
+    pub fn localized(&self) -> String {
+        localized(self.text)
     }
 }
 

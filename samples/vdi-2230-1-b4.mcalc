@@ -34,7 +34,7 @@ format = 1
 calculations = ["rigid_body", "single_bolt"]
 
 [[joint.bodies]]
-name = "Deckel"
+name = "Cap"
 shape = "rectangle"
 size_a = 13.0
 size_b = 25.0
@@ -52,7 +52,7 @@ proof_stress = 430.0
 expansion = 11.1
 
 [[joint.bodies]]
-name = "Pleuel"
+name = "Connecting rod"
 shape = "rectangle"
 size_a = 13.0
 size_b = 25.0
@@ -124,7 +124,7 @@ fastener = 0
 layout = "single"
 
 [[joint.loads]]
-name = "F_A und F_Q"
+name = "F_A and F_Q"
 point = [0.0, 0.0, 0.0]
 force = [0.0, 5000.0, 2440.0]
 moment = [0.0, 0.0, 0.0]

@@ -50,6 +50,24 @@ fn subscript_follows_a_symbol_of_one_letter() {
 }
 
 #[test]
+fn subscript_keeps_a_decimal_point_between_digits() {
+    let expected = vec![
+        piece("R", Level::Base),
+        piece("p0.2", Level::Sub),
+        piece(".", Level::Base),
+    ];
+    assert_eq!(pieces("R_p0.2."), expected);
+    let expected = vec![piece("F", Level::Base), piece("0.2min", Level::Sub)];
+    assert_eq!(pieces("F_0.2min"), expected);
+    let expected = vec![
+        piece("d", Level::Base),
+        piece("3", Level::Sub),
+        piece(". Next", Level::Base),
+    ];
+    assert_eq!(pieces("d_3. Next"), expected);
+}
+
+#[test]
 fn underscore_in_a_word_stays() {
     assert_eq!(pieces("my_file"), vec![piece("my_file", Level::Base)]);
     assert_eq!(pieces("_x"), vec![piece("_x", Level::Base)]);
@@ -87,10 +105,12 @@ fn flat_text_drops_the_marks_only() {
 #[test]
 fn every_symbol_of_the_texts_gets_its_subscript() {
     // A mark that survives would show up as an underscore or caret.
-    for (key, text) in i18n::german() {
-        let shown = flat(&text);
-        assert!(!shown.contains('_'), "{key}: {shown}");
-        assert!(!shown.contains('^'), "{key}: {shown}");
+    for code in i18n::codes() {
+        for (key, text) in i18n::texts(code).expect("language") {
+            let shown = flat(text);
+            assert!(!shown.contains('_'), "{code}: {key}: {shown}");
+            assert!(!shown.contains('^'), "{code}: {key}: {shown}");
+        }
     }
 }
 

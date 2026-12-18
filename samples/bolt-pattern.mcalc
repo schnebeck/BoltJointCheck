@@ -20,7 +20,7 @@ z = 0.0
 thickness = 20.0
 
 [joint.bodies.material]
-name = "Stahl"
+name = "Steel"
 modulus = 205000.0
 limit_pressure = 700.0
 tensile_strength = 500.0
@@ -38,7 +38,7 @@ z = 0.0
 thickness = 15.0
 
 [joint.bodies.material]
-name = "Stahl"
+name = "Steel"
 modulus = 205000.0
 limit_pressure = 700.0
 tensile_strength = 500.0

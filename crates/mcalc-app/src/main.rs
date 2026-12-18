@@ -21,6 +21,8 @@ fn main() -> eframe::Result {
     {
         std::process::exit(mcalc_app::speed::headless::blocking());
     }
+    // Messages before the window and the samples follow the system's language.
+    mcalc_app::i18n::set(mcalc_app::i18n::choose(None));
     if mcalc_app::examples::requested(arguments) {
         std::process::exit(mcalc_app::examples::write_known());
     }

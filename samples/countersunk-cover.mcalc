@@ -11,7 +11,7 @@ format = 1
 calculations = ["rigid_body", "single_bolt"]
 
 [[joint.bodies]]
-name = "Grundplatte"
+name = "Base plate"
 shape = "rectangle"
 size_a = 120.0
 size_b = 200.0
@@ -20,7 +20,7 @@ z = 0.0
 thickness = 30.0
 
 [joint.bodies.material]
-name = "Stahl"
+name = "Steel"
 modulus = 205000.0
 limit_pressure = 700.0
 tensile_strength = 500.0
@@ -29,7 +29,7 @@ proof_stress = 300.0
 expansion = 11.5
 
 [[joint.bodies]]
-name = "Deckel"
+name = "Cover"
 shape = "rectangle"
 size_a = 120.0
 size_b = 200.0
@@ -38,7 +38,7 @@ z = 0.0
 thickness = 15.0
 
 [joint.bodies.material]
-name = "Stahl"
+name = "Steel"
 modulus = 205000.0
 limit_pressure = 700.0
 tensile_strength = 500.0
@@ -50,7 +50,7 @@ expansion = 11.5
 # countersink DIN 74 - F10. The head diameter is the substitutional
 # bearing diameter of the cone ring, (D_i + d_k,min) / 2.
 [[joint.fasteners]]
-name = "M10 Senkschraube"
+name = "M10 countersunk"
 diameter = 10.0
 pitch = 1.5
 head_kind = "countersunk"
