@@ -167,6 +167,12 @@ pub struct Sizes {
     /// Largest distance in mm by which the mesher moved an outline, a bore,
     /// a hole or a counterbore onto a loop it ran close to or away from it.
     pub welded: f64,
+    /// The fewest node pairs of one interface around one bolt (see
+    /// `pair_count`).
+    pub pairs_per_bolt: usize,
+    /// The coarse level meshed again with a finer grade, since a bolt had
+    /// too few interface pairs (see `mesh_refine`).
+    pub refined: bool,
 }
 
 /// Additional bolt loads under the lower working loads, in the order of

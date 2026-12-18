@@ -108,6 +108,13 @@ Results come as tables in the program and as a PDF report.
   their own that lie on the plates by contact, and a chamfer at the hole
   keeps head, nut and washer off the plate within it, without cutting it
   out of the mesh.
+- **Coarse mesh:** the coarse level is meant for an overview. Every node
+  pair of an interface belongs to the nearest bolt, and the clamp force,
+  F_PA and the residual clamp force per bolt come from the pressure of
+  those pairs. A joint of several bolts with fewer than 50 pairs at a bolt
+  is meshed finer on the coarse level until it has about 55; a note says
+  so. Below 50 pairs these forces per bolt differ from the fine level by up
+  to 20 %, above it by 3 to 10 %.
 - **Simple shapes:** clamped parts are rectangles, discs or rings stacked
   along one axis, with optional adjoining tubes or blocks.
 - **German only:** the user interface, the results and the report.

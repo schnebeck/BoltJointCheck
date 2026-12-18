@@ -10,7 +10,7 @@
 use crate::glossary::Gloss;
 
 /// Plain words: names, headings and verdicts without a symbol.
-const PLAIN: [&str; 29] = [
+const PLAIN: [&str; 30] = [
     "col.compare_source",
     "col.compare_share",
     "col.compare_fem",
@@ -40,6 +40,7 @@ const PLAIN: [&str; 29] = [
     "fem.size_elements",
     "fem.size_unknowns",
     "fem.size_pairs",
+    "fem.size_pairs_bolt",
 ];
 
 /// Classification of a localization key; none for a key without one.

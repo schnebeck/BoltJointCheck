@@ -11,7 +11,8 @@ use mcalc_core::coverage::limits;
 use mcalc_core::fem::{BoltModel, CrossSection, MeshLevel};
 use mcalc_core::model::Joint;
 use mcalc_fem::mesh::CutRing;
-use mcalc_fem::result::{Analysis, BoltResult, PreloadSource};
+use mcalc_fem::mesh_refine::FEWEST_PAIRS;
+use mcalc_fem::result::{Analysis, BoltResult, PreloadSource, Sizes};
 use mcalc_fem::Sliding;
 
 pub use crate::fem_findings::{failure_text, finding_text};
@@ -66,6 +67,23 @@ fn away_from_room(joint: &Joint) -> bool {
     let kinds = joint.used_fasteners();
     let bolts = kinds.iter().map(|kind| joint.fasteners[*kind].temperature);
     bodies.chain(bolts).any(|temperature| temperature != room)
+}
+
+/// The note on the interface pairs around the bolts: the coarse level
+/// refined, or a bolt with fewer pairs than the coarse level aims at. A
+/// single bolt owns all pairs, so the count matters only with more bolts.
+fn pair_note(sizes: &Sizes, bolts: usize) -> Option<Note> {
+    let (fewest, wanted) = (sizes.pairs_per_bolt, FEWEST_PAIRS);
+    let numbers = [wanted.to_string(), fewest.to_string()];
+    if bolts > 1 && fewest > 0 && fewest < wanted {
+        return Some(warning(fill(
+            "fem.note_few_pairs",
+            &[&numbers[1], &numbers[0]],
+        )));
+    }
+    sizes
+        .refined
+        .then(|| plain(fill("fem.note_refined", &[&numbers[0], &numbers[1]])))
 }
 
 /// What the reader has to know to judge the tables: the preload, the
@@ -126,6 +144,7 @@ pub fn notes(joint: &Joint, analysis: &Analysis) -> Vec<Note> {
     if sizes.coarsened {
         notes.push(warning(tr("fem.note_coarsened").to_string()));
     }
+    notes.extend(pair_note(sizes, analysis.bolts.len()));
     if let Some(ceiling) = sizes.above {
         let nodes = sizes.nodes.to_string();
         let ceiling = ceiling.to_string();

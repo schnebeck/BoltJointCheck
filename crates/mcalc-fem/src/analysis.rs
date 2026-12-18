@@ -14,7 +14,6 @@
 
 use fem_contact::kernel::{places, Base, Contact};
 use fem_contact::Limits;
-use mcalc_core::fem::MeshLevel;
 use mcalc_core::model::Joint;
 
 use crate::bolt_clamp::bolt_clamps;
@@ -27,8 +26,7 @@ use crate::free_parts::{free_run, Free};
 use crate::mesh::Mesh;
 use crate::outcome::{bolt_results, interface_results, type_results};
 use crate::result::{Analysis, Sizes};
-use crate::run_parts::{body_mesh, on_pool, settled_steps};
-use crate::settings::MeshSettings;
+use crate::run_parts::{on_pool, settled_steps};
 use crate::solid_section::solid_results;
 use crate::step_results::{lower_loads, wedges};
 use crate::steps::Stage;
@@ -75,14 +73,7 @@ pub fn analyse(joint: &Joint, options: &Options) -> Result<Analysis, Finding> {
 fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding> {
     let watch = Watch::new(options.stop.clone(), options.limits.seconds);
     watch.step(Step::Mesh);
-    let settings = match joint.fem.mesh {
-        MeshLevel::Coarse => MeshSettings::coarse(joint),
-        MeshLevel::Fine => MeshSettings::fine(joint),
-    };
-    let mut mesh = match &options.mesh {
-        Some(given) => given.clone(),
-        None => body_mesh(joint, &settings)?,
-    };
+    let (mut mesh, refined) = crate::mesh_refine::body(joint, options.mesh.as_ref())?;
     let mesh_seconds = watch.seconds();
     watch.check()?;
     watch.step(Step::Assemble);
@@ -227,6 +218,8 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
             coarsened: mesh.report.coarsened,
             above: mesh.report.above,
             welded: mesh.report.welded,
+            pairs_per_bolt: crate::pair_count::at_bolts(&mesh.nodes, &bolts, &pairs, bodies.len()),
+            refined,
         },
         span,
         lower,

@@ -157,6 +157,7 @@ fn model_table(analysis: &Analysis) -> ResultTable {
         row("fem.size_elements", sizes.elements),
         row("fem.size_unknowns", sizes.unknowns),
         row("fem.size_pairs", sizes.pairs),
+        row("fem.size_pairs_bolt", sizes.pairs_per_bolt),
         row("fem.size_rounds_preload", sizes.rounds[0]),
         row("fem.size_rounds_load", sizes.rounds[1]),
         row("fem.size_threads", sizes.threads),

@@ -73,8 +73,13 @@ const MARGIN: f64 = 1.1;
 /// that overlap, or that come within a fraction of a millimetre of an
 /// outline, can leave faces the mesher cannot close.
 pub fn tet_mesh(joint: &Joint) -> Result<Mesh, Finding> {
-    let start = Instant::now();
     let (grade, segments) = grade(joint.fem.mesh);
+    tet_mesh_graded(joint, grade, segments)
+}
+
+/// The mesh of the joint with the given grade and sides of a hole polygon.
+pub fn tet_mesh_graded(joint: &Joint, grade: Grade, segments: usize) -> Result<Mesh, Finding> {
+    let start = Instant::now();
     let mut grade = fitted(joint, grade)?;
     let mut last = usize::MAX;
     loop {
