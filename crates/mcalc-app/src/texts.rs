@@ -129,7 +129,8 @@ pub fn table_title(table: &ResultTable) -> String {
     if table.subject.is_empty() {
         tr(table.title).to_string()
     } else {
-        fill("table.of_type", &[tr(table.title), &table.subject])
+        let subject = crate::markup::literal(&table.subject);
+        fill("table.of_type", &[tr(table.title), &subject])
     }
 }
 

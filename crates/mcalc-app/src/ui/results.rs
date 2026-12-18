@@ -55,7 +55,7 @@ pub(super) fn table(ui: &mut Ui, id: (usize, usize), table: &ResultTable) {
     let columns: Vec<Vec<String>> = (0..table.columns.len())
         .map(|index| column_texts(table, index))
         .collect();
-    ui.label(table_title(table));
+    cells::formula(ui, &table_title(table));
     egui::Grid::new(("result", id))
         .striped(true)
         .show(ui, |ui| {
