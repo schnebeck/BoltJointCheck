@@ -69,6 +69,7 @@ pub mod scene;
 pub mod scene_adjoining;
 pub mod scene_bores;
 mod scene_bounds;
+mod scene_fittings;
 mod scene_groove;
 mod scene_head;
 mod scene_oring;

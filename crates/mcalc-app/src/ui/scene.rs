@@ -20,26 +20,21 @@ use mcalc_core::geometry::{body_bounds, stack_layers};
 use mcalc_core::model::{Body, Bolt, Joint, ShapeKind};
 
 use super::scene_bounds::enclosing;
+use super::scene_fittings::{fitting, washer};
 use super::solid::{cuboid, pillar, tube, Pillar, Solid, Tint};
 use super::{
     bolt_marks, canvas, load_marks, scene_adjoining, scene_bores, scene_groove, scene_head,
 };
 
-const ROUND_SIDES: usize = 40;
+pub(super) const ROUND_SIDES: usize = 40;
 const SHANK_SIDES: usize = 14;
-const HEXAGON_SIDES: usize = 6;
 /// Heights of head and nut in bolt diameters for a size that the product
 /// standards do not list.
 const HEAD_HEIGHT: f64 = 0.65;
 const NUT_HEIGHT: f64 = 0.8;
-/// Head width in bolt diameters while no width is known.
-const HEAD_FALLBACK: f64 = 1.5;
-/// Ratio of the width across corners to the width across flats of a hexagon.
-const ACROSS_CORNERS: f64 = 1.1547;
-const BOLT_TINT: Tint = [176, 184, 196, 255];
+pub(super) const BOLT_TINT: Tint = [176, 184, 196, 255];
 /// Smallest mark unit in mm, for a joint that is a single point.
 const SMALLEST_UNIT: f64 = 10.0;
-const WASHER_TINT: Tint = [214, 196, 150, 255];
 
 pub struct BoltMark {
     /// Centre of the upper head face.
@@ -87,42 +82,6 @@ fn body(body: &Body, layer: [f64; 2], fill: Tint) -> Solid {
     }
 }
 
-/// Head or nut of the width `given`, across flats for a hexagon, between
-/// two heights.
-fn fitting(bolt: &Bolt, given: f64, hexagon: bool, heights: [f64; 2]) -> Solid {
-    let width = if given > bolt.diameter {
-        given
-    } else {
-        HEAD_FALLBACK * bolt.diameter
-    };
-    let (sides, radius) = if hexagon {
-        (HEXAGON_SIDES, width / 2.0 * ACROSS_CORNERS)
-    } else {
-        (ROUND_SIDES, width / 2.0)
-    };
-    let shape = Pillar {
-        x: bolt.x,
-        z: bolt.z,
-        radius,
-        low: heights[0],
-        high: heights[1],
-        sides,
-    };
-    pillar(shape, BOLT_TINT)
-}
-
-fn washer(bolt: &Bolt, washer: &Washer, heights: [f64; 2]) -> Solid {
-    let shape = Pillar {
-        x: bolt.x,
-        z: bolt.z,
-        radius: washer.outer / 2.0,
-        low: heights[0],
-        high: heights[1],
-        sides: ROUND_SIDES,
-    };
-    tube(shape, washer.inner / 2.0, WASHER_TINT)
-}
-
 /// Shank, washers, head and nut of one bolt. The washers lie on the stack,
 /// head and nut on the washers.
 fn bolt(joint: &Joint, bolt: &Bolt, stack: [f64; 2]) -> (Vec<Solid>, BoltMark) {
@@ -155,17 +114,23 @@ fn bolt(joint: &Joint, bolt: &Bolt, stack: [f64; 2]) -> (Vec<Solid>, BoltMark) {
             }
         };
     let nut_high = stack[0] - thickness(fastener.nut_washer(kind));
-    let shank = Pillar {
-        x: bolt.x,
-        z: bolt.z,
-        radius: bolt.diameter / 2.0,
-        // The shank ends where its length ends: in a tapped joint it shows
-        // how far the bolt reaches into the thread of the lowest body.
-        low: length_start - fastener.bolt_length,
-        high: head_low,
-        sides: SHANK_SIDES,
+    // The shank ends where its length ends: in a tapped joint it shows how
+    // far the bolt reaches into the thread of the lowest body.
+    let shank_low = length_start - fastener.bolt_length;
+    // Washers under the head hide the shank as the head does.
+    let shank_high = seat.min(head_low);
+    let shank = |low: f64, high: f64| {
+        let shape = Pillar {
+            x: bolt.x,
+            z: bolt.z,
+            radius: bolt.diameter / 2.0,
+            low,
+            high,
+            sides: SHANK_SIDES,
+        };
+        pillar(shape, BOLT_TINT)
     };
-    let mut solids = vec![pillar(shank, BOLT_TINT), head];
+    let mut solids = vec![head];
     if let Some(item) = &fastener.washer_head {
         solids.push(washer(bolt, item, [seat, head_low]));
     }
@@ -177,6 +142,16 @@ fn bolt(joint: &Joint, bolt: &Bolt, stack: [f64; 2]) -> (Vec<Solid>, BoltMark) {
         let nut_low = nut_high - height;
         let width = heads::across_flats(d).unwrap_or(fastener.nut.bearing_diameter);
         solids.push(fitting(bolt, width, true, [nut_low, nut_high]));
+        // The view sorts whole solids by their centre. A shank drawn through
+        // nut and washer would have its centre in the stack, count as nearer
+        // than the nut seen from above and cover it; so the shank is drawn
+        // in the stack and below the nut only.
+        solids.push(shank(shank_low.max(stack[0]), shank_high));
+        if shank_low < nut_low {
+            solids.push(shank(shank_low, nut_low));
+        }
+    } else {
+        solids.push(shank(shank_low, shank_high));
     }
     let mark = BoltMark {
         top: [bolt.x, head_top, bolt.z],

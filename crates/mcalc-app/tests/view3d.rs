@@ -8,6 +8,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use eframe::egui::{Pos2, Rect, Vec2};
+use mcalc_app::samples;
 use mcalc_app::ui::camera::{Camera, Preset};
 use mcalc_app::ui::scene;
 use mcalc_app::ui::solid::{tube, Pillar};
@@ -109,8 +110,8 @@ fn normals_of_bodies_and_bolts_point_out_of_the_material() {
     let bolts = joint.bolts();
     let scene = scene::build(&joint).expect("scene");
     assert_eq!(scene.bodies.len(), 2);
-    // Shank, head and nut of each of the four bolts.
-    assert_eq!(scene.bolts.len(), 12);
+    // At least shank, head and nut of each of the four bolts.
+    assert!(scene.bolts.len() >= 12);
     for solid in &scene.bolts {
         for patch in &solid.patches {
             assert!(outwardness(patch.normal, &patch.points, solid.center) > 0.0);
@@ -152,4 +153,40 @@ fn bore_of_a_tube_faces_the_axis() {
 #[test]
 fn empty_joint_has_no_scene() {
     assert!(scene::build(&Joint::default()).is_none());
+}
+
+/// Height range of a solid along the bolt axes.
+fn heights(solid: &mcalc_app::ui::solid::Solid) -> [f64; 2] {
+    let ys = solid
+        .patches
+        .iter()
+        .flat_map(|patch| patch.points.iter().map(|point| point[1]));
+    ys.fold([f64::MAX, f64::MIN], |[low, high], y| {
+        [low.min(y), high.max(y)]
+    })
+}
+
+/// Smallest overlap along the axis that counts as one part inside another.
+const OVERLAP: f64 = 1e-6;
+
+/// The view sorts whole solids by their centre, so a shank drawn through
+/// the nut would cover it seen from above: the parts of a bolt follow one
+/// another along its axis.
+#[test]
+fn parts_of_a_bolt_lie_one_after_another() {
+    for sample in samples::ALL {
+        let joint = sample.project().expect("sample").joint;
+        let scene = scene::build(&joint).expect("scene");
+        for (index, solid) in scene.bolts.iter().enumerate() {
+            let [low, high] = heights(solid);
+            for (other, owner) in scene.bolts.iter().zip(&scene.owners).skip(index + 1) {
+                if *owner != scene.owners[index] {
+                    continue;
+                }
+                let [other_low, other_high] = heights(other);
+                let overlap = high.min(other_high) - low.max(other_low);
+                assert!(overlap < OVERLAP, "{}: bolt {owner}", sample.file);
+            }
+        }
+    }
 }
