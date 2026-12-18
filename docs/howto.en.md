@@ -14,7 +14,7 @@ exist. Its numbers only carry weight when four things hold:
 This guide works through these points with three examples. All of them ship
 with the program: load them through **Datei → Beispiele** (File → Samples),
 or open the project files in the folder `samples/`. The numbers quoted here
-are what MCalc 0.6.0 calculates for those files. The program speaks German;
+are what MCalc 0.7.0 calculates for those files. The program speaks German;
 the German labels are given as they appear, with a translation where it
 helps.
 
