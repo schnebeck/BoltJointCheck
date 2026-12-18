@@ -19,6 +19,7 @@ mod kinds;
 mod oring;
 mod plate;
 mod temperature;
+mod values;
 
 use crate::model::Joint;
 
@@ -35,7 +36,11 @@ pub enum Severity {
 pub enum Section {
     Bodies,
     Bolts,
+    /// The values of the whole joint: friction, interfaces, load ratio.
+    Assembly,
     Loads,
+    /// Clamp load and load introduction.
+    Loading,
     Fasteners,
     Fem,
 }
@@ -240,6 +245,43 @@ pub enum IssueKind {
     ExpansionMissing,
     /// Subject: the fastener type. Values as for `BodyTemperature`.
     BoltTemperature,
+    /// Values: smallest coefficient of friction in the interface, zero.
+    FrictionInterface,
+    /// Values: number q_F of force-transmitting interfaces, one.
+    InterfaceCount,
+    /// Values: ratio of the lower to the upper axial load, one.
+    LoadRatio,
+    /// Values: required clamp load F_KP, zero.
+    ClampLoad,
+    /// Values: given load introduction factor n, one.
+    IntroductionFactor,
+    /// Values: distance a_k and length l_A of the load introduction.
+    IntroductionLengths,
+    /// Subject: the fastener type. Values: smallest coefficients of
+    /// friction in the thread and under the head.
+    BoltFriction,
+    /// Subject: the fastener type. Values: tightening factor, one.
+    TighteningFactor,
+    /// Subject: the fastener type. Values: utilization of the yield
+    /// point, zero.
+    Utilization,
+    /// Subject: the fastener type. Values: Young's modulus and expansion
+    /// coefficient of the bolt.
+    BoltElasticity,
+    /// Subject: the fastener type. Values: amount of embedding in
+    /// micrometres, zero.
+    EmbeddingAmount,
+    /// Subject: the fastener type. Values: shank length l_1, zero.
+    ShankLength,
+    /// Subject: the fastener type. Values: bearing diameter of the nut,
+    /// hole diameter.
+    NutBearing,
+    /// Subject: the fastener type. Values: bearing diameter D_St in the
+    /// interface, hole diameter.
+    InterfaceBearing,
+    /// Subject: the fastener type. A washer lacks a size, its limiting
+    /// pressure or its modulus. Values: its hole and outside diameter.
+    WasherSize,
 }
 
 /// One finding. `subject` and `other` carry the names of the elements
@@ -288,6 +330,7 @@ pub fn validate(joint: &Joint) -> Vec<Issue> {
         issues.push(Issue::new(IssueKind::NoLoads, "", ""));
     }
     fasteners::check(joint, &mut issues);
+    values::check(joint, &mut issues);
     fem::check(joint, &mut issues);
     fem_shape::check(joint, &mut issues);
     adjoining::check(joint, &mut issues);

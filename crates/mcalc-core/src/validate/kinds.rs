@@ -93,6 +93,12 @@ impl IssueKind {
             | IssueKind::PlateCircle
             | IssueKind::PlateEccentric
             | IssueKind::RowShearLine => Section::Loads,
+            IssueKind::FrictionInterface | IssueKind::InterfaceCount | IssueKind::LoadRatio => {
+                Section::Assembly
+            }
+            IssueKind::ClampLoad
+            | IssueKind::IntroductionFactor
+            | IssueKind::IntroductionLengths => Section::Loading,
             IssueKind::FemBody
             | IssueKind::FemSameBody
             | IssueKind::FemPreload

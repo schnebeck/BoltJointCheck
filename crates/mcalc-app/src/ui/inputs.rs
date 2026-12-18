@@ -116,6 +116,7 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
             });
             explained(ui, tr("input.assembly"), "input.assembly_hint", |ui| {
                 input_assembly::show(ui, &mut joint.assembly);
+                input_issues::show(ui, &issues, Section::Assembly);
             });
             explained(ui, tr("input.loads"), "input.load_hint", |ui| {
                 input_loads::show(ui, &mut joint.loads);
@@ -124,6 +125,7 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
             explained(ui, tr("input.loading"), "input.loading_hint", |ui| {
                 let height = introduction_height(joint);
                 input_loading::show(ui, &mut joint.assembly, height);
+                input_issues::show(ui, &issues, Section::Loading);
             });
             section(ui, tr("input.calcs"), |ui| {
                 calculations(ui, joint, &mut session.selections, &mut session.fem.enabled);

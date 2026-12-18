@@ -106,6 +106,21 @@ fn issue_key(kind: IssueKind) -> &'static str {
         IssueKind::RingSqueezeHigh => "issue.ring_squeeze_high",
         IssueKind::RingFill => "issue.ring_fill",
         IssueKind::RingWall => "issue.ring_wall",
+        IssueKind::FrictionInterface => "issue.friction_interface",
+        IssueKind::InterfaceCount => "issue.interface_count",
+        IssueKind::LoadRatio => "issue.load_ratio",
+        IssueKind::ClampLoad => "issue.clamp_load",
+        IssueKind::IntroductionFactor => "issue.introduction_factor",
+        IssueKind::IntroductionLengths => "issue.introduction_lengths",
+        IssueKind::BoltFriction => "issue.bolt_friction",
+        IssueKind::TighteningFactor => "issue.tightening_factor",
+        IssueKind::Utilization => "issue.utilization",
+        IssueKind::BoltElasticity => "issue.bolt_elasticity",
+        IssueKind::EmbeddingAmount => "issue.embedding_amount",
+        IssueKind::ShankLength => "issue.shank_length",
+        IssueKind::NutBearing => "issue.nut_bearing",
+        IssueKind::InterfaceBearing => "issue.interface_bearing",
+        IssueKind::WasherSize => "issue.washer_size",
     }
 }
 

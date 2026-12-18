@@ -107,7 +107,8 @@ fn check_sections(fastener: &Fastener, issues: &mut Vec<Issue>) {
         }
     }
     let listed = fastener.shank_length - fastener.plain_shank_length();
-    if fastener.plain_shank_length() < -1e-9 * fastener.shank_length.abs().max(1.0) {
+    let tolerance = 1e-9 * fastener.shank_length.abs().max(1.0);
+    if !sections.is_empty() && fastener.plain_shank_length() < -tolerance {
         report(
             IssueKind::ShankSectionsLong,
             [listed, fastener.shank_length],
