@@ -15,7 +15,7 @@ ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
 Diese Anleitung geht die vier Punkte an drei Beispielen durch. Alle drei
 stecken im Programm und lassen sich über **Datei → Beispiele** laden; die
 Projektdateien liegen auch im Ordner `samples/`. Die Zahlen unten hat
-MCalc 0.7.1 mit diesen Dateien gerechnet.
+MCalc 0.7.2 mit diesen Dateien gerechnet.
 
 ## Der Ablauf in Kürze
 
