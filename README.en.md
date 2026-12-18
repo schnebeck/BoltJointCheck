@@ -34,6 +34,13 @@ In the sample `bolt-pattern.mcalc` an oblique force acts beside the bolt
 pattern. The view shows the load arrow; the table lists the axial and
 transverse force of every bolt and names the most loaded ones.
 
+After a finite element run the switch “FE-Netz” replaces the model by the
+mesh the run used, with the edges of its elements. It can be coloured by
+part, by the displacement or by the von Mises stress, under the preload or
+under the working load, and the deformation can be magnified. Bolts of
+Part 1 and cylinders with end springs are beams and have no surface in the
+mesh; solid bolts show with head and nut.
+
 ## What it calculates
 
 - **Load distribution with rigid-body mechanics:** VDI 2230 Part 2,

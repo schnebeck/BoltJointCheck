@@ -9,15 +9,19 @@
 
 //! The view shows the solids of the joint and, on top of them, the names of
 //! the bolts, the held face, the loads, the loads of the bolts and the
-//! axes. Two switches hide the loads and the loads of the bolts.
+//! axes. Two switches hide the loads and the loads of the bolts; a third
+//! shows the mesh of the finite element calculation in place of the
+//! model (see `mesh_view`).
 
 use eframe::egui::{Align2, Color32, Painter, Pos2, Sense, Stroke, Ui, Vec2, Visuals};
 use mcalc_core::model::Joint;
+use mcalc_fem::surface::Surface;
 
 use super::camera::{Camera, Preset, Projection};
+use super::mesh_view::{self, MeshShown};
 use super::navigation::{self, Navigation};
 use super::scene::{self, Scene};
-use super::{bolt_marks, canvas, hint, load_marks, solid_paint, support_marks};
+use super::{bolt_marks, canvas, hint, load_marks, mesh_paint, solid_paint, support_marks};
 use crate::bolt_loads::BoltLoads;
 use crate::i18n::tr;
 
@@ -37,6 +41,7 @@ pub struct Shown {
     pub loads: bool,
     /// Loads of the bolts from the confirmed calculation.
     pub bolt_loads: bool,
+    pub mesh: MeshShown,
 }
 
 impl Default for Shown {
@@ -44,6 +49,7 @@ impl Default for Shown {
         Shown {
             loads: true,
             bolt_loads: true,
+            mesh: MeshShown::default(),
         }
     }
 }
@@ -55,11 +61,15 @@ pub struct Model<'a> {
     pub bolt_loads: Option<BoltLoads>,
     /// The finite element calculation is chosen; its held face is drawn.
     pub held: bool,
+    /// Surface of the mesh of the finished finite element calculation.
+    pub surface: Option<&'a Surface>,
 }
 
-/// Switches of the marks. The loads of the bolts can be switched once a
-/// calculation has given them.
-fn switches(ui: &mut Ui, shown: &mut Shown, calculated: bool) {
+/// Switches of the marks and of the mesh. The loads of the bolts can be
+/// switched once a calculation has given them, the mesh once the finite
+/// element calculation has.
+fn switches(ui: &mut Ui, shown: &mut Shown, model: &Model) {
+    let calculated = model.bolt_loads.is_some();
     ui.checkbox(&mut shown.loads, tr("view.show_loads"))
         .on_hover_text(tr("view.show_loads_hint"));
     ui.add_enabled_ui(calculated, |ui| {
@@ -67,6 +77,7 @@ fn switches(ui: &mut Ui, shown: &mut Shown, calculated: bool) {
             .on_hover_text(tr("view.show_bolt_loads_hint"))
             .on_disabled_hover_text(tr("view.show_bolt_loads_later"));
     });
+    mesh_view::switches(ui, &mut shown.mesh, model.surface.is_some());
 }
 
 fn toolbar(ui: &mut Ui, camera: &mut Camera, navigation: &mut Navigation) {
@@ -157,7 +168,7 @@ pub fn show(
     shown: &mut Shown,
 ) {
     toolbar(ui, camera, navigation);
-    ui.horizontal(|ui| switches(ui, shown, model.bolt_loads.is_some()));
+    ui.horizontal_wrapped(|ui| switches(ui, shown, model));
     let joint = model.joint;
     let (response, painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
     navigation::steer(ui, &response, camera, *navigation);
@@ -170,8 +181,16 @@ pub fn show(
         .map_or(([0.0; 3], 1.0), |scene| (scene.center, scene.radius));
     let projection = camera.projection(center, radius, response.rect);
     if let Some(scene) = &scene {
-        solid_paint::solids(&painter, visuals, &projection, &scene.bodies, true);
-        solid_paint::solids(&painter, visuals, &projection, &scene.bolts, false);
+        match model.surface.filter(|_| shown.mesh.on) {
+            Some(surface) => {
+                let size = 2.0 * scene.radius;
+                mesh_paint::paint(&painter, visuals, &projection, (surface, shown.mesh), size);
+            }
+            None => {
+                solid_paint::solids(&painter, visuals, &projection, &scene.bodies, true);
+                solid_paint::solids(&painter, visuals, &projection, &scene.bolts, false);
+            }
+        }
         names(&painter, visuals, &projection, scene);
         marks(&painter, visuals, &projection, (model, scene), *shown);
     }

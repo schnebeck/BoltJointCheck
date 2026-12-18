@@ -388,7 +388,11 @@ Jeder Körper zeigt die Bohrung jeder Schraube, die durch ihn geht, mit
 dunkler Öffnung auf seinen Flächen: die Durchgangsbohrung d_h, im
 Gewindekörper der Einschraubverbindung den Nenndurchmesser d, im obersten
 Körper eine Senkung mit Wand, Grund und Rand oder einen Senkkegel mit dem
-kegeligen Kopf darin. Voreingestellt sind Schrägbild,
+kegeligen Kopf darin. Eine Fase d_ha an der Bohrung erscheint als Kegel von
+45° unter dem Kopf und, bei Durchsteckverbindungen, unter der Mutter. Eine
+Ringnut zeigt Öffnung, Wände und Grund, ein O-Ring nach DIN ISO 3601 liegt
+eingebaut darin: auf die Nuttiefe gedrückt, mit dem Querschnitt seiner
+Schnur als Ellipse gleicher Fläche. Voreingestellt sind Schrägbild,
 Draufsicht z–x, Ansicht z–y und Ansicht x–y. Ein Achsenkreuz mit farbigen,
 benannten Achsen dreht sich mit dem Modell.
 
@@ -424,6 +428,20 @@ benannten Achsen dreht sich mit dem Modell.
   Starrkörpermechanik oder die Schraubenzusatzkraft F_SA der FE-Rechnung. Bis
   16 Schrauben trägt jeder Pfeil seinen Wert, darüber nur die kleinste und
   die größte Last.
+
+Nach einer FE-Rechnung zeigt der Schalter **FE-Netz** statt des Modells das
+Netz der Rechnung: die Oberfläche jedes Körpers mit Anschlusskonstruktion,
+jeder Scheibe und jeder Volumenschraube mit den Kanten ihrer Elemente.
+Schrauben nach Blatt 1 und Zylinder mit Endfedern sind Balken ohne
+Oberfläche und fehlen im Netz. Gefärbt wird nach Teilen, nach dem Betrag der
+Verschiebung oder nach der Vergleichsspannung nach von Mises, jeweils unter
+Vorspannung oder unter Betriebslast. Die Spannung an einem Punkt ist der
+Mittelwert der Elemente, die ihn teilen, jedes in seiner Mitte genommen;
+Spitzen an Kanten und Auflagen fallen dadurch niedriger aus als im
+Element. „Verformung überhöht“ verschiebt jeden Punkt um seine Verschiebung,
+mit einem runden Faktor, der die größte Verschiebung auf ein Zwanzigstel der
+Modellgröße bringt. Eine Legende links oben nennt Größe, Lastschritt,
+Farbskala und Faktor.
 
 Zwei Steuerungen stehen zur Wahl:
 

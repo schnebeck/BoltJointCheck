@@ -154,11 +154,17 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
         .frame(panel_frame(ui))
         .show(ui, |ui| results::show(ui, session));
     let bolt_loads = bolt_loads::of(session);
+    let confirmed = session.is_confirmed() && session.fem.enabled;
     egui::CentralPanel::default().show(ui, |ui| {
         let model = views::Model {
             joint: &session.joint,
             bolt_loads,
             held: session.fem.enabled,
+            surface: session
+                .fem
+                .analysis()
+                .filter(|_| confirmed)
+                .map(|analysis| &analysis.surface),
         };
         let room = Vec2::new(
             ui.available_width(),

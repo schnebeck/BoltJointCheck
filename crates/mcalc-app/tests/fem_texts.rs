@@ -72,6 +72,7 @@ fn analysis(slip: f64, state: Sliding) -> Analysis {
         span: None,
         lower: None,
         wedges: Vec::new(),
+        surface: Default::default(),
         seals: Vec::new(),
     }
 }

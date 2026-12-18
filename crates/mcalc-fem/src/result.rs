@@ -213,6 +213,8 @@ pub struct Analysis {
     pub wedges: Vec<Option<Wedge>>,
     /// The O-ring of every groove with a ring force.
     pub seals: Vec<SealResult>,
+    /// Outer surface of the mesh with displacements and stresses.
+    pub surface: crate::surface::Surface,
 }
 
 /// O-ring force and squeeze of one groove under preload and under load.

@@ -79,7 +79,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         MeshLevel::Coarse => MeshSettings::coarse(joint),
         MeshLevel::Fine => MeshSettings::fine(joint),
     };
-    let mesh = match &options.mesh {
+    let mut mesh = match &options.mesh {
         Some(given) => given.clone(),
         None => body_mesh(joint, &settings)?,
     };
@@ -87,7 +87,6 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     watch.check()?;
     watch.step(Step::Assemble);
     let points = points(joint)?;
-    let mut mesh = mesh;
     crate::chamfers::trim(joint, &mut mesh)?;
     let washers = crate::washers::append(joint, &mut mesh)?;
     let solids = match options.mode {
@@ -233,5 +232,6 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         lower,
         wedges,
         seals: crate::seal_result::seal_results(joint, &seal, &steps),
+        surface: crate::surface::surface(&setup.model, (&mesh, &washers, &bolts), &steps),
     })
 }

@@ -82,6 +82,7 @@ pub mod solid_tie;
 pub mod step_results;
 pub mod steps;
 pub mod support;
+pub mod surface;
 pub mod tet;
 pub mod thread_span;
 pub mod trace;

@@ -9,11 +9,13 @@
 
 //! Like a hole, the groove is drawn into the closed body: a dark ring of
 //! its opening on the upper face, its outer and inner wall and its floor in
-//! the shaded body colour, and outlines of both rims.
+//! the shaded body colour, and outlines of both rims. An O-ring of the
+//! norm lies in it (see `scene_oring`).
 
 use mcalc_core::model::Body;
 
 use super::scene_bores::{inside, ring, OPENING_TINT};
+use super::scene_oring;
 use super::solid::{Patch, Pillar, Tint, UPWARDS};
 
 /// Sides of the circles of a groove.
@@ -51,5 +53,6 @@ pub fn patches(body: &Body, layer: [f64; 2], fill: Tint) -> Vec<Patch> {
     patches.extend(ring(&outer, inner.radius, floor, shade));
     patches.push(outline(&outer, top));
     patches.push(outline(&inner, top));
+    patches.extend(scene_oring::patches(&groove, [body.x, body.z], top));
     patches
 }
