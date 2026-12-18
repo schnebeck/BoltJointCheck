@@ -60,12 +60,12 @@ fn a_size_code_gives_ring_and_groove_of_the_tables() {
         [inside.width, inside.depth, inside.wall],
         [5.3, 2.7, 190.80]
     );
-    near(inside.diameter, 185.5, 1e-9);
+    assert_eq!(inside.diameter, 185.5);
     ring.pressure = Pressure::Outside;
     ring.medium = Medium::Gas;
     let outside = ring.groove().expect("groove");
     assert_eq!([outside.width, outside.wall], [4.8, 185.26]);
-    near(outside.diameter, 190.06, 1e-9);
+    assert_eq!(outside.diameter, 190.06);
 }
 
 #[test]

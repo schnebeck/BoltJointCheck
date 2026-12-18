@@ -94,6 +94,20 @@ fn broken_text_is_a_syntax_error() {
 }
 
 #[test]
+fn number_that_is_not_finite_is_named_with_its_key() {
+    let text = Project::new(Joint::example(), Vec::new())
+        .to_text()
+        .expect("text");
+    let finite = "friction_interface = 0.15";
+    assert_eq!(text.matches(finite).count(), 1, "{text}");
+    for word in ["nan", "inf", "-inf"] {
+        let broken = text.replace(finite, &format!("friction_interface = {word}"));
+        let key = "joint.assembly.friction_interface".to_string();
+        assert_eq!(Project::from_text(&broken), Err(ProjectError::Number(key)));
+    }
+}
+
+#[test]
 fn file_round_trip_and_missing_file() {
     let folder = std::env::temp_dir().join(format!("mcalc-project-test-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("folder");

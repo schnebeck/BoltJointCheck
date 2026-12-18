@@ -36,6 +36,15 @@ pub const HARDNESS_RANGE: [f64; 2] = [30.0, 95.0];
 /// Size code of a new ring: 3.53 mm cord.
 pub const START_SIZE: u16 = 240;
 
+/// Steps per millimetre of a derived groove size. The norm lists
+/// hundredths; a sum of two of them keeps no rounding of the addition, so
+/// the size reads in a project file as the norm gives it.
+const SIZE_STEPS: f64 = 1.0e6;
+
+fn in_steps(size: f64) -> f64 {
+    (size * SIZE_STEPS).round() / SIZE_STEPS
+}
+
 /// Side of the pressure the ring seals against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -209,8 +218,8 @@ impl ORing {
             Medium::Gas => cord.width_gas,
         };
         let (wall, diameter) = match self.pressure {
-            Pressure::Inside => (ring.d7, ring.d7 - width),
-            Pressure::Outside => (ring.d8, ring.d8 + width),
+            Pressure::Inside => (ring.d7, in_steps(ring.d7 - width)),
+            Pressure::Outside => (ring.d8, in_steps(ring.d8 + width)),
         };
         Some(GrooveSizes {
             diameter,

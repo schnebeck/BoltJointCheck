@@ -44,6 +44,27 @@ pub enum ProjectError {
     Syntax(String),
     /// The document has the format number given here.
     Format(u32),
+    /// The number under the key given here is `nan` or `inf`.
+    Number(String),
+}
+
+/// Key of the first number in `table` that is not finite, with the keys of
+/// the tables around it in front, joined by dots.
+fn not_finite(table: &toml::Table) -> Option<String> {
+    let mut entries = table.iter();
+    entries.find_map(|(key, value)| not_finite_under(key, value))
+}
+
+fn not_finite_under(key: &str, value: &toml::Value) -> Option<String> {
+    match value {
+        toml::Value::Float(number) if !number.is_finite() => Some(key.to_string()),
+        toml::Value::Array(items) => items.iter().find_map(|item| not_finite_under(key, item)),
+        toml::Value::Table(table) => {
+            let inner = not_finite(table)?;
+            Some(format!("{key}.{inner}"))
+        }
+        _ => None,
+    }
 }
 
 /// Only the format number of a document; everything else is ignored.
@@ -66,14 +87,26 @@ impl Project {
     }
 
     /// Reads a document. The format number is checked first, so that a
-    /// document of another format is named as such.
+    /// document of another format is named as such. A number that is not
+    /// finite is no input: no calculation has a result with it. A groove
+    /// that follows its ring takes the sizes of the norm, whatever the
+    /// document holds for them.
     pub fn from_text(text: &str) -> Result<Project, ProjectError> {
         let syntax = |error: toml::de::Error| ProjectError::Syntax(error.to_string());
         let header: Header = toml::from_str(text).map_err(syntax)?;
         if header.format != FORMAT {
             return Err(ProjectError::Format(header.format));
         }
-        toml::from_str(text).map_err(syntax)
+        let document: toml::Table = toml::from_str(text).map_err(syntax)?;
+        if let Some(key) = not_finite(&document) {
+            return Err(ProjectError::Number(key));
+        }
+        let mut project: Project = toml::from_str(text).map_err(syntax)?;
+        let bodies = project.joint.bodies.iter_mut();
+        for groove in bodies.filter_map(|body| body.groove.as_mut()) {
+            groove.fit();
+        }
+        Ok(project)
     }
 
     pub fn save(&self, path: &Path) -> Result<(), ProjectError> {
