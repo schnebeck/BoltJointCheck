@@ -20,6 +20,7 @@ pub mod fem_messages;
 pub mod fem_progress;
 pub mod fem_run;
 pub mod fem_seal_table;
+pub mod fem_shares;
 pub mod fem_tables;
 pub mod fem_verify;
 pub mod glossary;

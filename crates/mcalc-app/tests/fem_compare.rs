@@ -9,8 +9,10 @@
 
 mod fem_common;
 
-use mcalc_app::fem_compare;
+use std::sync::OnceLock;
+
 use mcalc_app::samples;
+use mcalc_app::{fem_compare, fem_shares};
 use mcalc_core::model::Joint;
 use mcalc_core::table::Cell;
 use mcalc_fem::result::Analysis;
@@ -21,6 +23,8 @@ use mcalc_fem::{analyse, Options, Stop};
 const AXIAL: usize = 2;
 const SHEAR: usize = 3;
 const ROWS_PER_BOLT: usize = 3;
+/// The deviation of a value that is a small difference of large shares.
+const DASH: Cell = Cell::Label("compare.spread");
 
 /// Largest deviations at the most loaded bolt on the coarse mesh of the
 /// sample, in percent of the rigid value.
@@ -46,11 +50,20 @@ fn made_up(joint: &Joint) -> Analysis {
     analysis
 }
 
+/// The FE result of the bolt pattern, computed once for all tests.
+fn pattern() -> &'static (Joint, Analysis) {
+    static FOUND: OnceLock<(Joint, Analysis)> = OnceLock::new();
+    FOUND.get_or_init(|| {
+        let joint = sample_joint(&samples::PATTERN);
+        let analysis = analyse(&joint, &Options::default()).expect("an analysis");
+        (joint, analysis)
+    })
+}
+
 #[test]
 fn both_methods_agree_in_axial_and_transverse_force_on_the_bolt_pattern() {
-    let joint = sample_joint(&samples::PATTERN);
-    let analysis = analyse(&joint, &Options::default()).expect("an analysis");
-    let table = fem_compare::table(&joint, &analysis).expect("a comparison");
+    let (joint, analysis) = pattern();
+    let table = fem_compare::table(joint, analysis).expect("a comparison");
     let rows = table.rows.chunks(ROWS_PER_BOLT);
     assert_eq!(rows.len(), analysis.bolts.len());
     let mut most_loaded = (0.0, None);
@@ -62,8 +75,10 @@ fn both_methods_agree_in_axial_and_transverse_force_on_the_bolt_pattern() {
         let axial = number(&fem[AXIAL]);
         assert!((axial - bolt.added - bolt.plate_relief).abs() < 1e-9);
         let reference = number(&rigid[AXIAL]);
-        let expected = fem_compare::deviation((axial, reference));
-        assert_eq!(delta[AXIAL], expected);
+        if delta[AXIAL] != DASH {
+            let expected = (axial - reference) / reference.abs() * 100.0;
+            assert!((number(&delta[AXIAL]) - expected).abs() < 1e-9);
+        }
         if reference.abs() > most_loaded.0 {
             most_loaded = (reference.abs(), Some(delta));
         }
@@ -73,12 +88,80 @@ fn both_methods_agree_in_axial_and_transverse_force_on_the_bolt_pattern() {
     assert!(number(&delta[SHEAR]).abs() < SHEAR_LIMIT, "{delta:?}");
 }
 
+/// At S1 of the bolt pattern the shares 2000 N, -3200 N and 1125 N leave
+/// -75 N: a percentage of that would be some hundreds. The deviation gets a
+/// dash; the bolts with large forces keep their percentage.
+#[test]
+fn a_small_difference_of_large_shares_gets_no_percentage() {
+    let (joint, analysis) = pattern();
+    let table = fem_compare::table(joint, analysis).expect("a comparison");
+    let dashed: Vec<&Cell> = table
+        .rows
+        .chunks(ROWS_PER_BOLT)
+        .filter(|rows| rows[2][AXIAL] == DASH)
+        .map(|rows| &rows[0][0])
+        .collect();
+    assert_eq!(dashed, [&Cell::text("S1")]);
+}
+
+/// The shares of the axial force on the bolt pattern: the even share
+/// agrees, the tilting shares of the model are some 14 % larger, and a
+/// rest of about a hundred newtons is left that a rigid plate cannot have.
+#[test]
+fn the_shares_of_the_axial_force_compare_large_with_large() {
+    let (joint, analysis) = pattern();
+    let table = fem_shares::table(joint, analysis).expect("the shares");
+    println!("{:?}", table.rows);
+    let [even, along_x, along_z, rest] = &table.rows[..] else {
+        panic!("four shares: {:?}", table.rows);
+    };
+    assert!(
+        (number(&even[1]) - number(&even[2])).abs() < 1.0,
+        "{even:?}"
+    );
+    assert!((number(&along_x[2]) + 1125.0).abs() < 1e-6, "{along_x:?}");
+    assert!((number(&along_z[2]) - 3200.0).abs() < 1e-6, "{along_z:?}");
+    for share in [along_x, along_z] {
+        let delta = number(&share[3]);
+        assert!((5.0..25.0).contains(&delta), "{share:?}");
+    }
+    assert!(number(&rest[2]).abs() < 1e-6, "{rest:?}");
+    assert!((20.0..300.0).contains(&number(&rest[1])), "{rest:?}");
+}
+
+/// Linear values are fitted exactly; across a bolt row there is no slope,
+/// and a value that cancels its shares has a spread far above itself.
+#[test]
+fn the_fit_splits_linear_values_into_their_shares() {
+    let offsets = [[-40.0, -75.0], [-40.0, 75.0], [40.0, 75.0], [40.0, -75.0]];
+    let values: Vec<f64> = offsets
+        .iter()
+        .map(|o| 2000.0 - 1125.0 / 40.0 * o[0] + 3200.0 / 75.0 * o[1])
+        .collect();
+    let fit = fem_shares::fit(&offsets, &values);
+    assert!((fit.even - 2000.0).abs() < 1e-9);
+    assert!((fit.slope[0] * 40.0 + 1125.0).abs() < 1e-9);
+    assert!((fit.slope[1] * 75.0 - 3200.0).abs() < 1e-9);
+    let spreads = fem_shares::spreads(&offsets, std::slice::from_ref(&values));
+    assert!((values[0] + 75.0).abs() < 1e-9);
+    assert!((spreads[0] - 4075.0).abs() < 1e-9, "{spreads:?}");
+    let row = [[0.0, -50.0], [0.0, 0.0], [0.0, 50.0]];
+    let fit = fem_shares::fit(&row, &[1.0, 2.0, 3.0]);
+    assert!(fit.slope[0].abs() < 1e-12);
+    assert!((fit.slope[1] - 0.02).abs() < 1e-12);
+}
+
 #[test]
 fn the_deviation_is_taken_against_the_rigid_value() {
-    let percent = |pair| number(&fem_compare::deviation(pair));
+    let percent = |pair| number(&fem_compare::deviation(pair, 0.0));
     assert!((percent((110.0, 100.0)) - 10.0).abs() < 1e-9);
     assert!((percent((-600.0, -75.0)) + 700.0).abs() < 1e-9);
-    assert_eq!(fem_compare::deviation((5.0, 0.0)), Cell::text(""));
+    assert_eq!(fem_compare::deviation((5.0, 0.0), 0.0), Cell::text(""));
+    assert_eq!(fem_compare::deviation((-478.0, -75.0), 4075.0), DASH);
+    assert!(matches!(
+        fem_compare::deviation((-478.0, -75.0), 225.0),
+        Cell::Number(_)
+    ));
 }
 
 #[test]

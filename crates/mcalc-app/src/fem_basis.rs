@@ -75,6 +75,7 @@ pub fn paragraphs(joint: &Joint) -> Vec<String> {
         }
     }
     if covered(joint) {
+        found.push(tr("basis.fem_shares").to_string());
         found.push(tr("basis.fem_compare").to_string());
     }
     found

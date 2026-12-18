@@ -22,10 +22,13 @@
 //! Every bolt has three rows, FE, rigid body mechanics and their
 //! deviation, so the values of one quantity stand below each other. The
 //! deviation is FE minus rigid in percent of the magnitude of the rigid
-//! value of the same bolt; a small rigid value gives a large percentage.
-//! A rigid value that is zero but for rounding, below a billionth of the
-//! largest one of its column, counts as zero and leaves it empty. The table
-//! exists only for a joint inside the coverage of rigid body mechanics.
+//! value of the same bolt. Where that value is a small difference of large
+//! shares (see `fem_shares`), a percentage of it would magnify any
+//! difference of the shares: a value smaller than a third of its spread
+//! gets a dash instead, and the rows above keep both values in N. A rigid
+//! value that is zero but for rounding, below a billionth of the largest
+//! one of its column, counts as zero and leaves it empty. The table exists
+//! only for a joint inside the coverage of rigid body mechanics.
 
 use mcalc_core::calc::rigid::{distribute, BoltLoad};
 use mcalc_core::calc::single::point::point;
@@ -34,11 +37,15 @@ use mcalc_core::model::Joint;
 use mcalc_core::table::{Cell, Column, ResultTable};
 use mcalc_fem::result::{Analysis, BoltResult};
 
+use crate::fem_shares::{offsets, spreads};
+
 const PERCENT: f64 = 100.0;
 const NMM_PER_NM: f64 = 1000.0;
 /// Share of the largest rigid value of a column below which a rigid value
 /// counts as zero.
 const ROUNDING: f64 = 1e-9;
+/// A rigid value below its spread over this factor gets no percentage.
+const CONDITION: f64 = 3.0;
 
 /// Rigid body mechanics at one bolt: its loads and Phi_n.
 struct Rigid {
@@ -46,13 +53,19 @@ struct Rigid {
     factor: f64,
 }
 
-/// Loads and Phi_n of every bolt, in the order of the joint; nothing where
-/// that calculation does not hold or has no result.
-fn rigid(joint: &Joint) -> Option<Vec<Rigid>> {
+/// Loads of every bolt by rigid body mechanics, in the order of the joint;
+/// nothing outside its coverage.
+pub fn rigid_loads(joint: &Joint) -> Option<Vec<BoltLoad>> {
     if !covered(joint) {
         return None;
     }
-    let (_, loads) = distribute(joint).ok()?;
+    distribute(joint).ok().map(|(_, loads)| loads)
+}
+
+/// Loads and Phi_n of every bolt, in the order of the joint; nothing where
+/// that calculation does not hold or has no result.
+fn rigid(joint: &Joint) -> Option<Vec<Rigid>> {
+    let loads = rigid_loads(joint)?;
     let bolts = joint.bolts();
     let at = |(index, load): (usize, &BoltLoad)| -> Option<Rigid> {
         let found = point(joint, bolts.get(index)?.fastener).ok()?;
@@ -69,12 +82,15 @@ fn rigid(joint: &Joint) -> Option<Vec<Rigid>> {
 type Pair = (f64, f64);
 
 /// Deviation of the FE value from the rigid one in percent of the
-/// magnitude of the rigid one; empty where that is zero.
-pub fn deviation((found, reference): Pair) -> Cell {
-    if reference != 0.0 {
-        Cell::Number((found - reference) / reference.abs() * PERCENT)
-    } else {
+/// magnitude of the rigid one; empty where that is zero, a dash where it
+/// is small beside its spread.
+pub fn deviation((found, reference): Pair, spread: f64) -> Cell {
+    if reference == 0.0 {
         Cell::text("")
+    } else if reference.abs() * CONDITION < spread {
+        Cell::Label("compare.spread")
+    } else {
+        Cell::Number((found - reference) / reference.abs() * PERCENT)
     }
 }
 
@@ -93,16 +109,41 @@ fn columns() -> Vec<Column> {
 
 /// The three rows of one bolt: FE, rigid body mechanics and deviation, so
 /// that the values of one quantity stand below each other.
-fn rows(name: &str, quantities: [Pair; 4]) -> Vec<Vec<Cell>> {
+fn rows(name: &str, quantities: [Pair; 4], spreads: [f64; 4]) -> Vec<Vec<Cell>> {
     let mut fem = vec![Cell::text(name), Cell::Label("compare.fem")];
     let mut rigid = vec![Cell::text(""), Cell::Label("compare.rigid")];
     let mut delta = vec![Cell::text(""), Cell::Label("compare.delta")];
-    for pair in quantities {
+    for (pair, spread) in quantities.into_iter().zip(spreads) {
         fem.push(Cell::Number(pair.0));
         rigid.push(Cell::Number(pair.1));
-        delta.push(deviation(pair));
+        delta.push(deviation(pair, spread));
     }
     vec![fem, rigid, delta]
+}
+
+/// Spreads of the rigid values of every bolt in the order of the columns:
+/// F_A, F_Q as a vector, Phi_n F_A and the torque.
+fn spread_table(joint: &Joint, rigid: &[Rigid]) -> Vec<[f64; 4]> {
+    let offsets = offsets(joint);
+    let values = |value: fn(&Rigid) -> f64| rigid.iter().map(value).collect::<Vec<f64>>();
+    let axial = spreads(&offsets, &[values(|bolt| bolt.load.axial)]);
+    let shear_x = values(|bolt| bolt.load.shear[0]);
+    let shear_z = values(|bolt| bolt.load.shear[1]);
+    let shear = spreads(&offsets, &[shear_x, shear_z]);
+    let torque = spreads(
+        &offsets,
+        &[values(|bolt| bolt.load.torque.abs() / NMM_PER_NM)],
+    );
+    let spread = |index: usize| {
+        let axial = axial[index];
+        [
+            axial,
+            shear[index],
+            rigid[index].factor * axial,
+            torque[index],
+        ]
+    };
+    (0..rigid.len()).map(spread).collect()
 }
 
 /// The comparison, when both methods hold for the joint.
@@ -133,10 +174,11 @@ pub fn table(joint: &Joint, analysis: &Analysis) -> Option<ResultTable> {
             }
         }
     }
+    let spreads = spread_table(joint, &rigid);
     let names = analysis.bolts.iter().map(|bolt| bolt.name.as_str());
     let rows = names
-        .zip(&found)
-        .flat_map(|(name, pairs)| rows(name, *pairs))
+        .zip(found.iter().zip(spreads))
+        .flat_map(|(name, (pairs, spreads))| rows(name, *pairs, spreads))
         .collect();
     Some(ResultTable {
         title: "table.fem_compare",

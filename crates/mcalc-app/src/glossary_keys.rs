@@ -10,8 +10,12 @@
 use crate::glossary::Gloss;
 
 /// Plain words: names, headings and verdicts without a symbol.
-const PLAIN: [&str; 25] = [
+const PLAIN: [&str; 29] = [
     "col.compare_source",
+    "col.compare_share",
+    "col.compare_fem",
+    "col.compare_rigid",
+    "col.compare_delta",
     "col.quantity",
     "col.basis",
     "col.value",

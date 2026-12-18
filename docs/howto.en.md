@@ -96,9 +96,15 @@ with rigid-body mechanics) puts the two methods side by side:
 In the model the most loaded bolt carries 11 % more axial force. The
 transverse load also shifts: S3 takes 12 % more, S2 2 % less. So the
 lowest safety against slipping moves from S2 to S3 and drops from 1.48 to
-1.31, still above 1.2. Don't be alarmed by large percentages at S1 and S4:
-their rigid-body forces are small, and a small difference becomes a large
-percentage.
+1.31, still above 1.2.
+
+At S1 the row Δ of F_A shows a dash. In rigid-body mechanics its shares of
+2000 N, −3200 N and 1125 N leave only −75 N; the model gives −478 N. As a
+percentage that would exceed 500 %, although the difference of 403 N is
+only 6 % of the largest axial force. So the table “Lastanteile der
+Axialkraft F_A” (shares of the axial force) compares share by share: the
+even share of 2000 N agrees, both tilting shares are 14 % larger in the
+model, and a rest of 107 N remains that a rigid plate cannot have.
 
 The additional bolt force F_SA in the model is far below Φ_n · F_A of the
 verification, and the fatigue safety rises accordingly. That is the load

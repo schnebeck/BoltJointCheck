@@ -173,6 +173,7 @@ fn time_table(analysis: &Analysis) -> ResultTable {
 /// The tables of one result, in the order of window and report.
 pub fn tables(joint: &Joint, analysis: &Analysis) -> Vec<ResultTable> {
     let mut tables = vec![bolt_table(joint, analysis)];
+    tables.extend(crate::fem_shares::table(joint, analysis));
     tables.extend(fem_compare::table(joint, analysis));
     let faces = analysis.interfaces.iter();
     tables.extend(faces.map(|face| interface_table(joint, face)));
