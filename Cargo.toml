@@ -12,7 +12,7 @@ resolver = "2"
 members = ["crates/mcalc-core", "crates/mcalc-fem", "crates/mcalc-app", "crates/mcalc-setup"]
 
 [workspace.package]
-version = "0.7.0"
+version = "0.7.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 authors = ["Thorsten Schnebeck <thorsten.schnebeck@gmx.net>"]
