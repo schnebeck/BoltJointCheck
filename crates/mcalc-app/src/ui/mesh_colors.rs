@@ -14,10 +14,12 @@
 //! model in the colour of zero. Every point stands for a third of the
 //! triangles around it, so the fine mesh at the bolts does not outweigh
 //! the coarse one away from them. Points above the top take its colour. The pressure and the state of the interfaces colour only the
-//! points of interface pairs; an open pair is grey.
+//! points of interface pairs; an open pair is grey. Hidden bolts and
+//! washers count neither for the top of the scale nor for the largest
+//! value.
 
 use eframe::egui::Color32;
-use mcalc_fem::surface::{Contact, Surface};
+use mcalc_fem::surface::{Contact, Part, Surface};
 
 use super::bolt_marks::ramp;
 use super::mesh_view::{Coloring, MeshShown};
@@ -55,14 +57,21 @@ fn pressure(contact: Contact) -> Option<f64> {
     }
 }
 
+/// Whether a triangle of `part` is drawn; `bolts` shows the bolts and
+/// washers.
+pub fn shows(part: Part, bolts: bool) -> bool {
+    bolts || matches!(part, Part::Body(_))
+}
+
 /// Area of every point: a third of each triangle around it among those
-/// that `counted` accepts.
-fn point_areas(surface: &Surface, counted: impl Fn(&[u32; 3]) -> bool) -> Vec<f64> {
+/// that `counted` accepts by their index.
+fn point_areas(surface: &Surface, counted: impl Fn(usize) -> bool) -> Vec<f64> {
     let mut areas = vec![0.0; surface.points.len()];
-    for triangle in surface
+    for (_, triangle) in surface
         .triangles
         .iter()
-        .filter(|triangle| counted(triangle))
+        .enumerate()
+        .filter(|(index, _)| counted(*index))
     {
         let [a, b, c] = triangle.map(|point| surface.points[point as usize].map(f64::from));
         let (u, v) = (
@@ -109,7 +118,11 @@ pub fn interfaces_only(coloring: Coloring) -> bool {
 
 /// Colour of every point with the meaning of the colours; none for the
 /// colouring by part.
-pub fn point_colors(surface: &Surface, shown: MeshShown) -> (Option<Vec<Color32>>, Scale) {
+pub fn point_colors(
+    surface: &Surface,
+    shown: MeshShown,
+    bolts: bool,
+) -> (Option<Vec<Color32>>, Scale) {
     let step = shown.step.min(1);
     let contacts = &surface.contacts[step];
     let values: Vec<f64> = match shown.coloring {
@@ -132,17 +145,21 @@ pub fn point_colors(surface: &Surface, shown: MeshShown) -> (Option<Vec<Color32>
             .map(|contact| pressure(*contact).unwrap_or(f64::NAN))
             .collect(),
     };
+    let visible = |index: usize| shows(surface.parts[index], bolts);
+    let seen = point_areas(surface, visible);
     let largest = values
         .iter()
-        .copied()
-        .filter(|value| value.is_finite())
-        .fold(0.0, f64::max);
-    let inside = |triangle: &[u32; 3]| {
-        let shown = shown.coloring != Coloring::Pressure;
-        shown
-            || triangle
-                .iter()
-                .all(|point| contacts[*point as usize] != Contact::None)
+        .zip(&seen)
+        .filter(|(value, area)| value.is_finite() && **area > 0.0)
+        .fold(0.0, |most, (value, _)| f64::max(most, *value));
+    let inside = |index: usize| {
+        let all = shown.coloring != Coloring::Pressure;
+        let triangle = surface.triangles[index];
+        visible(index)
+            && (all
+                || triangle
+                    .iter()
+                    .all(|point| contacts[*point as usize] != Contact::None))
     };
     let top = match shown.coloring {
         Coloring::Displacement => largest,

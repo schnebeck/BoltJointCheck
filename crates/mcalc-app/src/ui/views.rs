@@ -9,9 +9,10 @@
 
 //! The view shows the solids of the joint and, on top of them, the names of
 //! the bolts, the held face, the loads, the loads of the bolts and the
-//! axes. Two switches hide the loads and the loads of the bolts; a third
-//! shows the mesh of the finite element calculation in place of the
-//! model (see `mesh_view`).
+//! axes. Switches hide the loads, the loads of the bolts and the bolts with
+//! their nuts and washers, which frees the view on the holes and the
+//! bearing faces; another shows the mesh of the finite element calculation
+//! in place of the model (see `mesh_view`).
 
 use eframe::egui::{Align2, Color32, Painter, Pos2, Sense, Stroke, Ui, Vec2, Visuals};
 use mcalc_core::model::Joint;
@@ -41,6 +42,8 @@ pub struct Shown {
     pub loads: bool,
     /// Loads of the bolts from the confirmed calculation.
     pub bolt_loads: bool,
+    /// Bolts, nuts and washers, in the model and in the mesh.
+    pub bolts: bool,
     pub mesh: MeshShown,
 }
 
@@ -49,6 +52,7 @@ impl Default for Shown {
         Shown {
             loads: true,
             bolt_loads: true,
+            bolts: true,
             mesh: MeshShown::default(),
         }
     }
@@ -77,6 +81,8 @@ fn switches(ui: &mut Ui, shown: &mut Shown, model: &Model) {
             .on_hover_text(tr("view.show_bolt_loads_hint"))
             .on_disabled_hover_text(tr("view.show_bolt_loads_later"));
     });
+    ui.checkbox(&mut shown.bolts, tr("view.show_bolts"))
+        .on_hover_text(tr("view.show_bolts_hint"));
     mesh_view::switches(ui, &mut shown.mesh, model.surface.is_some());
 }
 
@@ -183,11 +189,14 @@ pub fn show(
     if let Some(scene) = &scene {
         match model.surface.filter(|_| shown.mesh.on) {
             Some(surface) => {
-                mesh_paint::paint(&painter, visuals, &projection, (surface, shown.mesh), scene);
+                let what = (surface, shown.mesh, shown.bolts);
+                mesh_paint::paint(&painter, visuals, &projection, what, scene);
             }
             None => {
                 solid_paint::solids(&painter, visuals, &projection, &scene.bodies, true);
-                solid_paint::solids(&painter, visuals, &projection, &scene.bolts, false);
+                if shown.bolts {
+                    solid_paint::solids(&painter, visuals, &projection, &scene.bolts, false);
+                }
             }
         }
         names(&painter, visuals, &projection, scene);

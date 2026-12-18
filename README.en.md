@@ -45,7 +45,10 @@ so the peaks under the heads do not leave the rest of the part in the
 colour of zero; the legend names the largest value. Bolts of Part 1 and
 cylinders with end springs are beams without elements in the run; the mesh
 view draws them with the shank, head and nut of the model, moved with
-their two ends. Solid bolts show with their own mesh.
+their two ends. Solid bolts show with their own mesh. The switch
+“Schrauben” hides bolts, nuts and washers in the model and in the mesh, so
+the holes and bearing faces come into sight; the colour scale then covers
+the bodies alone.
 
 ## What it calculates
 

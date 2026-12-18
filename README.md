@@ -396,6 +396,10 @@ Schnur als Ellipse gleicher Fläche. Voreingestellt sind Schrägbild,
 Draufsicht z–x, Ansicht z–y und Ansicht x–y. Ein Achsenkreuz mit farbigen,
 benannten Achsen dreht sich mit dem Modell.
 
+Der Schalter **Schrauben** blendet Schrauben, Muttern und Scheiben aus, im
+Modell wie im FE-Netz. Dann liegen die Bohrungen und die Auflageflächen frei,
+und die Farbskala des FE-Netzes gilt nur für die gezeigten Körper.
+
 Über dem Modell liegen Marken, die sich mit zwei Schaltern ausblenden lassen:
 
 - **Lasten**: Jede Kraft ist ein Pfeil, der an ihrem Angriffspunkt beginnt

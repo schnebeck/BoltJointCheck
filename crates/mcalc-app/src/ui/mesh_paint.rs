@@ -14,14 +14,15 @@
 //! deformation moves every point by its displacement times a round factor
 //! that makes the largest displacement a twentieth of the size of the
 //! model. The pressure and the state of the interfaces show the faces of
-//! the interface pairs alone.
+//! the interface pairs alone. Hidden bolts take their nuts, washers and
+//! beams with them.
 
 use eframe::egui::{Color32, Mesh, Painter, Pos2, Shape, Vec2, Visuals};
 use mcalc_fem::surface::{Contact, Part, Surface};
 
 use super::camera::Projection;
 use super::canvas::body_tint;
-use super::mesh_colors::{interfaces_only, point_colors};
+use super::mesh_colors::{interfaces_only, point_colors, shows};
 use super::mesh_legend::{legend, Legend};
 use super::mesh_rods;
 use super::mesh_view::MeshShown;
@@ -117,7 +118,7 @@ fn edge(mesh: &mut Mesh, from: Pos2, to: Pos2) {
 /// The triangles of the surface and of the bolts held as beams, with the
 /// colours of the points or else those of the parts.
 fn triangles(
-    (surface, shown): (&Surface, MeshShown),
+    (surface, shown, bolts): (&Surface, MeshShown, bool),
     colors: Option<&[Color32]>,
     scene: &Scene,
     factor: f64,
@@ -135,7 +136,7 @@ fn triangles(
     let outside = |point: &u32| surface.contacts[step][*point as usize] == Contact::None;
     let mut found = Vec::new();
     for (index, triangle) in surface.triangles.iter().enumerate() {
-        if only && triangle.iter().any(outside) {
+        if (only && triangle.iter().any(outside)) || !shows(surface.parts[index], bolts) {
             continue;
         }
         let corners = triangle.map(|point| places[point as usize]);
@@ -153,7 +154,7 @@ fn triangles(
             edged,
         });
     }
-    if !only {
+    if !only && bolts {
         for facet in mesh_rods::facets(scene, &surface.rods, step, factor) {
             let [red, green, blue] = facet.tint;
             found.push(Drawn {
@@ -172,7 +173,7 @@ pub fn paint(
     painter: &Painter,
     visuals: &Visuals,
     projection: &Projection,
-    (surface, shown): (&Surface, MeshShown),
+    (surface, shown, bolts): (&Surface, MeshShown, bool),
     scene: &Scene,
 ) {
     let step = shown.step.min(1);
@@ -185,8 +186,8 @@ pub fn paint(
     } else {
         0.0
     };
-    let (colors, scale) = point_colors(surface, shown);
-    let mut drawn = triangles((surface, shown), colors.as_deref(), scene, factor);
+    let (colors, scale) = point_colors(surface, shown, bolts);
+    let mut drawn = triangles((surface, shown, bolts), colors.as_deref(), scene, factor);
     drawn.retain(|item| projection.faces_eye(item.facing));
     let depth = |item: &Drawn| {
         item.corners
