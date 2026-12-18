@@ -7,7 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Texts name quantities the way they are typed: `F_A,max`, `D'_A`, `10^-6`.
+//! Texts name quantities the way they are typed: `D_A,Gr`, `D'_A`, `10^-6`.
 //! `runs` splits such a text into pieces on the line, below it and above it.
 //!
 //! A subscript follows the underscore after a symbol of one letter, with or

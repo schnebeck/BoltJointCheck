@@ -114,7 +114,7 @@ fn interface_table(joint: &Joint, face: &InterfaceResult) -> ResultTable {
         ),
         quantity("fem.face_open", PERCENT * face.open_share, "%"),
         quantity("fem.face_friction", face.friction_force, "N"),
-        quantity("fem.face_pressure", face.pressure_max, "N/mm^2"),
+        quantity("fem.face_pressure", face.pressure_max, "MPa"),
     ];
     quantity_table("table.fem_interface", 1, rows)
 }

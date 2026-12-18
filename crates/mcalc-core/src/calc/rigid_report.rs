@@ -150,8 +150,8 @@ fn extreme_row(
 
 fn extremes_table(bolts: &[Bolt], loads: &[BoltLoad]) -> ResultTable {
     let rows = [
-        extreme_row("F_A,max", bolts, loads, |load| load.axial),
-        extreme_row("F_q,max", bolts, loads, BoltLoad::shear_magnitude),
+        extreme_row("F_Amax", bolts, loads, |load| load.axial),
+        extreme_row("F_qmax", bolts, loads, BoltLoad::shear_magnitude),
     ]
     .into_iter()
     .flatten()

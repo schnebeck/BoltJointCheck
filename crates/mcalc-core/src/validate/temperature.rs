@@ -7,7 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The thermal preload change runs with the moduli and strengths at room
+//! The thermal preload change runs with the strengths at room
 //! temperature. Bolts of DIN EN ISO 898-1:2013-05 serve from -50 degC to
 //! +150 degC (section 1, note 1); up to 150 degC no harmful change of
 //! their mechanical properties is known (Annex B). Outside this range the

@@ -16,17 +16,25 @@ To get from a blank window to a result you can rely on, follow the guide
 [docs/howto.en.md](docs/howto.en.md). It works through examples that ship
 with the program as sample projects.
 
+Ready-built programs are attached to the
+[releases](https://github.com/schnebeck/MCalc/releases): `mcalc` for Linux,
+`mcalc.exe` as a single file for Windows and the installer
+`mcalc-setup.exe`. To build from source, see
+[Getting started](#getting-started).
+
 ![Circular flange with eight bolts under bending: input tables on the left, the 3D view with the bolt forces and the results on the right](docs/screenshots/flange-circle.png)
 
 The left half of the window holds the input, one table each for the parts,
 materials, bolts and loads, with a short explanation above every table;
 a click on the small (i) beside the title hides the text, and the text stays
-hidden until the next click, also after a restart. The right half draws the joint as you type. Once you press “Verbindung prüfen und
-berechnen” (check and calculate) below the view, the
-bolts are coloured by their axial load F_A and the results appear below the
-view, headed by a green “Nachweis erfüllt” (verification passed) or a red
-“Nachweis nicht erfüllt” that names the failing checks. Shown here is the sample `flange-circle.mcalc`, where the bending
-moment pulls on one side of the bolt circle and relieves the other.
+hidden until the next click, also after a restart. The right half draws the
+joint as you type. Once you press “Verbindung prüfen und berechnen” (check
+and calculate) below the view, the bolts are coloured by their axial load
+F_A and the results appear below the view, headed by a green “Nachweis
+erfüllt” (verification passed) or a red “Nachweis nicht erfüllt” that names
+the failing checks. Shown here is the sample `flange-circle.mcalc`, where
+the bending moment pulls on one side of the bolt circle and relieves the
+other.
 
 ![Two plates with four bolts under an oblique, off-centre force](docs/screenshots/bolt-pattern.png)
 
@@ -41,10 +49,9 @@ the state of the interfaces (sticking, sliding, open), under the preload or
 under the working load, which includes what the preload does, and the
 deformation can be magnified. The choice “nur Last” shows the displacement
 the working load adds to the preloaded state, as colour and as magnified
-deformation. The scale of
-stress and pressure ends at the value that 98 % of the area stays below,
-so the peaks under the heads do not leave the rest of the part in the
-colour of zero; the legend names the largest value. Bolts of Part 1 and
+deformation. The scale of stress and pressure ends at the value that 98 %
+of the area stays below, so the peaks under the heads do not leave the rest
+of the part in the colour of zero; the legend names the largest value. Bolts of Part 1 and
 cylinders with end springs are beams without elements in the run; the mesh
 view draws them with the shank, head and nut of the model, moved with
 their two ends. Solid bolts show with their own mesh. The switch
@@ -168,10 +175,10 @@ to this size neither single precision nor the card acts; every sample gives the
 same bits in the same time with each setting. The choice therefore rests on the
 same sample with a finer mesh away from the bolts, about 730 000 unknowns in
 9 GB of memory, left out on machines with less than 12 GB; every run has a
-process of its own: the processor in double precision as
-reference, single precision on the processor and, with a card, the card with
-and without single precision and with half the threads. After at most 55 minutes it writes a text report into the folder
-`MCalc` of the documents: system, processor, memory and graphics cards with their
+process of its own: the processor in double precision as reference, single
+precision on the processor and, with a card, the card with and without
+single precision and with half the threads. After at most 55 minutes it
+writes a text report into the folder `MCalc` of the documents: system, processor, memory and graphics cards with their
 drivers, every library tried in the search for a card with the system's answer,
 the time of each run, the deviation of the bolt results from the reference and
 the fastest setting with equal results, which one click takes over.
