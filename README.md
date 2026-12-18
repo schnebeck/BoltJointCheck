@@ -5,7 +5,8 @@
 Berechnung von Mehrschraubenverbindungen in Anlehnung an VDI 2230 Blatt 2.
 Die Verbindung wird in Tabellen beschrieben und gezeichnet. Nach
 „Verbindung prüfen und berechnen“ laufen die gewählten Berechnungen, die
-Ergebnisse erscheinen als Tabellen.
+Ergebnisse erscheinen als Tabellen. MCalc spricht Deutsch und Englisch;
+die Sprache steht in den Einstellungen.
 
 Wie man mit MCalc Schritt für Schritt zu einem belastbaren Ergebnis kommt,
 zeigt die Anleitung [docs/howto.md](docs/howto.md) an Beispielen, die als
@@ -529,6 +530,11 @@ setzt den Index tief, `10^-6` den Exponenten hoch.
 Einheiten: mm, N, Nm. Eine positive Schraubenkraft F_A ist Zug.
 
 ### Einstellungen
+
+Ganz oben in den Einstellungen steht die Sprache. Oberfläche, Ergebnisse und
+PDF-Protokoll wechseln sofort; die Formelzeichen bleiben in jeder Sprache die
+der VDI 2230. Ohne eigene Wahl folgt MCalc der Sprache des Systems, und wo es
+diese nicht kennt, spricht es Englisch.
 
 MCalc merkt sich beim Beenden seine Einstellungen und stellt sie beim
 nächsten Start wieder her: Größe und Lage des Fensters und damit den
@@ -1102,7 +1108,8 @@ Fenster. `sh install.sh --remove` nimmt alles wieder heraus.
 | `crates/mcalc-core` | Modell der Verbindung, Eingabeprüfung, Berechnungen, Ergebnistabellen; ohne Oberfläche |
 | `crates/mcalc-fem` | FE-Kern: Vernetzer für den Körperstapel mit Netzprüfung, Verbindungsmodell mit Kontakt und Schrauben, Abbruch der Runden bei ruhenden Ergebnissen, Lager und Ergebnisse; von der Oberfläche unabhängig. Den Raum füllt die Bibliothek [tet-mesher](https://github.com/schnebeck/tet-mesher) mit Tetraedern, Zehn-Knoten-Tetraeder, Kontaktrunden und dünnbesetzten Cholesky-Löser liefert die Bibliothek [fem-contact](https://github.com/schnebeck/fem-contact); MCalc nutzt tet-mesher 0.3.0 und fem-contact 0.6.2 |
 | `crates/mcalc-app` | Oberfläche mit egui: Eingabetabellen, 3D-Ansicht, Ergebnistabellen, Dateibefehle, PDF-Protokoll |
-| `crates/mcalc-app/locales` | Texte der Oberfläche |
+| `crates/mcalc-l10n` | Sprachdateien laden, Sprache wählen, Texte nachschlagen |
+| `locales` | Texte der Oberfläche und des Protokolls, eine Datei je Sprache |
 | `crates/mcalc-setup` | Einrichtungsprogramm für Windows |
 | `samples` | Beispiele als Projektdateien; Teil des Programms und Eingabe der Tests |
 | `docker` | Toolchain-Image |
@@ -1112,6 +1119,31 @@ Fenster. `sh install.sh --remove` nimmt alles wieder heraus.
 Texte der Oberfläche stehen ausschließlich in `locales/`. Programmdateien sind
 ASCII; `tools/check_text.py` prüft das und die Schreibung der Umlaute gegen das
 Wörterbuch des Systems.
+
+## Sprachen
+
+Jede Sprache ist eine Datei `locales/<Kürzel>.toml`: `de.toml` für Deutsch,
+`en.toml` für Englisch. Beide sind eigenständig geschrieben, nicht
+auseinander übersetzt. Das Programm liest alle Dateien des Ordners beim
+Bauen ein, auch das Einrichtungsprogramm für Windows. Für einen einzelnen
+Start setzt die Umgebungsvariable `MCALC_LANGUAGE` die Sprache, etwa
+`MCALC_LANGUAGE=en mcalc`; sie geht der Wahl in den Einstellungen vor.
+
+Eine weitere Sprache braucht keine Zeile Code:
+
+1. `locales/en.toml` unter dem zweibuchstabigen Sprachkürzel kopieren, etwa
+   `locales/fr.toml`.
+2. Unter `[language]` bei `name` den Namen der Sprache in ihr selbst
+   eintragen.
+3. Jeden Text in der neuen Sprache formulieren. Schlüssel, Platzhalter
+   `{0}`, `{1}` … und Formelzeichen bleiben stehen; `[format]` legt
+   Dezimalzeichen und Datum fest. Namen in den Beispielen lassen sich in
+   einem Abschnitt `[names]` übertragen, wie in `de.toml`.
+4. Das Programm bauen. Die Sprache erscheint von selbst in der Auswahl.
+
+Die Tests prüfen, dass jede Sprache alle Schlüssel hat, dieselben
+Platzhalter füllt und dieselben Formelzeichen schreibt, und dass die
+Schrift des Protokolls jedes Zeichen enthält.
 
 ## Normen
 

@@ -12,11 +12,10 @@ exist. Its numbers only carry weight when four things hold:
 4. A second, independent calculation tells the same story.
 
 This guide works through these points with three examples. All of them ship
-with the program: load them through **Datei → Beispiele** (File → Samples),
-or open the project files in the folder `samples/`. The numbers quoted here
-are what MCalc 0.7.2 calculates for those files. The program speaks German;
-the German labels are given as they appear, with a translation where it
-helps.
+with the program: load them through **File → Samples**, or open the project files in the
+folder `samples/`. The numbers quoted here are what MCalc 1.0.0 calculates
+for those files. The labels are those of the English interface; under
+**Settings** the program switches to German as well.
 
 ## The workflow at a glance
 
@@ -24,16 +23,16 @@ helps.
    and bolt patterns, joint data, loads, load introduction and clamp load,
    and the calculations to run. The text above each table explains it, and
    every field has a tooltip.
-2. **Check and calculate** with the button below the 3D view, “Verbindung
-   prüfen und berechnen”. Findings appear under the table they concern and
+2. **Check and calculate** with the button below the 3D view, “Check and
+   calculate the joint”. Findings appear under the table they concern and
    say what to change. Errors block the calculation; notes do not, but read
    them anyway.
-3. **Read the result.** A green “Nachweis erfüllt” or a red “Nachweis nicht
-   erfüllt” heads the results and names any failed check. A row marked in
+3. **Read the result.** A green “Verification fulfilled” or a red
+   “Verification not fulfilled” heads the results and names any failed check. A row marked in
    amber passes, but with less margin than you asked for.
 4. **Cross-check** the load distribution with the other method, and a
    finite element result with the other mesh level.
-5. **Export the report** with **Datei → Als PDF-Protokoll exportieren**.
+5. **Export the report** with **File → Export as PDF report**.
    Its footer names the program version and build, so the report can be
    reproduced later.
 
@@ -46,10 +45,10 @@ VDI 2230 Part 1.
 
 | Input | Where | Why it matters |
 | --- | --- | --- |
-| Friction in the thread μ_G and under the head μ_K | bolt, “Weitere Angaben” (more data) | The lowest friction sets the permissible assembly preload F_Mzul and the tightening torque. Enter a friction that is too high, and the real bolt gets tightened beyond F_Mzul. |
-| Tightening factor α_A | bolt, “Weitere Angaben” | The scatter of the tightening method. The smallest preload in service is F_Mzul/α_A − F_Z; an optimistic α_A shows clamp force that is not there. |
-| Embedding f_Z | bolt, “Weitere Angaben”, with the guide values of Table 5 | The preload lost to embedding, F_Z, grows with every interface and bearing face. A washer counts as one more interface. |
-| Friction in the interface μ_Tmin | joint data (“Verbindung”) | The only thing that lets the interface carry transverse forces and torques. Enter the lowest value you expect, not the typical one. |
+| Friction in the thread μ_G and under the head μ_K | bolt, “More data” | The lowest friction sets the permissible assembly preload F_Mzul and the tightening torque. Enter a friction that is too high, and the real bolt gets tightened beyond F_Mzul. |
+| Tightening factor α_A | bolt, “More data” | The scatter of the tightening method. The smallest preload in service is F_Mzul/α_A − F_Z; an optimistic α_A shows clamp force that is not there. |
+| Embedding f_Z | bolt, “More data”, with the guide values of Table 5 | The preload lost to embedding, F_Z, grows with every interface and bearing face. A washer counts as one more interface. |
+| Friction in the interface μ_Tmin | joint data (“Joint”) | The only thing that lets the interface carry transverse forces and torques. Enter the lowest value you expect, not the typical one. |
 | Required safety against slipping S_G,erf | joint data | Commonly 1.2 for static and 1.8 for alternating transverse loads. Below it the result carries a warning. |
 | Ratio of lower to upper load | joint data | 0 means the load swings between zero and its peak. It drives the fatigue check R9. |
 | Required clamp load F_KP | load introduction and clamp load | Whatever the joint has to hold on top, for sealing, say. |
@@ -59,16 +58,14 @@ VDI 2230 Part 1.
 
 ## Example 1: a bolt pattern under an oblique force
 
-Sample “Schraubenfeld mit vier Schrauben M12” (bolt pattern with four M12
-bolts), file `samples/bolt-pattern.mcalc`: two steel plates, 20 and 15 mm
+Sample “Bolt field with four M12 bolts”, file `samples/bolt-pattern.mcalc`: two steel plates, 20 and 15 mm
 thick, held by four M12 bolts on a 80 × 150 mm rectangle. Load L1 pulls
 with 8 kN along the bolts and pushes with 3 kN across them, 60 mm above
 the interface and 120 mm off the centre of the pattern, so it also twists
 the pattern.
 
 **Step 1: rigid-body mechanics.** Load the sample and press
-**Verbindung prüfen und berechnen**. The table “Kräfte je Schraube” (forces
-per bolt) shows how the load spreads: S2 takes 6 325 N axially, S3 4 075 N,
+**Check and calculate the joint**. The table “Forces per bolt” shows how the load spreads: S2 takes 6 325 N axially, S3 4 075 N,
 while S1 and S4 are pressed together. Across the joint, the two bolts on
 the load side take 1 756 N each, the other two 531 N. All 10 checks pass.
 The tightest are the assembly preload (R7, F_Mzul/F_Mmax = 1.26), the
@@ -80,13 +77,11 @@ Formally the job is done here. It is not yet trustworthy, though:
 rigid-body mechanics assumes the plates do not bend, and it cannot tell
 you whether 15 and 20 mm of steel are stiff enough for that.
 
-**Step 2: finite elements, coarse mesh.** Under **Berechnungen**
-(calculations), pick “Lastverteilung mit Finiten Elementen” (load
-distribution by finite elements). The section **Finite Elemente** opens
-with the mesh level “grob” (coarse). Calculate again. A few seconds later
+**Step 2: finite elements, coarse mesh.** Under **Calculations**,
+pick “Load distribution by finite elements”. The section
+**Finite elements** opens with the mesh grade “coarse”. Calculate again. A few seconds later
 the verification reappears with the forces of the model, and again all 10
-checks pass. The table “Vergleich mit der Starrkörpermechanik” (comparison
-with rigid-body mechanics) puts the two methods side by side:
+checks pass. The table “Comparison with rigid-body mechanics” puts the two methods side by side:
 
 | Bolt | F_A FE | F_A rigid | F_Q FE | F_Q rigid | S_G FE | S_G rigid |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -114,8 +109,8 @@ top of the plate, and most of it flows through the plates. Only claim that
 gain once n is justified for the real design; until then the more cautious
 rigid-body value stands.
 
-**Step 3: the same on the fine mesh.** Switch the mesh level to “fein”
-(fine) and calculate. With 28 701 nodes instead of 22 152, the axial force
+**Step 3: the same on the fine mesh.** Switch the mesh grade to “fine” and
+calculate. With 28 701 nodes instead of 22 152, the axial force
 of S2 changes by 1 %, that of S3 by 3 %, and S_G goes from 1.309 to 1.305.
 The load distribution hardly depends on the mesh.
 
@@ -128,7 +123,7 @@ model.
 
 ## Example 2: a torque carried by friction alone
 
-Sample “VDI 2230 Blatt 1, Beispiel B3”, file
+Sample “VDI 2230 Part 1, example B3”, file
 `samples/vdi-2230-1-b3.mcalc`: a flywheel fastened to a crankshaft with a
 hollow M27×2 central bolt. The torque M_Y = 110 N·m passes through the
 interface by friction alone. The guideline works this example through, so
@@ -137,14 +132,14 @@ joint of your own.
 
 **Step 1: rigid-body mechanics.** Load and calculate. All 8 checks pass.
 The clamp load against slipping F_KQerf = 56.41 kN and S_G = 1.31 match the
-guideline. The friction radius r_a = 19.5 mm, which Blatt 1 uses to turn
+guideline. The friction radius r_a = 19.5 mm, which Part 1 uses to turn
 the torque into a transverse force, is part of the input.
 
 This is a good habit for any joint of your own: find an example in the
 guideline that resembles it, recalculate it, and compare. If the numbers
 agree, you have understood the inputs.
 
-**Step 2: finite elements.** Under **Berechnungen**, choose finite
+**Step 2: finite elements.** Under **Calculations**, choose finite
 elements and calculate. The model does not pass the torque on through an
 assumed friction radius but through the contact pressure that actually
 builds up under the bolt. The interface carries 105.4 N·m, and the bolt
@@ -168,8 +163,8 @@ diameters, chamfers and holes decide where the pressure acts.
 
 ## Example 3: a flange under bending, two methods side by side
 
-Sample “Flanschdeckel mit Kreismuster 8 × M6 und Rohr unter Biegemoment”
-(flange cover with eight M6 bolts on a circle, tube under bending), file
+Sample “Flange cover with a circle of 8 × M6 and a tube under bending
+moment”, file
 `samples/flange-circle.mcalc`: a 22 mm steel flange at the end of a tube,
 bolted with eight M6 bolts to a 24 mm aluminium blind flange. The tube
 bends the joint with 2.4 kN·m.
@@ -182,7 +177,7 @@ surface pressure on the aluminium (S_p = 1.19). There is no transverse
 load, so R12 does not apply.
 
 **Step 2: finite elements, coarse and fine.** The section
-**Finite Elemente** of this sample holds the blind flange at its rim and
+**Finite elements** of this sample holds the blind flange at its rim and
 applies the moment at the end of the tube. This is where you model your
 own design: where is the part really held, and where does the load really
 come in?
@@ -191,7 +186,7 @@ come in?
 | --- | ---: | ---: | ---: |
 | F_A at S-1 | 6 667 N | 4 257 N | 4 333 N |
 | F_A at S-3 | 0 N | 1 365 N | 1 406 N |
-| Plate resilience δ_P (Blatt 1: 1.423) | | 1.906 | 1.829 · 10⁻⁶ mm/N |
+| Plate resilience δ_P (Part 1: 1.423) | | 1.906 | 1.829 · 10⁻⁶ mm/N |
 | Share of the interface lifted off under load | | 53 % | 53 % |
 | Safety against yield S_F | 1.08 | 1.13 | 1.13 |
 
@@ -206,9 +201,9 @@ bolt, and it stays positive everywhere, lowest at S-1 with 5.9 kN.
 From the coarse to the fine mesh, the force of the most loaded bolt S-1
 changes by 2 %, those of the lighter loaded bolts by up to 5 %. The
 plate resilience of the model changes by 4 % and lies 29 to 34 % above the
-value of Blatt 1. The model takes it from free plates with the distributing
+value of Part 1. The model takes it from free plates with the distributing
 coupling and, in this tapped joint, counts the deformation of the base
-body around the engaged thread among the plates. Blatt 1 puts that region
+body around the engaged thread among the plates. Part 1 puts that region
 into the bolt with l_M, so the bolt of the model leaves l_M out; the sum
 δ_S + δ_P is what compares. Settle that before you sign the report: softer
 plates hand the bolt a larger share of the load. Here the additional bolt

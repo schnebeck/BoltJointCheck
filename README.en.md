@@ -8,9 +8,10 @@ and works out how the loads spread over the bolts. It then checks every bolt
 against VDI 2230. A finite element model with contact in the interface
 answers the cases that the closed formulas of the guideline cannot handle.
 
-It runs on Linux and Windows as a single program file. Its user interface,
-results and PDF report are in German, the language of the guideline it
-follows.
+It runs on Linux and Windows as a single program file. It speaks English
+and German: the user interface, the results and the PDF report follow the
+language chosen under **Settings**, and formula symbols are written as in
+VDI 2230 in either language.
 
 To get from a blank window to a result you can rely on, follow the guide
 [docs/howto.en.md](docs/howto.en.md). It works through examples that ship
@@ -22,7 +23,7 @@ Ready-built programs are attached to the
 `mcalc-setup.exe`. To build from source, see
 [Getting started](#getting-started).
 
-![Circular flange with eight bolts under bending: input tables on the left, the 3D view with the bolt forces and the results on the right](docs/screenshots/flange-circle.png)
+![Circular flange with eight bolts under bending: input tables on the left, the 3D view with the bolt forces and the results on the right](docs/screenshots/en/flange-circle.png)
 
 The left half of the window holds the input, one table each for the parts,
 materials, bolts and loads, with a short explanation above every table;
@@ -36,7 +37,7 @@ the failing checks. Shown here is the sample `flange-circle.mcalc`, where
 the bending moment pulls on one side of the bolt circle and relieves the
 other.
 
-![Two plates with four bolts under an oblique, off-centre force](docs/screenshots/bolt-pattern.png)
+![Two plates with four bolts under an oblique, off-centre force](docs/screenshots/en/bolt-pattern.png)
 
 In the sample `bolt-pattern.mcalc` an oblique force acts beside the bolt
 pattern. The view shows the load arrow; the table lists the axial and
@@ -124,7 +125,6 @@ Results come as tables in the program and as a PDF report.
   to 20 %, above it by 3 to 10 %.
 - **Simple shapes:** clamped parts are rectangles, discs or rings stacked
   along one axis, with optional adjoining tubes or blocks.
-- **German only:** the user interface, the results and the report.
 - **Standards not included:** the VDI guidelines and DIN/ISO standards are
   licensed documents and are not part of this repository.
 
@@ -193,6 +193,8 @@ the fastest setting with equal results, which one click takes over.
 | `crates/mcalc-core` | joint model, input checks, guideline calculations, result tables |
 | `crates/mcalc-fem` | FE model of the joint: stack mesher, bolts, contact, supports, results |
 | `crates/mcalc-app` | user interface (egui), 3D view, PDF report |
+| `crates/mcalc-l10n` | language files, choice of language, text lookup |
+| `locales` | one text file per language |
 | `crates/mcalc-setup` | Windows installer |
 | `samples` | example projects, also the input of the tests |
 | `tools/fem_reference` | reference calculations with gmsh, CalculiX and Code_Aster |
@@ -206,6 +208,31 @@ their own:
   ten-node tetrahedra with frictional contact and a sparse Cholesky solver.
 
 MCalc uses tet-mesher 0.3.0 and fem-contact 0.6.2.
+
+## Languages
+
+All words the program shows come from `locales/<code>.toml`, one file per
+language: `en.toml` for English, `de.toml` for German. MCalc starts in the
+language chosen under **Settings**; until a choice is made it follows the
+language of the system, and English where the system language is missing.
+The environment variable `MCALC_LANGUAGE`, for example
+`MCALC_LANGUAGE=de mcalc`, overrides both for one run. The Windows installer
+reads the same files.
+
+Adding a language takes one file and no code:
+
+1. Copy `locales/en.toml` to `locales/<code>.toml`, with the two-letter
+   language code, `fr.toml` for French, say.
+2. Set `[language] name` to the name of the language in that language.
+3. Write every text anew in the language. Keep the keys, the placeholders
+   `{0}`, `{1}` … and the formula symbols as they are; `[format]` sets the
+   decimal sign and the date. Sample names can be given in an optional
+   `[names]` section, as `de.toml` does.
+4. Build. The file is found on its own and appears in the language list.
+
+The tests check that every language has every key, fills the same
+placeholders and writes the same formula symbols, and that the report font
+holds every character.
 
 ## License
 
