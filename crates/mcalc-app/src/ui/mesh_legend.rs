@@ -23,6 +23,12 @@ use crate::i18n::{fill, tr};
 use crate::texts::format_number;
 
 const BAR_SIZE: Vec2 = Vec2::new(14.0, 120.0);
+/// Lowest bar of a view with little height.
+const BAR_LOWEST: f32 = 40.0;
+/// Height kept free at the bottom of the view for the axis cross, and
+/// below the bar for the largest value and the swatch of open pairs.
+const AXIS_ROOM: f32 = 104.0;
+const TAIL_ROOM: f32 = 48.0;
 const SWATCH: Vec2 = Vec2::new(14.0, 14.0);
 /// Upper left corner of the legend from that of the view.
 const CORNER: Vec2 = Vec2::new(12.0, 12.0);
@@ -109,7 +115,11 @@ fn bar(
     (span, clipped): ([f64; 2], bool),
 ) -> Pos2 {
     let (backdrop, color) = colors;
-    let bar = Rect::from_min_size(at, BAR_SIZE);
+    // The bar gives way in a low view, so the lines below it stay clear
+    // of the axis cross in the lower left corner.
+    let room = painter.clip_rect().bottom() - AXIS_ROOM - TAIL_ROOM - at.y;
+    let height = room.clamp(BAR_LOWEST, BAR_SIZE.y);
+    let bar = Rect::from_min_size(at, Vec2::new(BAR_SIZE.x, height));
     let step = bar.height() / BAR_STEPS as f32;
     for index in 0..BAR_STEPS {
         let share = (index as f64 + 0.5) / BAR_STEPS as f64;
@@ -164,7 +174,13 @@ pub fn legend(painter: &Painter, visuals: &Visuals, legend: &Legend) {
     let mut at = lines(painter, colors, corner, &text);
     match legend.scale {
         Scale::Parts => {}
-        Scale::Ramp { span, largest } => {
+        Scale::Ramp {
+            span,
+            largest,
+            basis,
+        } => {
+            let named = fill("view.legend_basis", &[tr(basis.key())]);
+            at = lines(painter, colors, at, &[named]);
             let clipped = largest > span[1] * (1.0 + CLIPPED);
             at = bar(
                 painter,

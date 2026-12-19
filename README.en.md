@@ -29,11 +29,10 @@ The left half of the window holds the input, one table each for the parts,
 materials, bolts and loads, with a short explanation above every table;
 a click on the small (i) beside the title hides the text, and the text stays
 hidden until the next click, also after a restart. The right half draws the
-joint as you type. Once you press “Verbindung prüfen und berechnen” (check
-and calculate) below the view, the bolts are coloured by their axial load
-F_A and the results appear below the view, headed by a green “Nachweis
-erfüllt” (verification passed) or a red “Nachweis nicht erfüllt” that names
-the failing checks. Shown here is the sample `flange-circle.mcalc`, where
+joint as you type. Once you press “Check and calculate the joint” below
+the view, the bolts are coloured by their axial load F_A and the results
+appear below the view, headed by a green “Verification fulfilled” or a red
+“Verification not fulfilled” that names the failing checks. Shown here is the sample `flange-circle.mcalc`, where
 the bending moment pulls on one side of the bolt circle and relieves the
 other.
 
@@ -48,17 +47,20 @@ mesh the run used, with the edges of its elements. It can be coloured by
 part, by the displacement, by the von Mises stress, or by the pressure or
 the state of the interfaces (sticking, sliding, open), under the preload or
 under the working load, which includes what the preload does, and the
-deformation can be magnified. The choice “nur Last” shows the displacement
+deformation can be magnified. The choice “load only” shows the displacement
 the working load adds to the preloaded state, as colour and as magnified
-deformation. The scale of stress and pressure ends at the value that 98 %
-of the area stays below, so the peaks under the heads do not leave the rest
-of the part in the colour of zero; the legend names the largest value. Bolts of Part 1 and
+deformation. The colour scale ends at the value that 98 % of the area stays below, so
+the peaks under the heads do not leave the rest of the part in the colour
+of zero; the legend names the largest value. Which parts set the scale is
+a choice in the settings: bodies and washers (the default), the bolts, or
+all visible parts. Bolts are stressed far more than the bodies, so one
+scale for both would leave the bodies in a single colour. Bolts of Part 1 and
 cylinders with end springs are beams without elements in the run; the mesh
 view draws them with the shank, head and nut of the model, moved with
 their two ends. Solid bolts show with their own mesh. The switch
-“Schrauben” hides bolts, nuts and washers in the model and in the mesh, so
-the holes and bearing faces come into sight; the colour scale then covers
-the bodies alone.
+“Bolts” hides bolts, nuts and washers in the model and in the mesh, so
+the holes and bearing faces come into sight; hidden parts do not count
+for the colour scale.
 
 ## What it calculates
 

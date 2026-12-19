@@ -20,6 +20,7 @@ use mcalc_core::fem::FemSetup;
 use serde::{Deserialize, Serialize};
 
 use crate::session::Session;
+use crate::ui::mesh_view::ScaleBasis;
 
 /// Key of the settings of the program in the storage of eframe.
 const KEY: &str = "mcalc_preferences";
@@ -47,6 +48,8 @@ pub struct Preferences {
     pub threads: Option<usize>,
     /// Code of the chosen language; none follows the system.
     pub language: Option<String>,
+    /// Parts that set the colour scale of the FE mesh.
+    pub scale: ScaleBasis,
 }
 
 impl Preferences {
@@ -61,6 +64,7 @@ impl Preferences {
             processor_single: Some(session.acceleration.single),
             threads: session.acceleration.threads,
             language: session.language.clone(),
+            scale: session.shown.mesh.basis,
         }
     }
 
@@ -77,6 +81,7 @@ impl Preferences {
         session.acceleration.single = self.processor_single.unwrap_or(false);
         session.acceleration.threads = self.threads.filter(|&count| count > 0);
         session.language = self.language.clone();
+        session.shown.mesh.basis = self.scale;
         if let (true, Some(kept)) = (solver, self.solver) {
             let fem = &mut session.joint.fem;
             fem.mesh = kept.mesh;

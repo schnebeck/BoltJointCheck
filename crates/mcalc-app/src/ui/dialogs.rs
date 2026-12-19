@@ -13,7 +13,7 @@ use mcalc_fem::accel;
 use crate::build_info;
 use crate::i18n::{fill, tr};
 use crate::session::Session;
-use crate::ui::{files, language_choice, speed_panel};
+use crate::ui::{files, language_choice, mesh_view, speed_panel};
 
 /// Where the open windows hang: below the button that opened them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -76,6 +76,8 @@ fn settings(ui: &mut Ui, session: &mut Session) {
     if session.acceleration != before {
         session.acceleration.apply();
     }
+    ui.separator();
+    mesh_view::scale_choice(ui, &mut session.shown.mesh.basis);
     ui.separator();
     speed_panel::show(ui, session);
 }

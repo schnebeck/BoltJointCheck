@@ -462,11 +462,15 @@ Mittelwert über sich und die Seitenmittenknoten der angrenzenden Kanten, ein
 offenes Paar zählt mit null; die quadratischen Elemente tragen den größten
 Teil der Pressung in den Seitenmitten. Er ist offen, wenn keiner dieser
 Knoten geschlossen ist, und gleitet, wenn mehr der geschlossenen gleiten
-als haften. Die Farbskala von Spannung und Pressung reicht bis zu dem Wert,
-den 98 % der Fläche nicht überschreiten, jeder Punkt mit einem Drittel der
-Dreiecke um ihn gezählt; Punkte darüber tragen die Farbe
-des oberen Endes, und die Legende nennt den größten Wert. So bestimmen die
-Spitzen unter den Köpfen nicht die Farbe des ganzen Bauteils. „Verformung
+als haften. Die Farbskala reicht bis zu dem Wert, den 98 % der Fläche nicht
+überschreiten, jeder Punkt mit einem Drittel der Dreiecke um ihn gezählt;
+Punkte darüber tragen die Farbe des oberen Endes, und die Legende nennt den
+größten Wert. So bestimmen die Spitzen unter den Köpfen nicht die Farbe des
+ganzen Bauteils. Welche Teile die Skala festlegen, steht in den
+Einstellungen: Körper und Scheiben (voreingestellt), die Schrauben oder alle
+sichtbaren Teile. Die Schrauben sind viel höher beansprucht als die Körper;
+mit einer gemeinsamen Skala blieben die Körper fast einfarbig, und das
+Ausblenden der Schrauben ließe die Skala springen. „Verformung
 überhöht“ verschiebt jeden Punkt um seine Verschiebung, mit einem runden
 Faktor, der die größte Verschiebung auf ein Zwanzigstel der Modellgröße
 bringt. Eine Legende links oben nennt Größe, Lastschritt, Farbskala und

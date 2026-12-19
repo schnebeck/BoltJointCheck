@@ -17,7 +17,8 @@
 //! the load alone does; stress, pressure and state exist only in full.
 
 use eframe::egui::{ComboBox, Ui};
-use mcalc_fem::surface::Surface;
+use mcalc_fem::surface::{Part, Surface};
+use serde::{Deserialize, Serialize};
 
 use crate::i18n::tr;
 
@@ -59,6 +60,54 @@ impl Coloring {
     }
 }
 
+/// Parts whose values set the range of the colour scale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum ScaleBasis {
+    /// Bodies with their adjoining structures, and the washers.
+    #[default]
+    Plates,
+    /// Solid bolts with head and nut.
+    Bolts,
+    /// Every part shown.
+    All,
+}
+
+impl ScaleBasis {
+    const ALL: [ScaleBasis; 3] = [ScaleBasis::Plates, ScaleBasis::Bolts, ScaleBasis::All];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            ScaleBasis::Plates => "view.scale_plates",
+            ScaleBasis::Bolts => "view.scale_bolts",
+            ScaleBasis::All => "view.scale_all",
+        }
+    }
+
+    /// Whether a triangle of `part` counts for the range.
+    pub fn counts(self, part: Part) -> bool {
+        match self {
+            ScaleBasis::Plates => !matches!(part, Part::Bolt(_)),
+            ScaleBasis::Bolts => matches!(part, Part::Bolt(_)),
+            ScaleBasis::All => true,
+        }
+    }
+}
+
+/// The choice of the parts that set the colour scale, for the settings.
+pub fn scale_choice(ui: &mut Ui, basis: &mut ScaleBasis) {
+    ui.horizontal(|ui| {
+        ui.label(tr("view.scale_basis"));
+        ComboBox::from_id_salt("mesh_scale_basis")
+            .selected_text(tr(basis.key()))
+            .show_ui(ui, |ui| {
+                for choice in ScaleBasis::ALL {
+                    ui.selectable_value(basis, choice, tr(choice.key()));
+                }
+            });
+    });
+    ui.weak(tr("view.scale_basis_hint"));
+}
+
 /// How the view shows the mesh.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct MeshShown {
@@ -70,6 +119,8 @@ pub struct MeshShown {
     pub step: usize,
     /// The nodes stand at their displaced places, magnified.
     pub deformed: bool,
+    /// Parts that set the range of the colour scale.
+    pub basis: ScaleBasis,
 }
 
 /// The step that shows the displacement of the load alone.

@@ -48,7 +48,7 @@ pub mod language_choice;
 pub mod list_choice;
 pub mod load_marks;
 pub mod marks;
-mod mesh_colors;
+pub mod mesh_colors;
 mod mesh_legend;
 mod mesh_paint;
 mod mesh_rods;

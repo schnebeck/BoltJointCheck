@@ -8,10 +8,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Displacement, stress and interface pressure run along one colour ramp
-//! from zero to the top of the scale. For the stress and the pressure the
-//! top is the value that 98 % of the area does not exceed: the peaks at
-//! edges and under the bearings would otherwise leave the rest of the
-//! model in the colour of zero. Every point stands for a third of the
+//! from zero to the top of the scale. The top is the value that 98 % of
+//! the area of the parts of the chosen basis does not exceed: the peaks at
+//! edges, under the bearings and at the preload section of solid bolts
+//! would otherwise leave the rest of the model in the colour of zero. A
+//! basis without a part on view gives way to all parts shown. Every point stands for a third of the
 //! triangles around it, so the fine mesh at the bolts does not outweigh
 //! the coarse one away from them. Points above the top take its colour. The pressure and the state of the interfaces colour only the
 //! points of interface pairs; an open pair is grey. Hidden bolts and
@@ -22,7 +23,7 @@ use eframe::egui::Color32;
 use mcalc_fem::surface::{Contact, Part, Surface};
 
 use super::bolt_marks::ramp;
-use super::mesh_view::{Coloring, MeshShown};
+use super::mesh_view::{Coloring, MeshShown, ScaleBasis};
 
 /// Share of the area at or below the top of a clipped scale.
 pub const CLIP_SHARE: f64 = 0.98;
@@ -36,8 +37,13 @@ pub enum Scale {
     /// Colours of the parts.
     Parts,
     /// A ramp from `span[0]` to `span[1]`; `largest` is the largest value,
-    /// above the top where the scale is clipped.
-    Ramp { span: [f64; 2], largest: f64 },
+    /// above the top where the scale is clipped; `basis` the parts that
+    /// set the top.
+    Ramp {
+        span: [f64; 2],
+        largest: f64,
+        basis: ScaleBasis,
+    },
     /// Sticking, sliding and open interface pairs.
     States,
 }
@@ -152,19 +158,23 @@ pub fn point_colors(
         .zip(&seen)
         .filter(|(value, area)| value.is_finite() && **area > 0.0)
         .fold(0.0, |most, (value, _)| f64::max(most, *value));
+    let of_basis = |index: usize| visible(index) && shown.basis.counts(surface.parts[index]);
+    let basis = if (0..surface.triangles.len()).any(of_basis) {
+        shown.basis
+    } else {
+        ScaleBasis::All
+    };
     let inside = |index: usize| {
         let all = shown.coloring != Coloring::Pressure;
         let triangle = surface.triangles[index];
         visible(index)
+            && basis.counts(surface.parts[index])
             && (all
                 || triangle
                     .iter()
                     .all(|point| contacts[*point as usize] != Contact::None))
     };
-    let top = match shown.coloring {
-        Coloring::Displacement => largest,
-        _ => quantile(&values, &point_areas(surface, inside), CLIP_SHARE),
-    };
+    let top = quantile(&values, &point_areas(surface, inside), CLIP_SHARE);
     let color = |value: &f64| {
         if value.is_finite() {
             ramp(value / top.max(1e-30))
@@ -174,5 +184,12 @@ pub fn point_colors(
     };
     let span = [0.0, top];
     let colors = values.iter().map(color).collect();
-    (Some(colors), Scale::Ramp { span, largest })
+    (
+        Some(colors),
+        Scale::Ramp {
+            span,
+            largest,
+            basis,
+        },
+    )
 }
