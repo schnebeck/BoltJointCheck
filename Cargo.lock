@@ -2384,7 +2384,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-app"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "chrono",
  "dirs",
@@ -2404,7 +2404,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-core"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "serde",
  "toml",
@@ -2412,7 +2412,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-fem"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "fem-contact",
  "mcalc-core",
@@ -2423,7 +2423,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-l10n"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "sys-locale",
  "toml",
@@ -2431,7 +2431,7 @@ dependencies = [
 
 [[package]]
 name = "mcalc-setup"
-version = "1.1.0"
+version = "1.1.1"
 dependencies = [
  "dirs",
  "mcalc-l10n",
