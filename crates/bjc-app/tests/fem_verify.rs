@@ -12,6 +12,7 @@ mod fem_common;
 use bjc_app::fem_verify::{highest, supplied, tables};
 use bjc_app::i18n::tr;
 use bjc_app::report::{self, Block, Meta};
+use bjc_app::samples;
 use bjc_app::session::Session;
 use bjc_core::calc::CalcKind;
 use bjc_core::model::Joint;
@@ -153,4 +154,37 @@ fn without_the_verification_the_fem_method_shows_the_distribution_alone() {
     let found = headings(&session);
     assert!(place(&found, "calc.fem").is_some());
     assert_eq!(place(&found, "calc.single"), None);
+}
+
+/// The heads of the first table of the report, the safeties.
+fn safety_heads(session: &Session) -> Vec<String> {
+    let meta = Meta {
+        file: None,
+        date: "09.12.2026 05:00".to_string(),
+    };
+    let blocks = report::blocks(session, &meta).expect("blocks");
+    let table = |block: &Block| match block {
+        Block::Table(table) => Some(table.head.clone()),
+        _ => None,
+    };
+    blocks.iter().find_map(table).expect("a table")
+}
+
+#[test]
+fn the_control_stands_beside_the_loads_of_the_model() {
+    let heads = safety_heads(&fem_session());
+    assert!(heads.iter().any(|head| head == tr("report.control")));
+    assert!(!heads.iter().any(|head| head == tr("col.basis")));
+}
+
+#[test]
+fn without_a_control_every_check_names_its_ground() {
+    let mut session = Session::default();
+    session.show_sample(&samples::COUNTERSUNK).expect("sample");
+    session.fem = enabled(typed);
+    session.confirm();
+    settle(&mut session.fem);
+    let heads = safety_heads(&session);
+    assert!(heads.iter().any(|head| head == tr("col.basis")));
+    assert!(!heads.iter().any(|head| head == tr("report.control")));
 }

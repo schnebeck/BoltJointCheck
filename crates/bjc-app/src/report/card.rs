@@ -158,6 +158,9 @@ pub(super) fn blocks(session: &Session) -> Vec<Block> {
     let tables = entries.chunks(TYPES_PER_TABLE).map(table);
     blocks.extend(tables.map(Block::Table));
     blocks.push(Block::Text(tr("card.note").to_string()));
+    if entries.iter().any(|entry| entry.kind.cone().is_some()) {
+        blocks.push(Block::Text(tr("card.cone_note").to_string()));
+    }
     blocks
 }
 

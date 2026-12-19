@@ -8,12 +8,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use bjc_core::calc::single::{verify_all, verify_supplied, Verification};
+use bjc_core::calc::CalcKind;
+use bjc_core::coverage::covered;
+use bjc_core::model::Joint;
 use bjc_core::table::ResultTable;
 
 use crate::fem_run::State;
 use crate::fem_verify;
 use crate::session::{Checked, Session};
-use crate::verdict::CHECKS;
+use crate::standing::Control;
+use crate::verdict::{short_rows, CHECKS};
 
 /// One verification for every fastener type in use; none while the
 /// verification is switched off, unfinished or without a result.
@@ -48,4 +52,28 @@ pub fn check_tables(session: &Session, checked: &Checked) -> Vec<ResultTable> {
     }
     tables.retain(|table| table.title == CHECKS);
     tables
+}
+
+/// The tables of the checks with the loads of the model calculation; none
+/// where it gives no result or does not cover the joint.
+pub fn control_tables(joint: &Joint) -> Option<Vec<ResultTable>> {
+    if !covered(joint) {
+        return None;
+    }
+    let mut tables = CalcKind::SingleBolt.run(joint).ok()?;
+    tables.retain(|table| table.title == CHECKS);
+    Some(tables)
+}
+
+/// What the control calculation of the confirmed input says.
+pub fn control(checked: &Checked) -> Control {
+    let Some(tables) = &checked.control else {
+        return Control::Missing;
+    };
+    let short = short_rows(tables);
+    if short.is_empty() {
+        Control::Holds
+    } else {
+        Control::Differs(short)
+    }
 }

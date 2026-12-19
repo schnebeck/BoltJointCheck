@@ -19,13 +19,16 @@
 //! check once; the rows of the other tables name the places that fail and
 //! are not counted again.
 
+use bjc_core::coverage::limits;
 use bjc_core::table::{Cell, ResultTable};
 
 use crate::fem_run::State;
 use crate::fem_verify;
 use crate::i18n::{fill, tr};
 use crate::session::{Checked, Session};
+use crate::standing;
 use crate::texts::{cell_text, table_title};
+use crate::verified;
 
 pub const FULFILLED: &str = "verdict.fulfilled";
 pub const FAILED: &str = "verdict.failed";
@@ -52,6 +55,8 @@ pub struct Verdict {
     pub outcome: Outcome,
     pub headline: String,
     pub lines: Vec<String>,
+    /// Number of checks with a verdict.
+    pub checks: usize,
 }
 
 /// The texts that name a row: its cells up to the first number, such as
@@ -121,7 +126,27 @@ fn tally(session: &Session, checked: &Checked) -> Tally {
 }
 
 /// The verdict of the confirmed input; none while no row has a verdict.
+/// With the loads of the finite element model it says no more than the
+/// program can show for them, see `standing`.
 pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
+    let found = counted(session, checked)?;
+    if !session.fem.enabled || !session.verifies() {
+        return Some(found);
+    }
+    let limits = limits(&session.joint);
+    Some(standing::judge(found, &limits, &verified::control(checked)))
+}
+
+/// The rows that fail or stay under the required safety.
+pub fn short_rows(tables: &[ResultTable]) -> Vec<String> {
+    let mut tally = Tally::default();
+    tally.count(tables);
+    tally.failed.extend(tally.warned);
+    tally.failed
+}
+
+/// The verdict that follows from the rows alone.
+fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
     let tally = tally(session, checked);
     let total = tally.fulfilled + tally.warned_count + tally.failed_count;
     if !tally.failed.is_empty() || tally.broken {
@@ -139,6 +164,7 @@ pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
             outcome: Outcome::Failed,
             headline,
             lines,
+            checks: total,
         });
     }
     if tally.pending {
@@ -147,6 +173,7 @@ pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
             outcome: Outcome::Pending,
             headline,
             lines: Vec::new(),
+            checks: total,
         });
     }
     if !tally.warned.is_empty() {
@@ -155,11 +182,13 @@ pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
             outcome: Outcome::Warned,
             headline: fill("verdict.some_warned", &[&counts[0], &counts[1]]),
             lines: tally.warned,
+            checks: total,
         });
     }
     (total > 0).then(|| Verdict {
         outcome: Outcome::Passed,
         headline: fill("verdict.all_fulfilled", &[&total.to_string()]),
         lines: Vec::new(),
+        checks: total,
     })
 }

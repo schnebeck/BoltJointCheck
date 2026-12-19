@@ -25,6 +25,7 @@ mod layout_sketch;
 mod layout_verdict;
 mod loading;
 mod patterns;
+mod safeties;
 mod sheet;
 pub mod sketch;
 

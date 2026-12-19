@@ -119,6 +119,13 @@ which of the assumed values are program defaults and which were entered. Your
 name and company come from the settings and are never written to a project
 file.
 
+When finite elements supply the bolt loads, the report runs the rigid-body
+verification as a control and prints both numbers side by side. Green then
+means that both pass. Some joints leave no such control: mixed bolt sizes, an
+interface that opens, a countersunk head, a ring groove. For those the verdict
+stays amber at best, gives the reason and marks which checks rest on FE loads
+and which on an assumption.
+
 ## How far you can trust it
 
 - **Guideline examples:** the tests recompute examples B1 to B5 of

@@ -249,13 +249,21 @@ Modellkräften.
   Schraube des Modells dort l_M, und die Summe δ_S + δ_P liegt nahe an
   Blatt 1. Die Zusatzkraft der Schraube hängt daran;
   der Nachweis nach Starrkörpermechanik rechnet mit Blatt 1.
+- Steht das Urteil auf Gelb, weil die Schraubenkräfte allein aus der
+  FE-Rechnung kommen: das Modell selbst abgesichert. Dafür taugt ein
+  vereinfachter Fall, den Blatt 1 abdeckt, etwa ohne Ringnut, mit
+  Zylinderkopf oder mit einer Last unterhalb des Abhebens. Passen dort
+  beide Rechnungen zusammen, zeigt der Unterschied zum wirklichen Fall den
+  Einfluss der Besonderheit. Kritische Verbindungen gehören in den Versuch.
 - Die Hinweise unter den Ergebnissen gelesen: Sie nennen jede Annahme, mit
   der das Ergebnis gerechnet ist.
 
 ## Grenzen
 
-BoltJointCheck rechnet elastisch und für kleine Verformungen. Eine Verbindung nach
-dem Beginn des Abhebens weist der Einschraubennachweis nicht nach; die
-FE-Rechnung zeigt den abgehobenen Anteil, bleibt aber eine eigene
-Ingenieurrechnung und kein Nachweis nach VDI 2230. Was die einzelnen
+BoltJointCheck rechnet elastisch und für kleine Verformungen. VDI 2230
+Blatt 2, Abschnitt 7, lässt die FE-Rechnung auch dort zu, wo das
+Rechenmodell von Blatt 1 endet, etwa nach dem Beginn des Abhebens. Das
+Programm weist die Schraube dann mit den Kräften der FE-Rechnung nach,
+bleibt im Urteil aber auf Gelb: Eine Gegenprobe nach Blatt 1 gibt es dort
+nicht. Was die einzelnen
 Verfahren abbilden und was nicht, steht in der [README](../README.md).

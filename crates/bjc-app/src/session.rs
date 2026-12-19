@@ -28,6 +28,7 @@ use crate::ui::camera::Camera;
 use crate::ui::navigation::Navigation;
 use crate::ui::views::Shown;
 use crate::unsaved::Pending;
+use crate::verified;
 
 pub struct Session {
     pub joint: Joint,
@@ -192,12 +193,15 @@ impl Session {
         if self.fem.enabled {
             self.fem.request(&self.joint, blocks_fem(&issues));
         }
+        let controlled = self.fem.enabled && self.verifies() && !has_errors(&issues);
+        let control = controlled.then(|| verified::control_tables(&self.joint));
         self.checked = Some(Checked {
             joint: self.joint.clone(),
             selections: self.selections.clone(),
             fem: self.fem.enabled,
             issues,
             runs,
+            control: control.flatten(),
         });
     }
 

@@ -234,14 +234,21 @@ forces would apply.
   engaged thread as well; there the bolt of the model lacks l_M, and the
   sum δ_S + δ_P stays close to Part 1. The additional bolt force depends
   on it; the rigid-body verification uses Part 1.
+- If the verdict is amber because the bolt loads come from the finite element
+  model alone, the model has been backed up in another way. A simplified
+  case within the range of Part 1 serves well: leave out the ring groove, use
+  a cylindrical head, or keep the load below the opening limit. Where both
+  calculations agree on it, the difference to the real case shows what the
+  special feature does. Critical joints belong on a test rig.
 - The notes below the results read. They list every assumption the result
   rests on.
 
 ## Limits
 
-BoltJointCheck calculates elastically and for small deformations. The single-bolt
-check does not cover a joint after it has started to lift off; the finite
-element calculation shows how much has lifted, but it is an engineering
-calculation of its own and not a verification according to VDI 2230. The
+BoltJointCheck calculates elastically and for small deformations. Where the
+model of Part 1 ends, for example once a joint starts to lift off, VDI 2230
+Part 2, Section 7, still allows finite elements. The program then verifies
+the bolt with the loads of that calculation, but the verdict stays amber,
+since Part 1 offers no control there. The
 [README](../README.en.md) describes what each method covers and what it
 leaves out.

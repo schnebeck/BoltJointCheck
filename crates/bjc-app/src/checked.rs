@@ -31,6 +31,10 @@ pub struct Checked {
     pub(crate) fem: bool,
     pub issues: Vec<Issue>,
     pub runs: Vec<CalcRun>,
+    /// The checks with the loads of the model calculation, the control of a
+    /// verification with the loads of the finite element model; none where
+    /// the model calculation gives no result or does not cover the joint.
+    pub(crate) control: Option<Vec<ResultTable>>,
 }
 
 impl Checked {
