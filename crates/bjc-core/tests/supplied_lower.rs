@@ -49,6 +49,7 @@ fn case() -> (Joint, Supplied) {
         lower: Some([lower_forces, lower_moments]),
         lower_thread: None,
         clamps: None,
+        opened: Some(0.0),
     };
     (joint, loads)
 }
@@ -144,7 +145,8 @@ fn clamp_verdict(residuals: Vec<f64>, required: f64) -> Vec<Cell> {
     loads.clamps = Some(residuals.into_iter().map(clamp).collect());
     let result = verify_supplied(&joint, 0, &loads).unwrap();
     let tables = supplied_tables(&joint, &[(0, loads)]).unwrap();
-    let is_r2 = |row: &&Vec<Cell>| row.first() == Some(&Cell::text("R2"));
+    let key = Cell::Label("sym.clamp_residual_min");
+    let is_r2 = |row: &&Vec<Cell>| row.first() == Some(&Cell::text("R2")) && row.contains(&key);
     let rows = tables.iter().flat_map(|table| &table.rows);
     let found = rows.filter(is_r2).cloned().collect::<Vec<_>>();
     assert_eq!(found.len(), 1);

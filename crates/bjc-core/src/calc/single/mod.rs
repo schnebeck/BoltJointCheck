@@ -171,10 +171,9 @@ fn verify_variant(
             preload.required_min = preload.permitted / fastener.tightening_factor;
             preload.required_max = preload.permitted;
             let alpha = fastener.tightening_factor;
-            taken.required = supplied
-                .clamps
-                .as_deref()
-                .and_then(|clamps| supplied_preload::require(joint, clamps, &mut preload, alpha));
+            taken.required = supplied.clamps.as_deref().and_then(|clamps| {
+                supplied_preload::require(joint, kind, clamps, &mut preload, alpha)
+            });
             taken.loading()
         }
         _ => {

@@ -11,7 +11,7 @@
 //! that need what the model does not deliver carry the remark that they
 //! are not evaluated.
 
-use super::supplied::{Slip, Supplied, Taken};
+use super::supplied::{Slip, Supplied, Taken, OPENED_LIMIT};
 use super::supplied_preload::Required;
 use super::{
     report, report_bearing, report_checks, report_countersunk, report_engagement, report_shear,
@@ -23,6 +23,7 @@ use crate::table::{Cell, ResultTable};
 
 const N_PER_KN: f64 = 1000.0;
 const NMM_PER_NM: f64 = 1000.0;
+pub(super) const PERCENT: f64 = 100.0;
 
 fn remark(step: &str, key: &'static str, remark: &'static str) -> Vec<Cell> {
     vec![
@@ -42,6 +43,27 @@ pub(super) fn fatigue_row() -> Vec<Cell> {
 /// Row of R9 for a stainless steel bolt without a fatigue limit.
 pub(super) fn stainless_fatigue_row() -> Vec<Cell> {
     remark("R9", "sym.fatigue_safety", "verdict.no_fatigue_limit")
+}
+
+/// Row of R2 for lifting off: the share of the interface that the working
+/// loads open; none for the loads of the model calculation.
+pub(super) fn opened_row(taken: Option<&Taken>) -> Option<Vec<Cell>> {
+    let taken = taken?;
+    let Some(opened) = taken.opened else {
+        return Some(remark("R2", "sym.opened_share", "verdict.not_evaluated"));
+    };
+    let result = if opened <= OPENED_LIMIT {
+        report_checks::verdict(true)
+    } else {
+        Cell::Label("verdict.partly_open")
+    };
+    Some(vec![
+        Cell::text("R2"),
+        Cell::Label("sym.opened_share"),
+        Cell::Number(PERCENT * opened),
+        Cell::text("%"),
+        result,
+    ])
 }
 
 /// Rows of R2 and R12 from the model.
@@ -157,6 +179,14 @@ fn required_rows(required: &Required, bolts: &[Bolt], preload: &super::Preload) 
             Cell::text(""),
         ],
         quantity("sym.clamp_friction_model", in_kn(required.friction), "kN"),
+        match required.opening {
+            Some(opening) => quantity("sym.clamp_opening", in_kn(opening), "kN"),
+            None => vec![
+                Cell::Label("sym.clamp_opening"),
+                Cell::Label("verdict.not_evaluated"),
+                Cell::text(""),
+            ],
+        },
         quantity("sym.clamp_needed_model", in_kn(required.clamp), "kN"),
         quantity("sym.plate_relief_model", in_kn(required.relief), "kN"),
         quantity("sym.preload_min", in_kn(preload.required_min), "kN"),

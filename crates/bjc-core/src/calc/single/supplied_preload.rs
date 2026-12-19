@@ -15,18 +15,21 @@
 //! F_KQ that would just hold the transverse forces and torques passed on
 //! there by friction, (R2/1) with the friction force and the friction
 //! radius of the model (see `supplied`). The required clamp load is
-//! F_Kerf = max(F_KQ, F_KP). F_KQ belongs to loads that the interface has
+//! F_Kerf = max(F_KQ, F_KP + F_KA), (R2/4). F_KQ belongs to loads that the interface has
 //! to pass on by friction: without a transverse force or a torque about
 //! the bolt axis it is zero, even where the interface shears locally as
 //! the parts deform. The
-//! clamp load F_KA against opening has no place: the model lets the
-//! interface open and shows the open share. The model runs without
-//! temperatures, so Delta F_Vth is zero. The bolt with the largest F_Mmin
+//! clamp load F_KA against opening comes from the model calculation of
+//! Blatt 1, (R2/3), where that covers the joint; elsewhere it stays open,
+//! and the share of the interface that opens is checked instead (see
+//! `supplied`). The model runs without temperatures, so Delta F_Vth is zero. The bolt with the largest F_Mmin
 //! governs.
 
 use super::preload::Preload;
 use super::supplied::ClampAt;
+use super::verify_all;
 use crate::calc::single::equations;
+use crate::coverage::covered;
 use crate::model::Joint;
 
 /// What R5 asks of the governing bolt, in N.
@@ -36,10 +39,24 @@ pub struct Required {
     pub bolt: usize,
     /// Clamp load F_KQ against slipping at that bolt.
     pub friction: f64,
+    /// Clamp load F_KA against opening at that bolt from Blatt 1; none
+    /// where the model calculation does not cover the joint.
+    pub opening: Option<f64>,
     /// Required clamp load F_Kerf.
     pub clamp: f64,
     /// Change of the plate force F_PA.
     pub relief: f64,
+}
+
+/// F_KA of every bolt of the type `kind` from Blatt 1.
+fn opening_clamps(joint: &Joint, kind: usize) -> Option<Vec<f64>> {
+    if !covered(joint) {
+        return None;
+    }
+    let all = verify_all(joint).ok()?;
+    let own = all.into_iter().find(|found| found.fastener == kind)?;
+    let demands = own.preload.demands.iter();
+    Some(demands.map(|demand| demand.clamp_opening).collect())
 }
 
 /// Sets F_Mmin, F_Mmax and the governing bolt of `preload` from `clamps`
@@ -47,6 +64,7 @@ pub struct Required {
 /// value.
 pub(super) fn require(
     joint: &Joint,
+    kind: usize,
     clamps: &[ClampAt],
     preload: &mut Preload,
     alpha: f64,
@@ -56,14 +74,17 @@ pub(super) fn require(
         .loads
         .iter()
         .any(|load| load.force[0] != 0.0 || load.force[2] != 0.0 || load.moment[1] != 0.0);
+    let openings = opening_clamps(joint, kind);
     let demand = |(bolt, clamp): (usize, &ClampAt)| {
         let friction = if transverse { clamp.friction } else { 0.0 };
-        let required = friction.max(assembly.clamp_load);
+        let opening = openings.as_ref().and_then(|found| found.get(bolt).copied());
+        let required = friction.max(assembly.clamp_load + opening.unwrap_or(0.0));
         let relief = clamp.relief.max(0.0);
         let least = equations::min_assembly_preload(required, relief, preload.embedding_loss, 0.0);
         let found = Required {
             bolt,
             friction,
+            opening,
             clamp: required,
             relief,
         };

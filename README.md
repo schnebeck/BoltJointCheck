@@ -563,7 +563,8 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   was von ihnen abweicht.
 - **PDF-Protokoll**: Nach der Prüfung der Verbindung schreibt das Programm
   ein Protokoll im Format A4. Die erste Seite ist zum Unterschreiben gedacht:
-  Schriftfeld mit Projekt, Bauteil, Zeichnungsnummer und Revision, das
+  Schriftfeld mit Projekt, Bauteil, Zeichnungsnummer, Revision und dem
+  Verfahren der Lastverteilung, das
   Urteil, jede Sicherheit mit gefordertem Wert und maßgebender Schraube, die
   Montagevorgabe mit dem Anziehdrehmoment und zwei Zeilen für Bearbeiter und
   Prüfer. Danach folgen die Annahmen und Grenzen mit der Herkunft der
@@ -577,7 +578,9 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   belegen kann. Deckt die Modellrechnung die Verbindung ab, läuft der
   Nachweis mit ihr als Gegenprobe mit, und Seite 1 zeigt beide Werte
   nebeneinander; maßgebend ist der Wert mit den Kräften der FE-Rechnung.
-  Besteht er und die Gegenprobe nicht, steht das Urteil auf Gelb. Gelb
+  Besteht er und die Gegenprobe nicht, steht das Urteil auf Gelb, ebenso
+  wenn die Last mehr als 1 % der Trennfuge zusätzlich öffnet. Prüfungen,
+  die nur einer der beiden Wege kennt, stehen mit in der Tabelle. Gelb
   bleibt es auch, wenn die Schraubenkräfte allein aus der FE-Rechnung
   kommen, etwa beim Abheben oder bei unterschiedlichen Nenndurchmessern,
   und wenn Senkkopf oder Ringnut Annahmen außerhalb der Richtlinie
@@ -805,10 +808,10 @@ Das Modell entspricht der Modellklasse II nach Blatt 2, 7.2.2.4: Körper als Vol
 
 | Schritt | Mit den Ergebnissen der FE-Rechnung |
 | --- | --- |
-| R2 | Das Modell rechnet mit der kleinsten Vorspannkraft im Betrieb F_Vmin = F_Mzul/α_A − F_Z; teilweises Abheben ist zugelassen und steht als Flächenanteil in der Tabelle der Trennfuge. Jede Stelle einer Trennfuge gehört zur Schraube mit der nächsten Achse; die Pressung dieser Stellen ergibt die Restklemmkraft F_KR je Schraube, bei mehreren Trennfugen die kleinste. Eine geforderte Klemmkraft F_KP ist erfüllt, wenn die kleinste Restklemmkraft F_KRmin eines Schraubentyps sie erreicht; das Protokoll nennt die Schraube dazu. Die Klemmkraft gegen Gleiten F_KQ gibt das Modell je Schraube, siehe R12. |
+| R2 | Das Modell rechnet mit der kleinsten Vorspannkraft im Betrieb F_Vmin = F_Mzul/α_A − F_Z; die Trennfuge darf im Modell abheben. Geprüft wird der Flächenanteil, den die Betriebslast über den Zustand unter Vorspannkraft hinaus öffnet: bis 1 % erfüllt, darüber „hebt teilweise ab“ und gelbes Urteil. Die 1 % decken die Ungenauigkeit des Netzes ab und stehen nicht in der Richtlinie. Jede Stelle einer Trennfuge gehört zur Schraube mit der nächsten Achse; die Pressung dieser Stellen ergibt die Restklemmkraft F_KR je Schraube, bei mehreren Trennfugen die kleinste. Eine geforderte Klemmkraft F_KP ist erfüllt, wenn die kleinste Restklemmkraft F_KRmin eines Schraubentyps sie erreicht; das Protokoll nennt die Schraube dazu. Die Klemmkraft gegen Gleiten F_KQ gibt das Modell je Schraube, siehe R12. |
 | R3 | F_SA = F_S − F_V und M_SA = M_S − M_V sind die Schnittgrößen des Balkens, Gl. (90). Nachgewiesen wird je Schraubentyp die Schraube mit der größten Nennspannung F_SA/A_S + M_SA/W_S. |
 | R4 | F_Z nach Blatt 1 mit δ_P nach Blatt 1. |
-| R5, R6 | Nach Blatt 1 mit den Werten des Modells: F_Mmin = F_Kerf + F_PA + F_Z, (R5/1), und F_Mmax = α_A·F_Mmin, (R6/1). Je Schraube gibt das Modell die Abnahme der Klemmkraft F_PA, auch durch exzentrische Lasten, und die Klemmkraft gegen Gleiten F_KQ wie in R12, aus Querlasten und Torsionsmomenten. Daraus folgt F_Kerf = max(F_KQ, F_KP); ohne Querlast und Torsionsmoment ist F_KQ null, auch wo die Trennfuge örtlich schert, weil sich die Teile verformen. Eine Klemmkraft gegen Abheben F_KA kommt nicht dazu, denn das Modell lässt die Trennfuge abheben und zeigt den abgehobenen Anteil. Maßgebend ist die Schraube mit dem größten F_Mmin; das Protokoll nennt sie. R7 vergleicht F_Mzul mit F_Mmax. |
+| R5, R6 | Nach Blatt 1 mit den Werten des Modells: F_Mmin = F_Kerf + F_PA + F_Z, (R5/1), und F_Mmax = α_A·F_Mmin, (R6/1). Je Schraube gibt das Modell die Abnahme der Klemmkraft F_PA, auch durch exzentrische Lasten, und die Klemmkraft gegen Gleiten F_KQ wie in R12, aus Querlasten und Torsionsmomenten. Daraus folgt F_Kerf = max(F_KQ, F_KP + F_KA), (R2/4); ohne Querlast und Torsionsmoment ist F_KQ null, auch wo die Trennfuge örtlich schert, weil sich die Teile verformen. Die Klemmkraft gegen Abheben F_KA kommt aus der Modellrechnung nach Blatt 1, (R2/3). Wo diese die Verbindung nicht abdeckt, bleibt F_KA offen und das Protokoll sagt es. Maßgebend ist die Schraube mit dem größten F_Mmin; das Protokoll nennt sie. R7 vergleicht F_Mzul mit F_Mmax. |
 | R7, R13 | F_Mzul und Anziehdrehmoment nach Blatt 1. |
 | R8 | F_Smax = F_Mzul + F_SA mit dem Torsionsanteil nach Blatt 1; die Zugspannung erhält die Biegespannung M_SA/W_S aus dem Modell, Blatt 1, Gl. (149). Das Protokoll nennt M_SA/W_S als eigene Zeile. |
 | R9 | σ_a = (σ_SAbo − σ_SAbu)/2 mit σ_SAb = F_SA/A_S + M_SA/W_S nach Gl. (93); bei einem Lastverhältnis von 0 ist der untere Zustand die Vorspannung allein. Bei einem Lastverhältnis über 0 belastet die FE-Rechnung die Verbindung nach dem Vorspannen in einem weiteren Lastschritt mit allen Lasten mal dem Lastverhältnis; F_SAu und M_SAu daraus geben σ_SAbu derselben Schraube, und die mittlere Schraubenkraft ist (F_SAo + F_SAu)/2. Der weitere Lastschritt verlängert die Rechnung etwa um die Dauer des Lastschritts. |

@@ -209,8 +209,12 @@ Flanschen. Die Schrauben auf der neutralen Achse tragen dafür mit. Die
 Starrkörpermechanik liegt hier also auf der sicheren Seite. Der
 abgehobene Anteil der Trennfuge ist groß, weil zwischen den Schrauben schon
 unter Vorspannkraft rund ein Drittel offen ist: Die Pressung reicht dort
-nicht hin. Entscheidend ist die Restklemmkraft an jeder Schraube, und die
-bleibt überall positiv, mit dem kleinsten Wert 5,9 kN an S-1.
+nicht hin. Das letzte Fünftel aber öffnet erst die Last. Deshalb steht das
+Urteil hier auf Gelb, obwohl alle Sicherheiten reichen: „Trennfuge hebt
+unter Last teilweise ab“. Die Restklemmkraft bleibt an jeder Schraube
+positiv, mit dem kleinsten Wert 5,9 kN an S-1; die Schrauben halten die
+Flansche also zusammen. Ob die offene Fläche stört, hängt von der Aufgabe
+ab: Eine Dichtung an dieser Stelle würde undicht.
 
 Vom groben zum feinen Netz ändert sich die Kraft der höchstbelasteten
 Schraube S-1 um 2 %, die der kleiner belasteten um bis zu 5 %. Die
@@ -225,10 +229,11 @@ Schraube einen größeren Anteil der Last. Hier bleibt die Zusatzkraft der
 Schraube trotzdem klein, 242 N im Modell gegen 1 476 N im Nachweis nach
 Starrkörpermechanik mit n = 1.
 
-**Was belastbar ist.** Beide Wege bestehen, und das Modell bestätigt, dass
-die Starrkörpermechanik den Flansch nicht unterschätzt. Für das Protokoll
-genügt dann der Nachweis nach Starrkörpermechanik; die FE-Rechnung kommt
-als Beleg dazu. Wäre es umgekehrt gekommen, hätten also die Schrauben im
+**Was belastbar ist.** Die Schrauben bestehen auf beiden Wegen, und das
+Modell bestätigt, dass die Starrkörpermechanik ihre Kräfte nicht
+unterschätzt. Das teilweise Abheben zeigt nur die FE-Rechnung. Ins
+Protokoll gehört deshalb sie, mit der Starrkörpermechanik als Gegenprobe
+und einem Satz dazu, warum das Abheben hier hingenommen wird. Wäre es umgekehrt gekommen, hätten also die Schrauben im
 Modell mehr getragen als starr, dann gälte der Nachweis mit den
 Modellkräften.
 

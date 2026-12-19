@@ -22,6 +22,7 @@ fn verdict(outcome: Outcome) -> Verdict {
         headline: "start".to_string(),
         lines: Vec::new(),
         checks: CHECKS,
+        warned: 0,
     }
 }
 

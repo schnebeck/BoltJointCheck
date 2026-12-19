@@ -92,6 +92,7 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
         ));
     }
     rows.extend(report_eccentric::opening_row(result));
+    rows.extend(supplied_report::opened_row(result.taken.as_ref()));
     let fatigue = match &result.taken {
         Some(taken) if !taken.fatigue => supplied_report::fatigue_row(),
         _ if checks.fatigue_limit.is_none() => supplied_report::stainless_fatigue_row(),

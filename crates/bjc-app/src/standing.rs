@@ -104,7 +104,7 @@ fn count_line(found: &Verdict) -> String {
     let total = found.checks.to_string();
     match found.outcome {
         Outcome::Warned => {
-            let short = found.lines.len().to_string();
+            let short = found.warned.to_string();
             fill("standing.some_short", &[&short, &total])
         }
         _ => fill("standing.all_passed", &[&total]),
@@ -120,6 +120,7 @@ fn amber(found: Verdict, headline: &'static str, more: Vec<String>) -> Verdict {
         headline: tr(headline).to_string(),
         lines,
         checks: found.checks,
+        warned: found.warned,
     }
 }
 

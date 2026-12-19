@@ -30,6 +30,11 @@
 //! asks of the smallest one at least the clamp load F_KP for sealing
 //! (Blatt 2, 7.4, R2). The preload of the model is the smallest one in
 //! service, F_Vmin.
+//!
+//! Lifting off follows from the model at that preload (Blatt 2, 7.4, R2):
+//! the working loads must not open more of the interface than the preload
+//! alone leaves open. A mesh places the edge of the contact no finer than
+//! its elements, so a small share counts as none, see `OPENED_LIMIT`.
 
 use std::f64::consts::PI;
 
@@ -41,6 +46,10 @@ use crate::model::Joint;
 
 /// Transverse forces and torsional moments below this size count as none.
 const NEGLIGIBLE: f64 = 1e-6;
+
+/// Share of the interface area that may open under the working loads. The
+/// value covers the resolution of the mesh; the guideline states none.
+pub const OPENED_LIMIT: f64 = 0.01;
 
 /// Results of the model for the bolts of one fastener type, in the order of
 /// the joint.
@@ -64,6 +73,9 @@ pub struct Supplied {
     pub lower_thread: Option<[Vec<f64>; 2]>,
     /// Clamp loads at every bolt, where the model gives them.
     pub clamps: Option<Vec<ClampAt>>,
+    /// Share of the interface area that the working loads open beyond the
+    /// state under preload alone, the largest one of all interfaces.
+    pub opened: Option<f64>,
 }
 
 /// Clamp loads of the model at one bolt in N.
@@ -119,6 +131,8 @@ pub struct Taken {
     pub slip_model: Option<(usize, f64)>,
     /// Clamp load F_KP that the joint asks for at every bolting point.
     pub clamp_required: f64,
+    /// Share of the interface area that the working loads open.
+    pub opened: Option<f64>,
     /// The bolt with the smallest residual clamp load F_KR and that load.
     pub residual: Option<(usize, f64)>,
     /// What R5 asks of the governing bolt; none without clamp loads.
@@ -196,6 +210,7 @@ pub(super) fn take(
         fatigue: ratio == 0.0 || lower.is_some(),
         lower: lower.filter(|_| ratio > 0.0),
         slip: slip(joint, supplied.clamp),
+        opened: supplied.opened,
         slip_model: supplied.clamps.as_deref().and_then(|clamps| {
             let safeties: Vec<f64> = clamps.iter().map(|clamp| clamp.slip).collect();
             smallest(&safeties)

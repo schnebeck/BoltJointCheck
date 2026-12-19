@@ -197,8 +197,11 @@ tension side carry about a third less than with rigid flanges, and the
 bolts on the neutral axis join in. Here rigid-body mechanics errs on the
 safe side. The lifted share of the interface looks large because about a
 third of it is open between the bolts already under preload: the pressure
-does not reach that far. What matters is the residual clamp load at each
-bolt, and it stays positive everywhere, lowest at S-1 with 5.9 kN.
+does not reach that far. Another fifth, though, opens only under the load.
+That is why the verdict turns amber here although every safety margin holds.
+The residual clamp load stays positive at each bolt, lowest at S-1 with
+5.9 kN, so the bolts do keep the flanges together. Whether the gap matters
+depends on the job: a seal in that place would leak.
 
 From the coarse to the fine mesh, the force of the most loaded bolt S-1
 changes by 2 %, those of the lighter loaded bolts by up to 5 %. The
@@ -212,10 +215,11 @@ plates hand the bolt a larger share of the load. Here the additional bolt
 force stays small all the same, 242 N in the model against 1 476 N in the
 rigid-body verification with n = 1.
 
-**What you can rely on.** Both routes pass, and the model confirms that
-rigid-body mechanics does not underestimate the flange. The rigid-body
-verification can then go into the report, with the finite element result
-as supporting evidence. Had it gone the other way, with the model's bolts
+**What you can rely on.** The bolts pass on both routes, and the model
+confirms that rigid-body mechanics does not underestimate their forces. Only
+the finite element result shows the partial opening. So that is the one to
+report, with the rigid-body values as the control and a sentence on why the
+opening is acceptable. Had it gone the other way, with the model's bolts
 carrying more than the rigid ones, the verification with the model's
 forces would apply.
 

@@ -10,6 +10,7 @@
 use super::card;
 use super::content::{Block, Meta};
 use super::safeties;
+use crate::fem_messages::mesh_text;
 use crate::i18n::{fill, tr};
 use crate::markup;
 use crate::session::{Checked, Session};
@@ -20,8 +21,6 @@ use crate::verified;
 pub struct Field {
     pub label: String,
     pub value: String,
-    /// Takes the whole width of the page.
-    pub wide: bool,
 }
 
 /// One line for a signature with the name that is known.
@@ -34,7 +33,6 @@ fn field(key: &'static str, value: &str) -> Field {
     Field {
         label: tr(key).to_string(),
         value: markup::literal(value.trim()),
-        wide: false,
     }
 }
 
@@ -51,10 +49,15 @@ fn fields(session: &Session, meta: &Meta) -> Vec<Field> {
         field("report.program_field", &super::program()),
         field("report.date", &meta.date),
     ];
-    found.push(Field {
-        wide: true,
-        ..field("report.rules", tr("report.rules_text"))
-    });
+    let method = if session.fem.enabled {
+        fill("report.method_fem", &[mesh_text(session.joint.fem.mesh)])
+    } else {
+        tr("report.method_rigid").to_string()
+    };
+    found.extend([
+        field("report.method", &method),
+        field("report.rules", tr("report.rules_text")),
+    ]);
     found
 }
 

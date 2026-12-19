@@ -165,6 +165,7 @@ fn explained(key: &str) -> Option<&'static str> {
         "sym.head_safety" => "glossary.head_safety",
         "sym.load_factor_eccentric" => "glossary.load_factor_eccentric",
         "sym.amplitude_bending" => "glossary.amplitude_bending",
+        "sym.opened_share" => "glossary.opened_share",
         "sym.opening_ratio" => "glossary.opening_ratio",
         "sym.interface_width" => "glossary.interface_width",
         "sym.width_limit" => "glossary.width_limit",

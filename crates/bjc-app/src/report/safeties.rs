@@ -17,7 +17,8 @@ use crate::markup;
 use crate::session::{Checked, Session};
 use crate::standing;
 use crate::texts::{cell_text, format_number};
-use crate::verdict::{self, FAILED, FULFILLED, WARNED};
+use crate::verdict;
+use crate::verified::{self, judged};
 
 /// Places of the cells in a row of the table of the checks.
 const STEP: usize = 0;
@@ -28,16 +29,12 @@ const UNIT: usize = 4;
 const RESULT: usize = 5;
 const BOLT: usize = 6;
 const PERCENT: f64 = 100.0;
-
-fn has_verdict(row: &[Cell]) -> bool {
-    [FULFILLED, FAILED, WARNED]
-        .map(Cell::Label)
-        .contains(&row[RESULT])
-}
+/// Decimal places of the values; bounds have their own format.
+const DECIMALS: usize = 3;
 
 /// The value with the unit behind it, where it has one.
 fn with_unit(value: &Cell, unit: &Cell) -> String {
-    let text = cell_text(value, 3);
+    let text = cell_text(value, DECIMALS);
     match cell_text(unit, 0).as_str() {
         "" => text,
         unit => format!("{text} {unit}"),
@@ -60,15 +57,51 @@ fn kind_of<'a>(session: &'a Session, table: &ResultTable) -> Option<&'a Fastener
 fn control_value(control: &[ResultTable], subject: &str, row: &[Cell]) -> String {
     let own = control.iter().filter(|table| table.subject == subject);
     let mut rows = own.flat_map(|table| &table.rows);
-    let same = rows.find(|other| other[QUANTITY] == row[QUANTITY] && has_verdict(other));
+    let same = rows.find(|other| other[QUANTITY] == row[QUANTITY] && judged(other));
     same.map_or_else(
         || tr("report.no_control").to_string(),
         |other| with_unit(&other[VALUE], &other[UNIT]),
     )
 }
 
-/// Writes the cell of a column from a table and one of its rows.
-type Writer<'a> = Box<dyn Fn(&ResultTable, &[Cell]) -> String + 'a>;
+/// One line of the table: a check of `table`, or one that only the control
+/// calculation makes.
+struct Entry<'a> {
+    table: &'a ResultTable,
+    row: &'a [Cell],
+    control_only: bool,
+}
+
+fn judged_rows(table: &ResultTable, control_only: bool) -> Vec<Entry<'_>> {
+    let rows = table.rows.iter().filter(|row| judged(row));
+    rows.map(|row| Entry {
+        table,
+        row,
+        control_only,
+    })
+    .collect()
+}
+
+/// The checks of `tables`; those that only the control makes follow the
+/// checks of the same step.
+fn entries<'a>(tables: &'a [ResultTable], only: &'a [ResultTable]) -> Vec<Entry<'a>> {
+    let mut found = Vec::new();
+    for table in tables {
+        let mut lines = judged_rows(table, false);
+        for extra in only.iter().filter(|other| other.subject == table.subject) {
+            for entry in judged_rows(extra, true) {
+                let same = |line: &Entry| line.row[STEP] == entry.row[STEP];
+                let place = lines.iter().rposition(same);
+                lines.insert(place.map_or(lines.len(), |index| index + 1), entry);
+            }
+        }
+        found.extend(lines);
+    }
+    found
+}
+
+/// Writes the cell of a column in a line of the table.
+type Writer<'a> = Box<dyn Fn(&Entry) -> String + 'a>;
 
 /// One column of the table.
 struct Column<'a> {
@@ -80,7 +113,7 @@ struct Column<'a> {
 fn column<'a>(
     head: &'static str,
     numeric: bool,
-    cell: impl Fn(&ResultTable, &[Cell]) -> String + 'a,
+    cell: impl Fn(&Entry) -> String + 'a,
 ) -> Column<'a> {
     let cell = Box::new(cell);
     Column {
@@ -91,7 +124,14 @@ fn column<'a>(
 }
 
 fn plain<'a>(head: &'static str, numeric: bool, place: usize) -> Column<'a> {
-    column(head, numeric, move |_, row| cell_text(&row[place], 0))
+    column(head, numeric, move |entry| cell_text(&entry.row[place], 0))
+}
+
+fn value(entry: &Entry) -> String {
+    if entry.control_only {
+        return tr("report.no_control").to_string();
+    }
+    with_unit(&entry.row[VALUE], &entry.row[UNIT])
 }
 
 /// Every check with its value, the required one and the bolt that decides.
@@ -104,42 +144,39 @@ pub(super) fn table(session: &Session, checked: &Checked, tables: &[ResultTable]
     let control = checked.control.as_deref().unwrap_or_default();
     let mut columns = Vec::new();
     if tables.len() > 1 {
-        columns.push(column("input.fastener", false, |table, _| {
-            markup::literal(&table.subject)
+        columns.push(column("input.fastener", false, |entry| {
+            markup::literal(&entry.table.subject)
         }));
     }
     columns.push(plain("col.step", false, STEP));
     columns.push(plain("col.quantity", false, QUANTITY));
-    let value = if fem { "report.with_fem" } else { "col.value" };
-    columns.push(column(value, true, |_, row| {
-        with_unit(&row[VALUE], &row[UNIT])
-    }));
+    let head = if fem { "report.with_fem" } else { "col.value" };
+    columns.push(column(head, true, value));
     if fem && covered {
-        columns.push(column("report.control", true, |table, row| {
-            control_value(control, &table.subject, row)
+        columns.push(column("report.control", true, |entry| {
+            control_value(control, &entry.table.subject, entry.row)
         }));
     }
-    columns.push(plain("col.required", true, REQUIRED));
+    columns.push(column("col.required", true, |entry| {
+        with_unit(&entry.row[REQUIRED], &entry.row[UNIT])
+    }));
     columns.push(plain("col.governing", false, BOLT));
     if fem && !covered {
-        columns.push(column("col.basis", false, |table, row| {
-            let key = match &row[QUANTITY] {
+        columns.push(column("col.basis", false, |entry| {
+            let key = match &entry.row[QUANTITY] {
                 Cell::Label(key) => key,
                 _ => "",
             };
-            let kind = kind_of(session, table);
+            let kind = kind_of(session, entry.table);
             let ground = kind.map(|kind| standing::of_check(key, kind, &limits));
             ground.map_or("", standing::Standing::text).to_string()
         }));
     }
     columns.push(plain("col.result", false, RESULT));
-    let mut rows = Vec::new();
-    for table in tables {
-        for row in table.rows.iter().filter(|row| has_verdict(row)) {
-            let cells = columns.iter().map(|column| (column.cell)(table, row));
-            rows.push(cells.collect());
-        }
-    }
+    let only = verified::control_only(checked, tables);
+    let lines = entries(tables, &only);
+    let cells = |entry: &Entry| columns.iter().map(|column| (column.cell)(entry)).collect();
+    let rows = lines.iter().map(cells).collect();
     TextTable {
         caption: String::new(),
         head: columns
@@ -153,6 +190,10 @@ pub(super) fn table(session: &Session, checked: &Checked, tables: &[ResultTable]
 
 /// How far the value stands from the required one, as a share of it.
 fn reserve(row: &[Cell]) -> Option<f64> {
+    // The limit of the open share stands for the mesh, not for a margin.
+    if row[QUANTITY] == Cell::Label("sym.opened_share") {
+        return None;
+    }
     match (&row[VALUE], &row[REQUIRED]) {
         (Cell::Number(value), Cell::AtLeast(least)) if *least > 0.0 => Some(value / least - 1.0),
         (Cell::Number(value), Cell::AtMost(most)) if *value > 0.0 => Some(most / value - 1.0),
@@ -164,7 +205,7 @@ fn reserve(row: &[Cell]) -> Option<f64> {
 pub(super) fn tightest(tables: &[ResultTable]) -> Option<String> {
     let rows = tables.iter().flat_map(|table| &table.rows);
     let reserves = rows
-        .filter(|row| has_verdict(row))
+        .filter(|row| judged(row))
         .filter_map(|row| reserve(row).map(|share| (row, share)));
     let (row, share) = reserves.min_by(|a, b| a.1.total_cmp(&b.1))?;
     let percent = format_number(share * PERCENT, 1);
@@ -177,7 +218,7 @@ pub(super) fn unchecked(tables: &[ResultTable]) -> Vec<String> {
     let mut found = Vec::new();
     for row in tables.iter().flat_map(|table| &table.rows) {
         let reason = matches!(&row[VALUE], Cell::Label(key) if key.starts_with(verdict::SECTION));
-        if !reason || has_verdict(row) || row[RESULT] != Cell::text("") {
+        if !reason || judged(row) || row[RESULT] != Cell::text("") {
             continue;
         }
         let parts = [STEP, QUANTITY, VALUE].map(|index| cell_text(&row[index], 0));

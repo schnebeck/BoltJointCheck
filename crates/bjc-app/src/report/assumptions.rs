@@ -126,6 +126,7 @@ pub(super) fn blocks(session: &Session, checked: &Checked) -> Vec<Block> {
     let mut taken: Vec<&str> = own.flat_map(|kind| basis::taken(kind, joint)).collect();
     if session.fem.enabled {
         taken.push(tr("basis.from_fem"));
+        taken.push(tr("basis.fem_opening"));
     }
     points(&mut blocks, "basis.taken", taken);
     if session.verifies() {

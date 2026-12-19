@@ -24,6 +24,11 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
     let bolts = joint.bolts();
     let clamps = analysis.interfaces.iter().map(|face| face.clamp);
     let clamp = clamps.fold(f64::INFINITY, f64::min);
+    let opened = analysis.interfaces.iter().map(|face| {
+        let more = face.open_share - face.open_share_preload;
+        more.max(0.0)
+    });
+    let opened = opened.reduce(f64::max);
     let of_type = |kind: usize| {
         let pairs = bolts.iter().zip(&analysis.bolts);
         pairs.filter(move |(bolt, _)| bolt.fastener == kind)
@@ -60,6 +65,7 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
                     .map(|(_, bolt)| clamp_at(bolt))
                     .collect(),
             ),
+            opened,
         };
         (kind.fastener, found)
     };

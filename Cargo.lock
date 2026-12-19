@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-app"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "bjc-core",
  "bjc-fem",
@@ -531,7 +531,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-core"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "serde",
  "toml",
@@ -539,7 +539,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-fem"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "bjc-core",
  "fem-contact",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-l10n"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "sys-locale",
  "toml",
@@ -558,7 +558,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-setup"
-version = "2.1.0"
+version = "2.1.1"
 dependencies = [
  "bjc-l10n",
  "dirs",

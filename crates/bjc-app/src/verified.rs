@@ -11,13 +11,13 @@ use bjc_core::calc::single::{verify_all, verify_supplied, Verification};
 use bjc_core::calc::CalcKind;
 use bjc_core::coverage::covered;
 use bjc_core::model::Joint;
-use bjc_core::table::ResultTable;
+use bjc_core::table::{Cell, ResultTable};
 
 use crate::fem_run::State;
 use crate::fem_verify;
 use crate::session::{Checked, Session};
 use crate::standing::Control;
-use crate::verdict::{short_rows, CHECKS};
+use crate::verdict::{is_warning, short_rows, CHECKS, FAILED, FULFILLED};
 
 /// One verification for every fastener type in use; none while the
 /// verification is switched off, unfinished or without a result.
@@ -63,6 +63,42 @@ pub fn control_tables(joint: &Joint) -> Option<Vec<ResultTable>> {
     let mut tables = CalcKind::SingleBolt.run(joint).ok()?;
     tables.retain(|table| table.title == CHECKS);
     Some(tables)
+}
+
+/// Whether a row of a table of checks holds its check.
+fn holds(row: &[Cell]) -> bool {
+    row.contains(&Cell::Label(FULFILLED))
+}
+
+/// Whether a row has a verdict of any kind.
+pub fn judged(row: &[Cell]) -> bool {
+    holds(row) || row.contains(&Cell::Label(FAILED)) || row.iter().any(is_warning)
+}
+
+/// The checks that the control makes and `tables` do not, in tables with
+/// the subjects of the control. No check of either way goes missing.
+pub fn control_only(checked: &Checked, tables: &[ResultTable]) -> Vec<ResultTable> {
+    let mut found = checked.control.clone().unwrap_or_default();
+    for table in &mut found {
+        let own = tables
+            .iter()
+            .filter(|other| other.title == CHECKS && other.subject == table.subject);
+        let made: Vec<&Cell> = own
+            .flat_map(|other| &other.rows)
+            .filter(|row| judged(row))
+            .filter_map(|row| row.get(1))
+            .collect();
+        table
+            .rows
+            .retain(|row| judged(row) && !row.get(1).is_some_and(|key| made.contains(&key)));
+    }
+    found
+}
+
+/// Number of checks that hold.
+pub fn held_rows(tables: &[ResultTable]) -> usize {
+    let rows = tables.iter().flat_map(|table| &table.rows);
+    rows.filter(|row| holds(row)).count()
 }
 
 /// What the control calculation of the confirmed input says.

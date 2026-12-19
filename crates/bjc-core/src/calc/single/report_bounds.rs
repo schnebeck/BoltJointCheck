@@ -12,7 +12,8 @@
 //! for every bolt of the type name all bolts.
 
 use super::shear::SHEAR_SAFETY_REQUIRED;
-use super::Verification;
+use super::supplied::OPENED_LIMIT;
+use super::{supplied_report, Verification};
 use crate::model::Bolt;
 use crate::table::Cell;
 
@@ -115,6 +116,7 @@ fn required(result: &Verification, key: &str) -> Cell {
             let taken = result.taken.as_ref();
             taken.map_or(Cell::text(""), |taken| Cell::AtLeast(taken.clamp_required))
         }
+        "sym.opened_share" => Cell::AtMost(supplied_report::PERCENT * OPENED_LIMIT),
         "sym.nut_class" => Cell::text(""),
         _ => Cell::AtLeast(1.0),
     }
@@ -125,6 +127,7 @@ fn has_verdict(row: &[Cell]) -> bool {
         "verdict.fulfilled",
         "verdict.failed",
         "verdict.below_required",
+        "verdict.partly_open",
     ];
     matches!(row.last(), Some(Cell::Label(key)) if verdicts.contains(key))
 }

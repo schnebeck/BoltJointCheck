@@ -121,7 +121,8 @@ file.
 
 When finite elements supply the bolt loads, the report runs the rigid-body
 verification as a control and prints both numbers side by side. Green then
-means that both pass. Some joints leave no such control: mixed bolt sizes, an
+means that both pass and that the load opens no more than 1 % of the
+interface beyond what preload alone leaves open. Some joints leave no such control: mixed bolt sizes, an
 interface that opens, a countersunk head, a ring groove. For those the verdict
 stays amber at best, gives the reason and marks which checks rest on FE loads
 and which on an assumption.

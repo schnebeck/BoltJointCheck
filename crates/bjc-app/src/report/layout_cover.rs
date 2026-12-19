@@ -53,7 +53,7 @@ impl Flow<'_> {
         self.fitted(value, left, below, width);
     }
 
-    /// The title block: two entries side by side, a wide one alone.
+    /// The title block: two entries side by side.
     pub(super) fn fields(&mut self, fields: &[Field]) {
         let half = USABLE / 2.0;
         let mut right_side = false;
@@ -62,12 +62,11 @@ impl Flow<'_> {
                 self.reserve(CELL_HEIGHT);
             }
             let left = if right_side { MARGIN + half } else { MARGIN };
-            let width = if field.wide { USABLE } else { half };
-            self.cell(&field.label, &field.value, left, width, CELL_HEIGHT);
-            if right_side || field.wide {
+            self.cell(&field.label, &field.value, left, half, CELL_HEIGHT);
+            if right_side {
                 self.top += CELL_HEIGHT;
             }
-            right_side = !right_side && !field.wide;
+            right_side = !right_side;
         }
         if right_side {
             self.top += CELL_HEIGHT;

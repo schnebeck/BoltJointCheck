@@ -60,6 +60,7 @@ fn model_loads_with_stress_diameter_stand_beside_the_verification() {
         lower: None,
         lower_thread: None,
         clamps: None,
+        opened: Some(0.0),
     };
     let without = verify_supplied(&joint, 0, &plain).expect("verification");
     assert!(without.span.is_none());
@@ -96,6 +97,7 @@ fn the_lower_state_with_stress_diameter_gives_the_fatigue_safety() {
         lower: Some([vec![400.0; count], vec![10_000.0; count]]),
         lower_thread: None,
         clamps: None,
+        opened: Some(0.0),
     };
     let without = supplied_tables(&joint, &[(0, loads.clone())]).expect("tables");
     assert!(!has_row(&without, "sym.fatigue_thread"));

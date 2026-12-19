@@ -33,6 +33,8 @@ use crate::verified;
 pub const FULFILLED: &str = "verdict.fulfilled";
 pub const FAILED: &str = "verdict.failed";
 pub const WARNED: &str = "verdict.below_required";
+/// The working loads open a part of the interface.
+pub const PARTLY_OPEN: &str = "verdict.partly_open";
 /// Start of the keys of this section, which also state why a step has no value.
 pub const SECTION: &str = "verdict.";
 /// Title of the table that holds every check once.
@@ -57,6 +59,13 @@ pub struct Verdict {
     pub lines: Vec<String>,
     /// Number of checks with a verdict.
     pub checks: usize,
+    /// Number of those that ask for a judgement.
+    pub warned: usize,
+}
+
+/// Whether a cell asks for a judgement although the row does not fail.
+pub fn is_warning(cell: &Cell) -> bool {
+    matches!(cell, Cell::Label(key) if [WARNED, PARTLY_OPEN].contains(key))
 }
 
 /// The texts that name a row: its cells up to the first number, such as
@@ -78,6 +87,8 @@ struct Tally {
     failed: Vec<String>,
     /// Step, quantity and table of each row under the required safety.
     warned: Vec<String>,
+    /// A row reports that the working loads open the interface.
+    opened: bool,
     broken: bool,
     pending: bool,
 }
@@ -95,7 +106,8 @@ impl Tally {
                     self.failed_count += count;
                     self.failed.push(line());
                 }
-                if row.contains(&Cell::Label(WARNED)) {
+                self.opened |= row.contains(&Cell::Label(PARTLY_OPEN));
+                if row.iter().any(is_warning) {
                     self.warned_count += count;
                     self.warned.push(line());
                 }
@@ -115,7 +127,11 @@ fn tally(session: &Session, checked: &Checked) -> Tally {
     if session.fem.enabled && session.verifies() {
         match session.fem.state() {
             State::Done(Ok(analysis)) => match fem_verify::tables(&session.joint, analysis) {
-                Ok(tables) => tally.count(&tables),
+                Ok(tables) => {
+                    let only = verified::control_only(checked, &tables);
+                    tally.fulfilled += verified::held_rows(&only);
+                    tally.count(&tables);
+                }
                 Err(_) => tally.broken = true,
             },
             State::Done(Err(_)) => tally.broken = true,
@@ -165,6 +181,7 @@ fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
             headline,
             lines,
             checks: total,
+            warned: tally.warned_count,
         });
     }
     if tally.pending {
@@ -174,15 +191,24 @@ fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
             headline,
             lines: Vec::new(),
             checks: total,
+            warned: tally.warned_count,
         });
     }
     if !tally.warned.is_empty() {
         let counts = [tally.warned_count.to_string(), total.to_string()];
+        let mut lines = tally.warned;
+        let headline = if tally.opened {
+            lines.push(tr("verdict.opened_limit").to_string());
+            tr("verdict.some_opened").to_string()
+        } else {
+            fill("verdict.some_warned", &[&counts[0], &counts[1]])
+        };
         return Some(Verdict {
             outcome: Outcome::Warned,
-            headline: fill("verdict.some_warned", &[&counts[0], &counts[1]]),
-            lines: tally.warned,
+            headline,
+            lines,
             checks: total,
+            warned: tally.warned_count,
         });
     }
     (total > 0).then(|| Verdict {
@@ -190,5 +216,6 @@ fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
         headline: fill("verdict.all_fulfilled", &[&total.to_string()]),
         lines: Vec::new(),
         checks: total,
+        warned: 0,
     })
 }

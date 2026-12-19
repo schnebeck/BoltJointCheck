@@ -14,8 +14,11 @@ use bjc_app::i18n::tr;
 use bjc_app::report::{self, Block, Meta};
 use bjc_app::samples;
 use bjc_app::session::Session;
+use bjc_app::verdict::{self, Outcome};
+use bjc_app::verified::{check_tables, control_only, control_tables, judged};
 use bjc_core::calc::CalcKind;
 use bjc_core::model::Joint;
+use bjc_core::table::{Cell, ResultTable};
 use bjc_fem::result::{Analysis, BoltResult, PreloadSource, SlipAt, TypeResult};
 use bjc_fem::{Finding, Stop};
 use fem_common::{enabled, quick, settle};
@@ -187,4 +190,51 @@ fn without_a_control_every_check_names_its_ground() {
     let heads = safety_heads(&session);
     assert!(heads.iter().any(|head| head == tr("col.basis")));
     assert!(!heads.iter().any(|head| head == tr("report.control")));
+}
+
+/// The example after Annex B5 with the loads of `typed`, whose interface
+/// opens under the load.
+fn eccentric_session() -> Session {
+    let mut session = Session::default();
+    session
+        .show_sample(&samples::CYLINDER_COVER)
+        .expect("sample");
+    session.fem = enabled(typed);
+    session.confirm();
+    settle(&mut session.fem);
+    session
+}
+
+#[test]
+fn no_check_of_either_way_goes_missing() {
+    let session = eccentric_session();
+    let checked = session.checked().expect("checked");
+    let found = check_tables(&session, checked);
+    let only = control_only(checked, &found);
+    let judged_keys = |tables: &[ResultTable]| -> Vec<Cell> {
+        let rows = tables.iter().flat_map(|table| &table.rows);
+        let checks = rows.filter(|row| judged(row));
+        checks.map(|row| row[1].clone()).collect()
+    };
+    let mut shown = judged_keys(&found);
+    shown.extend(judged_keys(&only));
+    let control = control_tables(&session.joint).expect("control");
+    for check in judged_keys(&control) {
+        assert!(shown.contains(&check), "{check:?}");
+    }
+    assert!(shown.contains(&Cell::Label("sym.opening_ratio")));
+    assert!(shown.contains(&Cell::Label("sym.opened_share")));
+}
+
+#[test]
+fn an_interface_that_opens_under_the_load_takes_the_green() {
+    let session = eccentric_session();
+    let checked = session.checked().expect("checked");
+    let tables = check_tables(&session, checked);
+    let mut rows = tables.iter().flat_map(|table| &table.rows);
+    let opened = rows.find(|row| row[1] == Cell::Label("sym.opened_share"));
+    let row = opened.expect("a check of the opening");
+    assert!(row.contains(&Cell::Label("verdict.partly_open")));
+    let found = verdict::of(&session, checked).expect("verdict");
+    assert_ne!(found.outcome, Outcome::Passed);
 }
