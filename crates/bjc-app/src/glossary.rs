@@ -70,7 +70,7 @@ pub fn of_cell(cell: &Cell) -> Option<Gloss> {
     match cell {
         Cell::Label(key) => of_key(key),
         Cell::Text(text) => of_text(text),
-        Cell::Number(_) => None,
+        Cell::Number(_) | Cell::AtLeast(_) | Cell::AtMost(_) => None,
     }
 }
 

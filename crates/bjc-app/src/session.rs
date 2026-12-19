@@ -12,11 +12,13 @@ use std::path::{Path, PathBuf};
 use bjc_core::calc::bedded_fit::{row_fit, RowFit};
 use bjc_core::calc::CalcKind;
 use bjc_core::coverage::covered;
+use bjc_core::document::Document;
 use bjc_core::model::Joint;
 use bjc_core::project::{Project, ProjectError};
 use bjc_core::validate::{blocks_fem, has_errors, validate};
 
 use crate::acceleration::Acceleration;
+use crate::author::Author;
 pub use crate::checked::{CalcRun, Checked, Notice, Selection};
 use crate::fem_run::FemRun;
 use crate::history::History;
@@ -29,6 +31,11 @@ use crate::unsaved::Pending;
 
 pub struct Session {
     pub joint: Joint,
+    /// What names the joint on the report; no calculation reads it, so a
+    /// change keeps the confirmation.
+    pub document: Document,
+    /// Who makes the calculation; belongs to the settings.
+    pub author: Author,
     pub selections: Vec<Selection>,
     /// The finite element calculation, its switch and its result.
     pub fem: FemRun,
@@ -53,6 +60,7 @@ pub struct Session {
     pub closing: bool,
     /// The input as the project file holds it or as it was loaded.
     pub(crate) kept: Joint,
+    pub(crate) kept_document: Document,
     history: History,
     checked: Option<Checked>,
 }
@@ -76,9 +84,12 @@ impl Default for Session {
         Session {
             history: History::new(&joint),
             kept: joint.clone(),
+            kept_document: Document::default(),
             pending: None,
             closing: false,
             joint,
+            document: Document::default(),
+            author: Author::default(),
             selections,
             fem: FemRun::default(),
             camera: Camera::default(),
@@ -131,6 +142,7 @@ impl Session {
     pub fn show_sample(&mut self, sample: &Sample) -> Result<(), ProjectError> {
         let project = sample.project()?;
         self.joint = project.joint;
+        self.document = project.document;
         for selection in &mut self.selections {
             selection.enabled = project.calculations.contains(&selection.kind);
         }
@@ -216,10 +228,10 @@ impl Session {
     /// The input as a project document.
     pub fn project(&self) -> Project {
         let enabled = self.selections.iter().filter(|selection| selection.enabled);
-        Project::new(
-            self.joint.clone(),
-            enabled.map(|selection| selection.kind).collect(),
-        )
+        let kinds = enabled.map(|selection| selection.kind).collect();
+        let mut project = Project::new(self.joint.clone(), kinds);
+        project.document = self.document.clone();
+        project
     }
 
     pub fn save(&mut self, path: &Path) -> Result<(), ProjectError> {
@@ -234,6 +246,7 @@ impl Session {
     pub fn open(&mut self, path: &Path) -> Result<(), ProjectError> {
         let project = Project::load(path)?;
         self.joint = project.joint;
+        self.document = project.document;
         for selection in &mut self.selections {
             selection.enabled = project.calculations.contains(&selection.kind);
         }

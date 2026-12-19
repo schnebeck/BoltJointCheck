@@ -9,6 +9,8 @@
 
 pub mod acceleration;
 pub mod app;
+pub mod author;
+pub mod basis;
 pub mod bolt_loads;
 pub mod build_info;
 pub mod checked;
@@ -42,6 +44,7 @@ pub mod texts;
 pub mod ui;
 pub mod unsaved;
 pub mod verdict;
+pub mod verified;
 
 use eframe::egui;
 

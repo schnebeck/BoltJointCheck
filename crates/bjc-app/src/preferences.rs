@@ -13,12 +13,13 @@
 //! of the window, and with them the monitor it opens on, and the memory of
 //! egui with the open and closed list entries and the scroll positions.
 //! This module adds what belongs to the program: the chosen calculation
-//! methods, the shown loads, the parametrization of the solver and the
-//! language the user chose.
+//! methods, the shown loads, the parametrization of the solver, the
+//! language the user chose and who makes the calculation.
 
 use bjc_core::fem::FemSetup;
 use serde::{Deserialize, Serialize};
 
+use crate::author::Author;
 use crate::predecessor::MCALC_KEY;
 use crate::session::Session;
 use crate::ui::mesh_view::ScaleBasis;
@@ -51,6 +52,8 @@ pub struct Preferences {
     pub language: Option<String>,
     /// Parts that set the colour scale of the FE mesh.
     pub scale: ScaleBasis,
+    /// Who makes the calculation, for the report.
+    pub author: Author,
 }
 
 impl Preferences {
@@ -66,6 +69,7 @@ impl Preferences {
             threads: session.acceleration.threads,
             language: session.language.clone(),
             scale: session.shown.mesh.basis,
+            author: session.author.clone(),
         }
     }
 
@@ -83,6 +87,7 @@ impl Preferences {
         session.acceleration.threads = self.threads.filter(|&count| count > 0);
         session.language = self.language.clone();
         session.shown.mesh.basis = self.scale;
+        session.author = self.author.clone();
         if let (true, Some(kept)) = (solver, self.solver) {
             let fem = &mut session.joint.fem;
             fem.mesh = kept.mesh;

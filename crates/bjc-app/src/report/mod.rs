@@ -8,14 +8,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The report is built in two steps. `content` turns the session into a list
-//! of blocks: headings, paragraphs, tables and a sketch. `layout` flows the
+//! of blocks: the cover page, headings, paragraphs, tables and a sketch. `layout` flows the
 //! blocks over A4 pages of a `sheet`, which writes the PDF.
 
+mod assumptions;
+pub mod card;
 pub mod content;
+pub mod cover;
 mod fasteners;
 mod fem;
 mod inputs;
+pub mod labels;
 mod layout;
+mod layout_cover;
+mod layout_sketch;
 mod layout_verdict;
 mod loading;
 mod patterns;

@@ -148,6 +148,8 @@ pub fn cell_text(cell: &Cell, decimals: usize) -> String {
         Cell::Text(text) => text.clone(),
         Cell::Label(key) => tr(key).to_string(),
         Cell::Number(value) => format_number(*value, decimals),
+        Cell::AtLeast(value) => format!("\u{2265} {}", plain_number(*value)),
+        Cell::AtMost(value) => format!("\u{2264} {}", plain_number(*value)),
     }
 }
 

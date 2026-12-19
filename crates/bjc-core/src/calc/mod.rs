@@ -90,15 +90,6 @@ impl CalcKind {
         }
     }
 
-    /// Text in the localization file that states the model and its limits.
-    pub fn basis_key(self) -> &'static str {
-        match self {
-            CalcKind::RigidBody => "basis.rigid",
-            CalcKind::SingleBolt => "basis.single",
-            CalcKind::BeddedBeam => "basis.bedded",
-        }
-    }
-
     pub fn run(self, joint: &Joint) -> Result<Vec<ResultTable>, CalcError> {
         match self {
             CalcKind::RigidBody => rigid_report::tables(joint),

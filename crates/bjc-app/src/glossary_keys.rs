@@ -10,7 +10,7 @@
 use crate::glossary::Gloss;
 
 /// Plain words: names, headings and verdicts without a symbol.
-const PLAIN: [&str; 30] = [
+const PLAIN: [&str; 32] = [
     "col.compare_source",
     "col.compare_share",
     "col.compare_fem",
@@ -23,6 +23,8 @@ const PLAIN: [&str; 30] = [
     "col.bolt",
     "col.step",
     "col.result",
+    "col.required",
+    "col.governing",
     "col.face",
     "col.fem_highest",
     "sym.highest_bolt",

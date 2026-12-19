@@ -20,13 +20,25 @@ use crate::i18n::tr;
 const CIRCLE_CORNERS: usize = 72;
 /// Half width of a load mark in millimetres of the model.
 const LOAD_MARK: f64 = 2.5;
+/// Distance in mm below which a bolt counts as standing in the middle.
+const CENTRAL: f64 = 1e-3;
+const UPPER_RIGHT: [f64; 2] = [1.0, 1.0];
+
+/// The name of a round mark.
+pub struct Name {
+    pub text: String,
+    pub center: [f64; 2],
+    pub radius: f64,
+    /// Direction away from the middle of the bolts, where the name goes first.
+    pub away: [f64; 2],
+}
 
 pub struct Sketch {
     pub caption: String,
     /// Closed outlines of bodies, bolts and load marks.
     pub outlines: Vec<Vec<[f64; 2]>>,
-    /// Names of bolts and loads with the point they belong to.
-    pub names: Vec<([f64; 2], String)>,
+    /// Names of bolts and loads.
+    pub names: Vec<Name>,
     pub min: [f64; 2],
     pub max: [f64; 2],
 }
@@ -63,17 +75,35 @@ fn body(body: &Body) -> Vec<Vec<[f64; 2]>> {
     }
 }
 
+/// Direction from `middle` to `point`; a point in the middle has none of its own.
+fn away(point: [f64; 2], middle: [f64; 2]) -> [f64; 2] {
+    let way = [point[0] - middle[0], point[1] - middle[1]];
+    if way[0].hypot(way[1]) < CENTRAL {
+        UPPER_RIGHT
+    } else {
+        way
+    }
+}
+
 /// Top view of the joint, or nothing while the joint is empty.
 pub fn top_view(joint: &Joint) -> Option<Sketch> {
     let plan = joint_bounds(joint)?;
     let mut outlines: Vec<Vec<[f64; 2]>> = joint.bodies.iter().flat_map(body).collect();
     let mut names = Vec::new();
-    for bolt in &joint.bolts() {
+    let bolts = joint.bolts();
+    let count = bolts.len().max(1) as f64;
+    let middle = [
+        bolts.iter().map(|bolt| bolt.z).sum::<f64>() / count,
+        bolts.iter().map(|bolt| bolt.x).sum::<f64>() / count,
+    ];
+    for bolt in &bolts {
         outlines.push(circle([bolt.z, bolt.x], bolt.diameter / 2.0));
-        names.push((
-            [bolt.z + bolt.diameter / 2.0, bolt.x + bolt.diameter / 2.0],
-            bolt.name.clone(),
-        ));
+        names.push(Name {
+            text: bolt.name.clone(),
+            center: [bolt.z, bolt.x],
+            radius: bolt.diameter / 2.0,
+            away: away([bolt.z, bolt.x], middle),
+        });
     }
     for load in &joint.loads {
         let [x, _, z] = load.point;
@@ -83,7 +113,12 @@ pub fn top_view(joint: &Joint) -> Option<Sketch> {
             [z + LOAD_MARK, x],
             [z, x - LOAD_MARK],
         ]);
-        names.push(([z + LOAD_MARK, x + LOAD_MARK], load.name.clone()));
+        names.push(Name {
+            text: load.name.clone(),
+            center: [z, x],
+            radius: LOAD_MARK,
+            away: UPPER_RIGHT,
+        });
     }
     Some(Sketch {
         caption: tr("report.sketch").to_string(),

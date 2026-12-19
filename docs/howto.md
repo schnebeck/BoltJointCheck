@@ -32,7 +32,10 @@ Version 1.0.0 mit diesen Dateien gerechnet.
    gefordert.
 4. **Gegenrechnen**: die Lastverteilung mit dem zweiten Verfahren, die
    FE-Rechnung mit der zweiten Netzstufe.
-5. **Protokoll** mit **Datei → Als PDF-Protokoll exportieren**. Die
+5. **Protokoll** mit **Datei → Als PDF-Protokoll exportieren**. Die erste
+   Seite ist zum Unterschreiben gedacht; ihr Schriftfeld füllen
+   **Angaben zum Projekt** oben in der Eingabe und die Angaben zum
+   Bearbeiter in den Einstellungen. Die
    Fußzeile nennt Programmversion und Stand; damit lässt sich jedes
    Protokoll später nachrechnen.
 
@@ -70,7 +73,7 @@ Feld also zusätzlich um die Mitte.
 wie die Last sich verteilt: S2 trägt 6 325 N Axialkraft, S3 4 075 N, S1 und
 S4 werden zusammengedrückt. Quer tragen die beiden Schrauben auf der Seite
 der Last je 1 756 N, die anderen je 531 N. Der Einschraubennachweis der
-höchstbelasteten Schraube ist erfüllt, alle 10 Prüfungen bestehen. Am
+höchstbelasteten Schraube ist erfüllt, alle 8 Prüfungen bestehen. Am
 knappsten sind die Montagevorspannkraft (R7: F_Mzul/F_Mmax = 1,26), die
 Flächenpressung (S_p = 1,19) und das Fließen im Betrieb (S_F = 1,15). Die
 kleinste Sicherheit gegen Gleiten S_G = 1,48 liegt an S2, über
@@ -84,7 +87,7 @@ nicht, denn die Starrkörpermechanik setzt starre Platten voraus. Ob 15 und
 „Lastverteilung mit Finiten Elementen“ wählen. Der Abschnitt
 **Finite Elemente** öffnet sich mit der Netzstufe „grob“; dann erneut
 berechnen. Nach wenigen Sekunden steht der Nachweis mit den Kräften des
-Modells da, wieder sind alle 10 Prüfungen erfüllt. Die Tabelle
+Modells da, wieder sind alle 8 Prüfungen erfüllt. Die Tabelle
 „Vergleich mit der Starrkörpermechanik“ legt beide Verfahren nebeneinander:
 
 | Schraube | F_A FE | F_A starr | F_Q FE | F_Q starr | S_G FE | S_G starr |
@@ -137,7 +140,7 @@ M_Y = 110 N·m geht allein über die Reibung der Trennfuge. Die Richtlinie
 rechnet das Beispiel vor; damit lässt sich prüfen, ob die Eingabe stimmt,
 bevor man ihr bei einer eigenen Verbindung vertraut.
 
-**Schritt 1: Starrkörpermechanik.** Laden und berechnen. Alle 8 Prüfungen
+**Schritt 1: Starrkörpermechanik.** Laden und berechnen. Alle 5 Prüfungen
 bestehen. Die Klemmkraft gegen Gleiten F_KQerf = 56,41 kN und S_G = 1,31
 stimmen mit der Richtlinie überein. Der Reibradius r_a = 19,5 mm, mit dem
 Blatt 1 das Drehmoment in eine Querkraft umrechnet, steht bei den
@@ -182,7 +185,7 @@ Aluminium, 24 mm dick, geschraubt. Das Rohr biegt den Flansch mit
 **Schritt 1: Starrkörpermechanik.** Laden und berechnen. Die Last verteilt
 sich linear über den Lochkreis: S-1 trägt 6 667 N, S-5 auf der Gegenseite
 wird mit demselben Betrag gedrückt, S-3 und S-7 auf der neutralen Achse
-tragen nichts. Alle 6 Prüfungen bestehen. Am knappsten sind das Fließen im
+tragen nichts. Alle 5 Prüfungen bestehen. Am knappsten sind das Fließen im
 Betrieb (S_F = 1,08) und die Flächenpressung auf dem Aluminium
 (S_p = 1,19). Querkraft gibt es keine; R12 entfällt deshalb.
 

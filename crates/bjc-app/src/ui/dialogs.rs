@@ -13,7 +13,7 @@ use eframe::egui::{self, Checkbox, Frame, Id, Pos2, Stroke, Ui, Vec2};
 use crate::build_info;
 use crate::i18n::{fill, tr};
 use crate::session::Session;
-use crate::ui::{files, language_choice, mesh_view, speed_panel};
+use crate::ui::{files, language_choice, mesh_view, report_fields, speed_panel};
 
 /// Where the open windows hang: below the button that opened them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -63,6 +63,8 @@ pub fn card_text() -> String {
 fn settings(ui: &mut Ui, session: &mut Session) {
     ui.set_max_width(WIDTH);
     language_choice::show(ui, session);
+    ui.separator();
+    report_fields::author(ui, &mut session.author);
     ui.separator();
     let before = session.acceleration;
     let found = matches!(accel::known(), Some(Some(_)));

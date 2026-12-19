@@ -14,10 +14,12 @@ use std::time::{Duration, Instant};
 
 use bjc_app::fem_progress::log_line;
 use bjc_app::fem_run::State;
+use bjc_app::i18n::tr;
 use bjc_app::messages::issue_text;
 use bjc_app::report::{self, Meta};
 use bjc_app::samples;
 use bjc_app::session::Session;
+use chrono::Local;
 
 /// Puts the input into the session: a sample by its number from 1, or a
 /// project file by its path.
@@ -34,6 +36,10 @@ fn load(session: &mut Session, choice: &str) -> Result<(), String> {
     let shown = session.show_sample(sample);
     shown.map_err(|error| format!("no sample: {error:?}"))
 }
+
+/// Variables with the name and the company that go on the report.
+const AUTHOR: &str = "BJC_REPORT_AUTHOR";
+const COMPANY: &str = "BJC_REPORT_COMPANY";
 
 /// Longest wait for the finite element calculation.
 const FEM_LIMIT: Duration = Duration::from_secs(1200);
@@ -83,6 +89,8 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     }
+    session.author.name = std::env::var(AUTHOR).unwrap_or_default();
+    session.author.company = std::env::var(COMPANY).unwrap_or_default();
     session.fem.enabled = std::env::args().nth(3).as_deref() == Some("fem");
     session.confirm();
     if !await_fem(&mut session) {
@@ -93,8 +101,8 @@ fn main() -> ExitCode {
         eprintln!("{}", issue_text(issue));
     }
     let meta = Meta {
-        file: None,
-        date: "01.01.2026 12:00".to_string(),
+        file: session.file_name(),
+        date: Local::now().format(tr("format.date")).to_string(),
     };
     match report::write(&target, &session, &meta) {
         Ok(()) => ExitCode::SUCCESS,

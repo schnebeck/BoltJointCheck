@@ -10,6 +10,7 @@
 use std::path::Path;
 use std::time::Duration;
 
+use bjc_core::document::Document;
 use bjc_core::model::Joint;
 use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui, Vec2};
 
@@ -66,6 +67,7 @@ fn edit_menu(ui: &mut Ui, session: &mut Session) {
             session.redo();
         } else if clear.clicked() {
             session.joint = Joint::default();
+            session.document = Document::default();
         }
         if undo.clicked() || redo.clicked() || clear.clicked() {
             ui.close();

@@ -14,6 +14,10 @@ pub enum Cell {
     /// Text named by its key in the localization file.
     Label(&'static str),
     Number(f64),
+    /// Smallest value that a check allows.
+    AtLeast(f64),
+    /// Largest value that a check allows.
+    AtMost(f64),
 }
 
 impl Cell {

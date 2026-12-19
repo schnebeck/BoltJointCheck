@@ -21,6 +21,7 @@ pub mod calc;
 pub mod countersunk;
 pub mod coverage;
 pub mod data;
+pub mod document;
 pub mod eccentric;
 pub mod endurance;
 mod examples;

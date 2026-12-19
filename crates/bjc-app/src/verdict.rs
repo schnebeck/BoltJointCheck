@@ -15,7 +15,9 @@
 //! warned with those rows named when some stay under the required value,
 //! failed with the failing rows named when one does not hold, and failed
 //! as well when a calculation broke off. Rows without a verdict, such as
-//! those without a load, do not count.
+//! those without a load, do not count. The table of the checks holds every
+//! check once; the rows of the other tables name the places that fail and
+//! are not counted again.
 
 use bjc_core::table::{Cell, ResultTable};
 
@@ -28,6 +30,10 @@ use crate::texts::{cell_text, table_title};
 pub const FULFILLED: &str = "verdict.fulfilled";
 pub const FAILED: &str = "verdict.failed";
 pub const WARNED: &str = "verdict.below_required";
+/// Start of the keys of this section, which also state why a step has no value.
+pub const SECTION: &str = "verdict.";
+/// Title of the table that holds every check once.
+pub const CHECKS: &str = "table.checks";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Outcome {
@@ -61,6 +67,8 @@ fn naming(row: &[Cell]) -> String {
 #[derive(Default)]
 struct Tally {
     fulfilled: usize,
+    failed_count: usize,
+    warned_count: usize,
     /// Step, quantity and table of each failing row.
     failed: Vec<String>,
     /// Step, quantity and table of each row under the required safety.
@@ -72,15 +80,18 @@ struct Tally {
 impl Tally {
     fn count(&mut self, tables: &[ResultTable]) {
         for table in tables {
+            let count = usize::from(table.title == CHECKS);
             for row in &table.rows {
                 if row.contains(&Cell::Label(FULFILLED)) {
-                    self.fulfilled += 1;
+                    self.fulfilled += count;
                 }
                 let line = || fill("verdict.line", &[&naming(row), &table_title(table)]);
                 if row.contains(&Cell::Label(FAILED)) {
+                    self.failed_count += count;
                     self.failed.push(line());
                 }
                 if row.contains(&Cell::Label(WARNED)) {
+                    self.warned_count += count;
                     self.warned.push(line());
                 }
             }
@@ -112,7 +123,7 @@ fn tally(session: &Session, checked: &Checked) -> Tally {
 /// The verdict of the confirmed input; none while no row has a verdict.
 pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
     let tally = tally(session, checked);
-    let total = tally.fulfilled + tally.warned.len() + tally.failed.len();
+    let total = tally.fulfilled + tally.warned_count + tally.failed_count;
     if !tally.failed.is_empty() || tally.broken {
         let mut lines = tally.failed.clone();
         if tally.broken {
@@ -121,7 +132,7 @@ pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
         let headline = if tally.failed.is_empty() {
             tr("verdict.incomplete").to_string()
         } else {
-            let counts = [tally.failed.len().to_string(), total.to_string()];
+            let counts = [tally.failed_count.to_string(), total.to_string()];
             fill("verdict.some_failed", &[&counts[0], &counts[1]])
         };
         return Some(Verdict {
@@ -139,7 +150,7 @@ pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
         });
     }
     if !tally.warned.is_empty() {
-        let counts = [tally.warned.len().to_string(), total.to_string()];
+        let counts = [tally.warned_count.to_string(), total.to_string()];
         return Some(Verdict {
             outcome: Outcome::Warned,
             headline: fill("verdict.some_warned", &[&counts[0], &counts[1]]),

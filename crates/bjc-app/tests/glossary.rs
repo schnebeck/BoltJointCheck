@@ -111,7 +111,7 @@ fn name(cell: &Cell) -> String {
     match cell {
         Cell::Text(text) => text.clone(),
         Cell::Label(key) => key.to_string(),
-        Cell::Number(value) => value.to_string(),
+        Cell::Number(value) | Cell::AtLeast(value) | Cell::AtMost(value) => value.to_string(),
     }
 }
 

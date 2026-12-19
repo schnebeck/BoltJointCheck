@@ -7,17 +7,21 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use bjc_core::calc::CalcKind;
+use bjc_core::model::Joint;
 use bjc_core::table::{Cell, ResultTable};
 
+use super::assumptions;
+use super::cover::{self, Field, Signature};
 use super::fem;
 use super::inputs;
 use super::sketch::{self, Sketch};
+use crate::basis;
 use crate::i18n::{fill, tr};
-use crate::markup;
 use crate::messages::{failure_text, issue_text};
 use crate::session::{CalcRun, Session};
 use crate::texts::{cell_text, column_head, table_title};
-use crate::verdict::{self, Verdict};
+use crate::verdict::Verdict;
 
 /// Facts about the report that the session does not hold.
 pub struct Meta {
@@ -43,11 +47,20 @@ pub enum Block {
     Sketch(Sketch),
     /// The overall verdict in a frame.
     Verdict(Verdict),
+    /// The title block of the first page.
+    Fields(Vec<Field>),
+    /// One point of a list.
+    Point(String),
+    Signatures(Vec<Signature>),
+    PageBreak,
 }
 
 pub(super) fn result_table(table: &ResultTable) -> TextTable {
     let is_number = |index: usize| {
-        let cell = |row: &Vec<Cell>| matches!(row[index], Cell::Number(_));
+        let cell = |row: &Vec<Cell>| {
+            let cell = &row[index];
+            matches!(cell, Cell::Number(_) | Cell::AtLeast(_) | Cell::AtMost(_))
+        };
         table.rows.iter().any(cell)
     };
     let row_texts = |row: &Vec<Cell>| {
@@ -64,12 +77,16 @@ pub(super) fn result_table(table: &ResultTable) -> TextTable {
     }
 }
 
-fn run(blocks: &mut Vec<Block>, run: &CalcRun) {
+fn run(blocks: &mut Vec<Block>, joint: &Joint, run: &CalcRun) {
     blocks.push(Block::Heading(tr(run.kind.key()).to_string()));
     match &run.outcome {
         Err(error) => blocks.push(Block::Text(failure_text(*error).to_string())),
         Ok(tables) => {
-            blocks.push(Block::Text(tr(run.kind.basis_key()).to_string()));
+            // The other calculations have their basis in its own chapter.
+            if run.kind == CalcKind::BeddedBeam {
+                let basis = basis::taken(run.kind, joint).into_iter();
+                blocks.extend(basis.map(|text| Block::Text(text.to_string())));
+            }
             blocks.extend(tables.iter().map(|table| Block::Table(result_table(table))));
             let note = crate::messages::thread_span_note(tables);
             blocks.extend(note.map(|text| Block::Text(text.to_string())));
@@ -80,14 +97,8 @@ fn run(blocks: &mut Vec<Block>, run: &CalcRun) {
 /// Blocks of the report, or nothing while the input is not confirmed.
 pub fn blocks(session: &Session, meta: &Meta) -> Option<Vec<Block>> {
     let checked = session.checked().filter(|checked| checked.is_confirmed())?;
-    let unsaved = || tr("report.unsaved").to_string();
-    let file = meta.file.as_deref().map_or_else(unsaved, markup::literal);
-    let mut blocks = vec![
-        Block::Title(tr("report.title").to_string()),
-        Block::Text(fill("report.file", &[&file])),
-        Block::Text(fill("report.date", &[&meta.date])),
-    ];
-    blocks.extend(verdict::of(session, checked).map(Block::Verdict));
+    let mut blocks = cover::blocks(session, checked, meta);
+    blocks.extend(assumptions::blocks(session, checked));
     blocks.push(Block::Heading(tr("report.inputs").to_string()));
     blocks.extend(sketch::top_view(&session.joint).map(Block::Sketch));
     blocks.extend(inputs::tables(&session.joint).into_iter().map(Block::Table));
@@ -101,7 +112,7 @@ pub fn blocks(session: &Session, meta: &Meta) -> Option<Vec<Block>> {
     }
     blocks.extend(fem::blocks(session));
     for item in &checked.runs {
-        run(&mut blocks, item);
+        run(&mut blocks, &session.joint, item);
     }
     Some(blocks)
 }

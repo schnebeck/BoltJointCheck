@@ -19,6 +19,7 @@ use bjc_core::validate::{validate, Section};
 use super::{
     bedded_choice, bolt_places, hint, input_assembly, input_bodies, input_fem, input_issues,
     input_loading, input_loads, input_materials, input_patterns, method_choice, pattern_wizard,
+    report_fields,
 };
 use crate::i18n::tr;
 use crate::session::{Selection, Session};
@@ -98,6 +99,7 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
     egui::ScrollArea::both()
         .auto_shrink([false, false])
         .show(ui, |ui| {
+            report_fields::document(ui, &mut session.document);
             let joint = &mut session.joint;
             // The findings describe the input as the frame starts.
             let issues = validate(joint);

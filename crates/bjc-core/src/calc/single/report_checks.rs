@@ -8,7 +8,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::fatigue::Fatigue;
-use super::{report_eccentric, report_shear, report_yielding, span, supplied_report, Verification};
+use super::{
+    report_bounds, report_eccentric, report_shear, report_yielding, span, supplied_report,
+    Verification,
+};
 use crate::fittings::Nut;
 use crate::model::Bolt;
 use crate::table::{Cell, Column, ResultTable};
@@ -208,6 +211,7 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
         ]);
     }
     rows.extend(report_shear::rows(result));
+    let complete = |row: Vec<Cell>| report_bounds::complete(row, result, bolts);
     ResultTable {
         title: "table.checks",
         subject: String::new(),
@@ -215,10 +219,12 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
             Column::text("col.step"),
             Column::text("col.quantity"),
             Column::number("col.value", "", 3),
+            Column::text("col.required"),
             Column::text("col.unit"),
             Column::text("col.result"),
+            Column::text("col.governing"),
         ],
-        rows,
+        rows: rows.into_iter().map(complete).collect(),
     }
 }
 

@@ -32,7 +32,9 @@ for those files. The labels are those of the English interface; under
    amber passes, but with less margin than you asked for.
 4. **Cross-check** the load distribution with the other method, and a
    finite element result with the other mesh level.
-5. **Export the report** with **File → Export as PDF report**.
+5. **Export the report** with **File → Export as PDF report**. Page one is
+   there to be signed. Fill its title block under **Project data** at the
+   top of the input and with your name in the settings.
    Its footer names the program version and build, so the report can be
    reproduced later.
 
@@ -67,7 +69,7 @@ the pattern.
 **Step 1: rigid-body mechanics.** Load the sample and press
 **Check and calculate the joint**. The table “Forces per bolt” shows how the load spreads: S2 takes 6 325 N axially, S3 4 075 N,
 while S1 and S4 are pressed together. Across the joint, the two bolts on
-the load side take 1 756 N each, the other two 531 N. All 10 checks pass.
+the load side take 1 756 N each, the other two 531 N. All 8 checks pass.
 The tightest are the assembly preload (R7, F_Mzul/F_Mmax = 1.26), the
 surface pressure (S_p = 1.19) and yield in service (S_F = 1.15). The
 smallest safety against slipping, S_G = 1.48, sits at S2, above the
@@ -80,7 +82,7 @@ you whether 15 and 20 mm of steel are stiff enough for that.
 **Step 2: finite elements, coarse mesh.** Under **Calculations**,
 pick “Load distribution by finite elements”. The section
 **Finite elements** opens with the mesh grade “coarse”. Calculate again. A few seconds later
-the verification reappears with the forces of the model, and again all 10
+the verification reappears with the forces of the model, and again all 8
 checks pass. The table “Comparison with rigid-body mechanics” puts the two methods side by side:
 
 | Bolt | F_A FE | F_A rigid | F_Q FE | F_Q rigid | S_G FE | S_G rigid |
@@ -130,7 +132,7 @@ interface by friction alone. The guideline works this example through, so
 you can check that your input is right before you trust the program with a
 joint of your own.
 
-**Step 1: rigid-body mechanics.** Load and calculate. All 8 checks pass.
+**Step 1: rigid-body mechanics.** Load and calculate. All 5 checks pass.
 The clamp load against slipping F_KQerf = 56.41 kN and S_G = 1.31 match the
 guideline. The friction radius r_a = 19.5 mm, which Part 1 uses to turn
 the torque into a transverse force, is part of the input.
@@ -172,7 +174,7 @@ bends the joint with 2.4 kN·m.
 **Step 1: rigid-body mechanics.** Load and calculate. The load spreads
 linearly over the bolt circle: S-1 takes 6 667 N, S-5 opposite is pressed
 by the same amount, and S-3 and S-7 on the neutral axis take nothing. All
-6 checks pass. The tightest are yield in service (S_F = 1.08) and the
+5 checks pass. The tightest are yield in service (S_F = 1.08) and the
 surface pressure on the aluminium (S_p = 1.19). There is no transverse
 load, so R12 does not apply.
 

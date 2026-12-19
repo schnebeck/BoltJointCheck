@@ -36,6 +36,7 @@ pub mod point;
 pub mod preload;
 mod report;
 mod report_bearing;
+mod report_bounds;
 mod report_checks;
 mod report_countersunk;
 mod report_eccentric;

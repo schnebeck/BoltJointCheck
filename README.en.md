@@ -111,7 +111,13 @@ are hidden to show the holes and bearing faces.
   - It handles joints the rigid-body method rejects, such as bolt patterns
     of mixed sizes, adjoining tubes and O-ring seals.
 
-Results come as tables in the program and as a PDF report.
+Results come as tables in the program and as a PDF report. Page one of the
+report is made for signing: title block, verdict, each safety margin next to
+the value it has to reach and the bolt that governs it, and an assembly card
+with the tightening torque. The assumptions follow, with a table that shows
+which of the assumed values are program defaults and which were entered. Your
+name and company come from the settings and are never written to a project
+file.
 
 ## How far you can trust it
 

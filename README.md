@@ -528,7 +528,9 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   Projektdatei mit der Endung `.bjc`. Dateien mit der Endung `.mcalc` aus
   den Versionen 1.x, die MCalc heißen, haben dasselbe Format und lassen sich
   ebenso öffnen und speichern. Eine Projektdatei enthält die Verbindung und die
-  gewählten Berechnungen, keine Ergebnisse. Die Verbindung steht unter
+  gewählten Berechnungen, keine Ergebnisse. Die Angaben zum Projekt für das
+  Protokoll stehen unter `[document]` (`project`, `part`, `drawing`,
+  `revision`, `checker`). Die Verbindung steht unter
   `joint`: die Körper als `[[joint.bodies]]` mit ihrem Werkstoff, die
   Schraubentypen als `[[joint.fasteners]]` mit Mutter, Senkung und Scheiben
   als Untertabellen, die Lochbilder als `[[joint.patterns]]` mit
@@ -560,8 +562,14 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   Umfang. Ohne den Abschnitt gelten die Vorgaben; gespeichert wird nur,
   was von ihnen abweicht.
 - **PDF-Protokoll**: Nach der Prüfung der Verbindung schreibt das Programm
-  ein Protokoll im Format A4 mit Draufsicht, allen Eingaben, dem Ergebnis der
-  Eingabeprüfung und den Ergebnistabellen jeder Berechnung. Die
+  ein Protokoll im Format A4. Die erste Seite ist zum Unterschreiben gedacht:
+  Schriftfeld mit Projekt, Bauteil, Zeichnungsnummer und Revision, das
+  Urteil, jede Sicherheit mit gefordertem Wert und maßgebender Schraube, die
+  Montagevorgabe mit dem Anziehdrehmoment und zwei Zeilen für Bearbeiter und
+  Prüfer. Danach folgen die Annahmen und Grenzen mit der Herkunft der
+  angesetzten Werte, Draufsicht, alle Eingaben, das Ergebnis der
+  Eingabeprüfung und die Ergebnistabellen jeder Berechnung. Das
+  Anziehdrehmoment der Montagevorgabe ist auf drei Stellen abgerundet. Die
   Schraubentypen stehen nebeneinander in einer Tabelle mit einer Spalte je
   Typ, bei mehr als drei Typen in weiteren Tabellen. Der Text des
   Protokolls ist durchsuchbar.
@@ -578,6 +586,11 @@ Ganz oben in den Einstellungen steht die Sprache. Oberfläche, Ergebnisse und
 PDF-Protokoll wechseln sofort; die Formelzeichen bleiben in jeder Sprache die
 der VDI 2230. Ohne eigene Wahl folgt BoltJointCheck der Sprache des Systems, und wo es
 diese nicht kennt, spricht es Englisch.
+
+Darunter stehen Name, Firma und Abteilung des Bearbeiters. Sie erscheinen auf
+dem PDF-Protokoll und bleiben auf dem Rechner: In die Projektdatei kommen sie
+nicht, wer sie weitergibt, gibt also keinen Namen weiter. Der Prüfer gehört
+zum Projekt und steht in der Projektdatei.
 
 BoltJointCheck merkt sich beim Beenden seine Einstellungen und stellt sie beim
 nächsten Start wieder her: Größe und Lage des Fensters und damit den

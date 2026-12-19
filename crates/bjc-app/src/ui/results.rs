@@ -10,11 +10,14 @@
 use eframe::egui::{self, Ui};
 
 use super::{cells, input_issues, result_fem, result_verdict};
+use bjc_core::calc::CalcKind;
+use bjc_core::model::Joint;
 use bjc_core::table::{Cell, ResultTable};
 use bjc_core::validate::Issue;
 
+use crate::basis;
 use crate::glossary;
-use crate::i18n::tr;
+use crate::i18n::{fill, tr};
 use crate::messages::failure_text;
 use crate::session::{CalcRun, Session};
 use crate::texts::{cell_text, column_head, table_title};
@@ -46,7 +49,7 @@ fn column_texts(table: &ResultTable, index: usize) -> Vec<String> {
         .zip(&table.rows)
         .map(|(text, row)| match row[index] {
             Cell::Number(_) => format!("{text:>width$}"),
-            Cell::Text(_) | Cell::Label(_) => text.clone(),
+            _ => text.clone(),
         })
         .collect()
 }
@@ -71,7 +74,7 @@ pub(super) fn table(ui: &mut Ui, id: (usize, usize), table: &ResultTable) {
                     let shown = match (cell, verdict) {
                         (_, Some(color)) => ui.colored_label(color, text),
                         (Cell::Number(_), None) => ui.monospace(text),
-                        (Cell::Text(_) | Cell::Label(_), None) => cells::formula(ui, text),
+                        (_, None) => cells::formula(ui, text),
                     };
                     cells::explained(shown, glossary::of_entry(column, cell));
                 }
@@ -80,7 +83,20 @@ pub(super) fn table(ui: &mut Ui, id: (usize, usize), table: &ResultTable) {
         });
 }
 
-fn run(ui: &mut Ui, run_index: usize, run: &CalcRun) {
+/// What the calculation takes as given and what it leaves out, as points.
+fn points(ui: &mut Ui, joint: &Joint, kind: CalcKind) {
+    for point in basis::taken(kind, joint) {
+        cells::formula(ui, &fill("basis.point", &[point]));
+    }
+    if kind == CalcKind::SingleBolt {
+        ui.label(tr("basis.omitted"));
+        for point in basis::omitted(joint, false) {
+            cells::formula(ui, &fill("basis.point", &[point]));
+        }
+    }
+}
+
+fn run(ui: &mut Ui, joint: &Joint, run_index: usize, run: &CalcRun) {
     ui.add_space(8.0);
     ui.strong(tr(run.kind.key()));
     match &run.outcome {
@@ -88,7 +104,7 @@ fn run(ui: &mut Ui, run_index: usize, run: &CalcRun) {
             ui.colored_label(ui.visuals().error_fg_color, failure_text(*error));
         }
         Ok(tables) => {
-            cells::formula(ui, tr(run.kind.basis_key()));
+            points(ui, joint, run.kind);
             // One table below the other, in the order of the report.
             for (table_index, item) in tables.iter().enumerate() {
                 ui.add_space(TABLE_GAP);
@@ -125,7 +141,7 @@ pub fn show(ui: &mut Ui, session: &Session) {
             // verification with its loads, then the further calculations.
             result_fem::show(ui, session);
             for (run_index, item) in checked.runs.iter().enumerate() {
-                run(ui, run_index, item);
+                run(ui, &session.joint, run_index, item);
             }
         });
 }

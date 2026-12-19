@@ -18,6 +18,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::calc::CalcKind;
+use crate::document::Document;
 use crate::model::Joint;
 
 pub const FORMAT: u32 = 1;
@@ -34,6 +35,9 @@ pub struct Project {
     pub format: u32,
     /// Calculations that run on confirmation.
     pub calculations: Vec<CalcKind>,
+    /// What names the joint on the report.
+    #[serde(default, skip_serializing_if = "Document::is_empty")]
+    pub document: Document,
     pub joint: Joint,
 }
 
@@ -81,6 +85,7 @@ impl Project {
         Project {
             format: FORMAT,
             calculations,
+            document: Document::default(),
             joint,
         }
     }

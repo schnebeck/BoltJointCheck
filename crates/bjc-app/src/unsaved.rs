@@ -37,11 +37,12 @@ pub enum Pending {
 impl Session {
     /// True if the input differs from the kept one.
     pub fn modified(&self) -> bool {
-        self.joint != self.kept
+        self.joint != self.kept || self.document != self.kept_document
     }
 
     /// Takes the input of this moment as the kept one.
     pub fn keep(&mut self) {
         self.kept.clone_from(&self.joint);
+        self.kept_document.clone_from(&self.document);
     }
 }

@@ -106,7 +106,7 @@ fn slip_row(slips: &[f64]) -> (Cell, Cell) {
     let key = Cell::Label("sym.slip_safety");
     for row in tables.iter().flat_map(|table| &table.rows) {
         if row.first() == Some(&Cell::text("R12")) && row.contains(&key) {
-            return (row[2].clone(), row.last().unwrap().clone());
+            return (row[2].clone(), row[5].clone());
         }
     }
     panic!("no R12 row of the model");
@@ -160,5 +160,5 @@ fn r2_compares_the_smallest_residual_clamp_with_f_kp() {
     let held = clamp_verdict(residuals.clone(), 3000.0);
     let short = clamp_verdict(residuals, 5000.0);
     assert_eq!(held[2], Cell::Number(4000.0));
-    assert_ne!(held.last(), short.last());
+    assert_ne!(held[5], short[5]);
 }

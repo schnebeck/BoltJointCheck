@@ -17,6 +17,7 @@ fn changed() -> Session {
     session.shown.loads = !session.shown.loads;
     session.joint.fem.mesh = MeshLevel::Fine;
     session.joint.fem.preload = Some(12_345.0);
+    session.author.name = "First Person".to_string();
     session
 }
 
@@ -29,6 +30,7 @@ fn a_new_session_takes_over_the_kept_settings() {
     assert_eq!(new.selections[0].enabled, old.selections[0].enabled);
     assert_eq!(new.shown.loads, old.shown.loads);
     assert_eq!(new.joint.fem.mesh, MeshLevel::Fine);
+    assert_eq!(new.author, old.author);
     // The preload belongs to the project.
     assert_eq!(new.joint.fem.preload, Session::default().joint.fem.preload);
 }
@@ -48,4 +50,5 @@ fn the_settings_survive_the_text_of_the_storage() {
     let back: Preferences = ron::from_str(&text).expect("settings");
     assert_eq!(back.methods, kept.methods);
     assert_eq!(back.solver, kept.solver);
+    assert_eq!(back.author, kept.author);
 }

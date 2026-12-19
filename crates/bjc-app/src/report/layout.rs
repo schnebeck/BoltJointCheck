@@ -9,7 +9,6 @@
 
 use super::content::{Block, TextTable};
 use super::sheet::{Sheet, PAGE_HEIGHT, PAGE_WIDTH};
-use super::sketch::Sketch;
 use crate::i18n::fill;
 
 pub(super) const MARGIN: f32 = 18.0;
@@ -24,7 +23,7 @@ const TABLE_SIZE: f32 = 9.0;
 const FOOTER_SIZE: f32 = 8.0;
 const COLUMN_GAP: f32 = 4.5;
 pub(super) const BLOCK_GAP: f32 = 3.0;
-const SKETCH_HEIGHT: f32 = 62.0;
+pub(super) const SKETCH_HEIGHT: f32 = 62.0;
 const RULE: f32 = 0.5;
 const RULE_SHADE: f32 = 0.45;
 /// Rows that stay together with the head of a table at the foot of a page.
@@ -37,17 +36,21 @@ pub(super) struct Flow<'a> {
 }
 
 impl Flow<'_> {
+    fn next_page(&mut self) {
+        self.sheet.add_page();
+        self.top = MARGIN;
+    }
+
     /// Starts a page unless `height` still fits on the last one.
     pub(super) fn reserve(&mut self, height: f32) {
         if self.top + height > BOTTOM {
-            self.sheet.add_page();
-            self.top = MARGIN;
+            self.next_page();
         }
     }
 
-    fn line(&mut self, text: &str, size: f32) {
+    pub(super) fn line(&mut self, text: &str, size: f32, indent: f32) {
         self.reserve(Sheet::line_height(size));
-        self.sheet.text(text, size, MARGIN, self.top);
+        self.sheet.text(text, size, MARGIN + indent, self.top);
         self.top += Sheet::line_height(size);
     }
 
@@ -58,6 +61,11 @@ impl Flow<'_> {
 
     /// Text broken between words at the width of the page.
     pub(super) fn paragraph(&mut self, text: &str, size: f32) {
+        self.indented(text, size, 0.0);
+    }
+
+    /// The same with every line `indent` away from the margin.
+    pub(super) fn indented(&mut self, text: &str, size: f32, indent: f32) {
         let mut line = String::new();
         for word in text.split_whitespace() {
             let longer = if line.is_empty() {
@@ -65,21 +73,23 @@ impl Flow<'_> {
             } else {
                 format!("{line} {word}")
             };
-            if self.sheet.width(&longer, size) > USABLE && !line.is_empty() {
-                self.line(&line, size);
+            if self.sheet.width(&longer, size) > USABLE - indent && !line.is_empty() {
+                self.line(&line, size, indent);
                 line = word.to_string();
             } else {
                 line = longer;
             }
         }
         if !line.is_empty() {
-            self.line(&line, size);
+            self.line(&line, size, indent);
         }
     }
 
-    fn heading(&mut self, text: &str) {
+    /// A heading with room for what follows it: `next` is the height that
+    /// stays with it on the page.
+    fn heading(&mut self, text: &str, next: f32) {
         self.top += 2.0 * BLOCK_GAP;
-        self.reserve(Sheet::line_height(HEADING_SIZE) + HEAD_ROWS * Sheet::line_height(TEXT_SIZE));
+        self.reserve(Sheet::line_height(HEADING_SIZE) + next);
         self.paragraph(text, HEADING_SIZE);
         self.top += 0.8;
         self.rule();
@@ -135,7 +145,9 @@ impl Flow<'_> {
         let widths: Vec<f32> = (0..count).map(|index| widest(index, size)).collect();
         let row_height = Sheet::line_height(size);
         self.reserve(Sheet::line_height(TEXT_SIZE) + HEAD_ROWS * row_height);
-        self.line(&table.caption, TEXT_SIZE);
+        if !table.caption.is_empty() {
+            self.line(&table.caption, TEXT_SIZE, 0.0);
+        }
         self.table_head(table, &widths, size, gap);
         for row in &table.rows {
             if self.top + row_height > BOTTOM {
@@ -146,46 +158,30 @@ impl Flow<'_> {
         }
         self.top += 1.5 * BLOCK_GAP;
     }
+}
 
-    /// The sketch keeps its proportions and fills the box left of the page.
-    fn sketch(&mut self, sketch: &Sketch) {
-        self.reserve(SKETCH_HEIGHT + Sheet::line_height(TEXT_SIZE));
-        self.line(&sketch.caption, TEXT_SIZE);
-        let span = [sketch.max[0] - sketch.min[0], sketch.max[1] - sketch.min[1]];
-        let scale =
-            (f64::from(USABLE) / span[0].max(1.0)).min(f64::from(SKETCH_HEIGHT) / span[1].max(1.0));
-        let top = self.top;
-        let place = |point: &[f64; 2]| {
-            let across = (point[0] - sketch.min[0]) * scale;
-            let down = (sketch.max[1] - point[1]) * scale;
-            [MARGIN + across as f32, top + down as f32]
-        };
-        for outline in &sketch.outlines {
-            let points: Vec<[f32; 2]> = outline.iter().map(place).collect();
-            self.sheet.stroke(&points, true, RULE, 0.0);
-        }
-        for (point, name) in &sketch.names {
-            let [left, bottom] = place(point);
-            self.sheet.text(
-                name,
-                FOOTER_SIZE,
-                left + 0.5,
-                bottom - Sheet::line_height(FOOTER_SIZE),
-            );
-        }
-        self.top += (span[1] * scale) as f32 + 2.0 * BLOCK_GAP;
+/// Height of the block behind a heading that stays with the heading.
+fn kept_height(next: Option<&Block>) -> f32 {
+    let line = Sheet::line_height(TEXT_SIZE);
+    match next {
+        Some(Block::Sketch(_)) => SKETCH_HEIGHT + 2.0 * line + 2.0 * BLOCK_GAP,
+        _ => HEAD_ROWS * line,
     }
 }
 
 pub fn flow(sheet: &mut Sheet, blocks: &[Block]) {
     let mut flow = Flow { sheet, top: MARGIN };
-    for block in blocks {
+    for (index, block) in blocks.iter().enumerate() {
+        let after_point = index > 0 && matches!(blocks[index - 1], Block::Point(_));
+        if after_point && !matches!(block, Block::Point(_)) {
+            flow.top += BLOCK_GAP;
+        }
         match block {
             Block::Title(text) => {
                 flow.paragraph(text, TITLE_SIZE);
                 flow.top += BLOCK_GAP;
             }
-            Block::Heading(text) => flow.heading(text),
+            Block::Heading(text) => flow.heading(text, kept_height(blocks.get(index + 1))),
             Block::Text(text) => {
                 flow.paragraph(text, TEXT_SIZE);
                 flow.top += 0.5 * BLOCK_GAP;
@@ -193,6 +189,10 @@ pub fn flow(sheet: &mut Sheet, blocks: &[Block]) {
             Block::Table(table) => flow.table(table),
             Block::Sketch(sketch) => flow.sketch(sketch),
             Block::Verdict(found) => flow.verdict(found),
+            Block::Fields(fields) => flow.fields(fields),
+            Block::Point(text) => flow.point(text),
+            Block::Signatures(lines) => flow.signatures(lines),
+            Block::PageBreak => flow.next_page(),
         }
     }
 }
