@@ -37,6 +37,43 @@ Im Beispiel `bolt-pattern.mcalc` greift eine schräge Kraft neben dem
 Lochbild an. Die Ansicht zeigt den Lastpfeil, die Ergebnistabelle die Längs-
 und Querkräfte jeder Schraube und die höchstbelasteten Schrauben.
 
+### FE-Rechnung im Bild
+
+Nach der FE-Rechnung zeigt die Ansicht das Netz, auf dem gerechnet wurde,
+gefärbt nach dem gewählten Ergebnis. Die vier Bilder stammen aus
+`flange-circle.mcalc`, gerechnet mit Volumenschrauben auf dem feinen Netz:
+Acht Schrauben M6 verbinden einen Flansch aus Vergütungsstahl mit einem
+Blinddeckel aus Aluminium. Der Deckel ist an seinem Umfang gehalten, am
+Ende des Rohrs greift ein Biegemoment von 2400 Nm an.
+
+![FE-Netz des Flanschs, gefärbt nach der Vergleichsspannung unter Betriebslast, die Verformung 200-fach überhöht](docs/screenshots/fe-stress.png)
+
+Die Vergleichsspannung nach von Mises unter Betriebslast, die Verformung
+200-fach überhöht. Am höchsten ist sie unter den Schraubenköpfen. Die
+Farbskala endet dort, wo 98 % der Fläche von Körpern und Scheiben
+darunterliegen; so bleibt auch der Verlauf im Flansch zu sehen, und die
+Legende nennt den Spitzenwert dazu.
+
+![Pressung in der Trennfuge nach dem Vorspannen, von oben gesehen](docs/screenshots/fe-pressure-preload.png)
+
+Die Pressung in der Trennfuge nach dem Vorspannen, von oben gesehen. Jede
+Schraube drückt einen Ring um ihre Bohrung an. Zwischen den Schrauben
+lässt die Pressung nach, und am Außenrand liegen die Teile stellenweise
+schon jetzt nicht mehr aufeinander (grau).
+
+![Zustand der Trennfuge unter dem Biegemoment: eine Hälfte offen, die andere angedrückt](docs/screenshots/fe-interface-state.png)
+
+Unter dem Biegemoment öffnet sich die Fuge auf der gezogenen Seite (grau).
+Auf der gedrückten Seite bleibt sie geschlossen und gleitet in ihrer Ebene
+(orange); grün wären haftende Stellen.
+
+![Verschiebung durch die Betriebslast allein, 500-fach überhöht](docs/screenshots/fe-displacement-load.png)
+
+Die Verschiebung durch die Betriebslast allein, 500-fach überhöht: Die
+Farben zeigen, wie weit sich jeder Punkt gegenüber dem vorgespannten Zustand
+bewegt. Die Schrauben sind ausgeblendet, damit Bohrungen und Auflagen zu
+sehen sind.
+
 ## Arbeitsweise
 
 1. **Körper**: verspannte Teile als Rechteck, Scheibe oder Ring mit Lage und

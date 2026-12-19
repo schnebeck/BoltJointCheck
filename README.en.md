@@ -42,7 +42,7 @@ In the sample `bolt-pattern.mcalc` an oblique force acts beside the bolt
 pattern. The view shows the load arrow; the table lists the axial and
 transverse force of every bolt and names the most loaded ones.
 
-After a finite element run the switch “FE-Netz” replaces the model by the
+After a finite element run the switch “FE mesh” replaces the model by the
 mesh the run used, with the edges of its elements. It can be coloured by
 part, by the displacement, by the von Mises stress, or by the pressure or
 the state of the interfaces (sticking, sliding, open), under the preload or
@@ -61,6 +61,36 @@ their two ends. Solid bolts show with their own mesh. The switch
 “Bolts” hides bolts, nuts and washers in the model and in the mesh, so
 the holes and bearing faces come into sight; hidden parts do not count
 for the colour scale.
+
+The pictures below come from `flange-circle.mcalc` run with solid bolts on
+the fine mesh. Eight M6 bolts join a quenched and tempered steel flange
+to an aluminium blind flange; the blind flange is held at its
+rim, and a bending moment of 2400 Nm acts at the end of the tube.
+
+![FE mesh of the flange coloured by the equivalent stress under working load, deformation magnified 200 times](docs/screenshots/en/fe-stress.png)
+
+Von Mises stress under the working load, with the deformation magnified 200
+times. It peaks under the bolt heads; since the scale stops where 98 % of
+the area of bodies and washers lies below, the gradient across the flange
+stays visible, and the legend gives the peak value.
+
+![Interface pressure after preloading, seen from above](docs/screenshots/en/fe-pressure-preload.png)
+
+Interface pressure after preloading, seen from above. Each bolt presses a
+ring around its hole; between the bolts the pressure fades, and at the outer
+rim the parts already lift off in places (grey).
+
+![State of the interface under the bending moment: one half open, the other pressed together](docs/screenshots/en/fe-interface-state.png)
+
+The bending moment opens the interface on the side it pulls (grey). On the
+other side the interface stays closed and slides in its plane (orange);
+sticking areas would show green.
+
+![Displacement caused by the working load alone, magnified 500 times](docs/screenshots/en/fe-displacement-load.png)
+
+Displacement caused by the working load alone, magnified 500 times: the
+colours give how far each point moves from the preloaded state. The bolts
+are hidden to show the holes and bearing faces.
 
 ## What it calculates
 
