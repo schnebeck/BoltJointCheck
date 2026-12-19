@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/tie.py
+# BoltJointCheck - tools/fem_reference/tie.py
 # Ties every node of one surface to the nearest point of another.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

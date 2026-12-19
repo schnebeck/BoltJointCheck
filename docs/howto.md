@@ -1,8 +1,8 @@
-# MCalc anwenden: Schritt für Schritt zu einem belastbaren Ergebnis
+# BoltJointCheck anwenden: Schritt für Schritt zu einem belastbaren Ergebnis
 
 *English version: [howto.en.md](howto.en.md)*
 
-Ein Nachweis ist so gut wie die Verbindung, die er beschreibt. MCalc rechnet
+Ein Nachweis ist so gut wie die Verbindung, die er beschreibt. BoltJointCheck rechnet
 jede Eingabe durch, auch eine, die nicht zur Wirklichkeit passt. Belastbar
 ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
 
@@ -15,7 +15,7 @@ ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
 Diese Anleitung geht die vier Punkte an drei Beispielen durch. Alle drei
 stecken im Programm und lassen sich über **Datei → Beispiele** laden; die
 Projektdateien liegen auch im Ordner `samples/`. Die Zahlen unten hat
-MCalc 1.0.0 mit diesen Dateien gerechnet.
+Version 1.0.0 mit diesen Dateien gerechnet.
 
 ## Der Ablauf in Kürze
 
@@ -59,7 +59,7 @@ die Tabellen von VDI 2230 Blatt 1.
 ## Beispiel 1: Ein Schraubenfeld unter schräger Kraft
 
 Beispiel „Schraubenfeld mit vier Schrauben M12“, Datei
-`samples/bolt-pattern.mcalc`: zwei Stahlplatten, 20 und 15 mm dick, mit vier
+`samples/bolt-pattern.bjc`: zwei Stahlplatten, 20 und 15 mm dick, mit vier
 Schrauben M12 auf einem Rechteck von 80 × 150 mm. Die Kraft L1 zieht mit
 8 kN längs der Schrauben und schiebt mit 3 kN quer; sie greift 60 mm über
 der Trennfuge und 120 mm neben der Feldmitte an. Die Querkraft dreht das
@@ -131,7 +131,7 @@ nicht.
 ## Beispiel 2: Ein Drehmoment, das nur die Reibung trägt
 
 Beispiel „VDI 2230 Blatt 1, Beispiel B3“, Datei
-`samples/vdi-2230-1-b3.mcalc`: ein Schwungrad, mit einer hohlen
+`samples/vdi-2230-1-b3.bjc`: ein Schwungrad, mit einer hohlen
 Zentralschraube M27×2 an die Kurbelwelle geschraubt. Das Drehmoment
 M_Y = 110 N·m geht allein über die Reibung der Trennfuge. Die Richtlinie
 rechnet das Beispiel vor; damit lässt sich prüfen, ob die Eingabe stimmt,
@@ -174,7 +174,7 @@ Fasen und Bohrungen bestimmen, wo die Pressung liegt.
 ## Beispiel 3: Ein Flansch unter Biegung, zwei Rechenwege im Vergleich
 
 Beispiel „Flanschdeckel mit Kreismuster 8 × M6 und Rohr unter
-Biegemoment“, Datei `samples/flange-circle.mcalc`: ein Stahlflansch, 22 mm
+Biegemoment“, Datei `samples/flange-circle.bjc`: ein Stahlflansch, 22 mm
 dick, am Ende eines Rohrs, mit acht Schrauben M6 an einen Blindflansch aus
 Aluminium, 24 mm dick, geschraubt. Das Rohr biegt den Flansch mit
 2,4 kN·m.
@@ -251,7 +251,7 @@ Modellkräften.
 
 ## Grenzen
 
-MCalc rechnet elastisch und für kleine Verformungen. Eine Verbindung nach
+BoltJointCheck rechnet elastisch und für kleine Verformungen. Eine Verbindung nach
 dem Beginn des Abhebens weist der Einschraubennachweis nicht nach; die
 FE-Rechnung zeigt den abgehobenen Anteil, bleibt aber eine eigene
 Ingenieurrechnung und kein Nachweis nach VDI 2230. Was die einzelnen

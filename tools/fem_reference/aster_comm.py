@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/aster_comm.py
+# BoltJointCheck - tools/fem_reference/aster_comm.py
 # Writes the Code_Aster command file of a CalculiX reference job.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

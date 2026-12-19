@@ -1,4 +1,4 @@
-# MCalc - docker/Dockerfile
+# BoltJointCheck - docker/Dockerfile
 # Toolchain image: Rust for Linux and Windows (MinGW), text checks, headless GUI capture.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

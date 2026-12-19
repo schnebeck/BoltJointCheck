@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/project.py
+# BoltJointCheck - tools/fem_reference/project.py
 # Reader of project files: bodies, fastener types, bolts, loads.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

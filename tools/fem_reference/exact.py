@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/exact.py
+# BoltJointCheck - tools/fem_reference/exact.py
 # Section forces of the bolts in equilibrium with the solution.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

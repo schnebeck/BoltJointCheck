@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/case.py
+# BoltJointCheck - tools/fem_reference/case.py
 # Case of a reference calculation: project, preload, support, load, mesh.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

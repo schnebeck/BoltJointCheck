@@ -1,0 +1,32 @@
+# BoltJointCheck - crates/bjc-setup/Cargo.toml
+# Installer for Windows: puts BoltJointCheck into the user's programs without
+# administrator rights, with the samples, a start menu entry, the file type
+# and an uninstaller.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Opus 5.5
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "bjc-setup"
+description = "Installer of BoltJointCheck for Windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "boltjointcheck-setup"
+path = "src/main.rs"
+
+[dependencies]
+bjc-l10n = { path = "../bjc-l10n" }
+
+[target.'cfg(windows)'.dependencies]
+dirs = "6"
+mslnk = "0.1"
+rfd = "0.15"
+winreg = "0.55"

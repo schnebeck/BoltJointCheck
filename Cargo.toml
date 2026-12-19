@@ -1,4 +1,4 @@
-# MCalc - Cargo.toml
+# BoltJointCheck - Cargo.toml
 # Workspace: calculation core, desktop application and its Windows installer.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -10,15 +10,15 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/mcalc-core",
-    "crates/mcalc-fem",
-    "crates/mcalc-l10n",
-    "crates/mcalc-app",
-    "crates/mcalc-setup",
+    "crates/bjc-core",
+    "crates/bjc-fem",
+    "crates/bjc-l10n",
+    "crates/bjc-app",
+    "crates/bjc-setup",
 ]
 
 [workspace.package]
-version = "1.1.1"
+version = "2.0.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 authors = ["Thorsten Schnebeck <thorsten.schnebeck@gmx.net>"]
@@ -36,7 +36,7 @@ debug = "line-tables-only"
 
 # The numerical libraries and the kernel run optimised in debug builds too;
 # unoptimised they are too slow for the solver tests.
-[profile.dev.package.mcalc-fem]
+[profile.dev.package.bjc-fem]
 opt-level = 2
 
 [profile.dev.package.fem-contact]

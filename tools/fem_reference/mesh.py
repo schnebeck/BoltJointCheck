@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/mesh.py
+# BoltJointCheck - tools/fem_reference/mesh.py
 # Meshing with gmsh and reading of the mesh.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

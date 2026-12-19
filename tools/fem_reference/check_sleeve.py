@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/check_sleeve.py
+# BoltJointCheck - tools/fem_reference/check_sleeve.py
 # Check of mesh, deck and result reading on a sleeve under axial compression.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

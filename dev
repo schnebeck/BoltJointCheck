@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MCalc - dev
+# BoltJointCheck - dev
 # Runs every build, test and check step inside the toolchain container.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -10,22 +10,22 @@
 
 set -euo pipefail
 
-IMAGE="mcalc-toolchain:1"
+IMAGE="boltjointcheck-toolchain:1"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 # Upper bound in seconds for one container run; a hanging step ends here.
-LIMIT="${MCALC_TIMEOUT:-1800}"
+LIMIT="${BJC_TIMEOUT:-1800}"
 WIN_TARGET="x86_64-pc-windows-gnu"
 
 # Commit and commit date of the tree, shown beside the version; a + after the
 # commit marks changes beyond it. A value set by the caller stays, so a copy of
 # the tree without its history can carry the one of the original.
-if [ -z "${MCALC_BUILD:-}" ] && git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
-    MCALC_BUILD="$(git -C "$ROOT" log -1 --format='%h %cs')"
+if [ -z "${BJC_BUILD:-}" ] && git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+    BJC_BUILD="$(git -C "$ROOT" log -1 --format='%h %cs')"
     if ! git -C "$ROOT" diff --quiet HEAD --; then
-        MCALC_BUILD="${MCALC_BUILD/ /+ }"
+        BJC_BUILD="${BJC_BUILD/ /+ }"
     fi
 fi
-export MCALC_BUILD="${MCALC_BUILD:-}"
+export BJC_BUILD="${BJC_BUILD:-}"
 
 # Thread count, trace, settle, grade and keep switches of the FE kernel reach the container when they are set.
 # DEV_CPUS limits the cores the container may use, CARGO_BUILD_JOBS the jobs of cargo.
@@ -36,16 +36,16 @@ in_container() {
         --user "$(id -u):$(id -g)" \
         --env HOME=/tmp \
         --env CARGO_HOME=/work/.cache/cargo \
-        --env MCALC_FEM_THREADS \
-        --env MCALC_FEM_TRACE \
-        --env MCALC_FEM_SETTLE \
-        --env MCALC_FEM_TET_GRADE \
-        --env MCALC_FEM_MESHER \
-        --env MCALC_FEM_BEARING \
-        --env MCALC_TET_KEEP \
-        --env MCALC_TET_CASES \
+        --env BJC_FEM_THREADS \
+        --env BJC_FEM_TRACE \
+        --env BJC_FEM_SETTLE \
+        --env BJC_FEM_TET_GRADE \
+        --env BJC_FEM_MESHER \
+        --env BJC_FEM_BEARING \
+        --env BJC_TET_KEEP \
+        --env BJC_TET_CASES \
         --env SHOT_PROJECT \
-        --env MCALC_BUILD \
+        --env BJC_BUILD \
         --volume "$ROOT":/work \
         --workdir /work \
         "$IMAGE" "$@"
@@ -60,8 +60,8 @@ Usage: ./dev <command>
   test     run all tests
   lint     clippy, rustfmt check and text check
   fmt      format the sources
-  linux    release build for Linux      -> dist/linux/mcalc
-  win      release build for Windows    -> dist/windows/mcalc.exe, mcalc-setup.exe
+  linux    release build for Linux      -> dist/linux/boltjointcheck
+  win      release build for Windows    -> dist/windows/boltjointcheck.exe, boltjointcheck-setup.exe
   shot     start the GUI headless and save dist/shot.png
   run ...  run any command in the container
 EOF
@@ -102,23 +102,23 @@ case "$command" in
         in_container cargo fmt --all
         ;;
     linux)
-        in_container cargo build --release --package mcalc-app
-        collect "release/mcalc" linux
-        cp "$ROOT/packaging/linux/install.sh" "$ROOT/packaging/linux/mcalc.desktop" \
-            "$ROOT/crates/mcalc-app/assets/mcalc.png" "$ROOT/dist/linux/"
+        in_container cargo build --release --package bjc-app
+        collect "release/boltjointcheck" linux
+        cp "$ROOT/packaging/linux/install.sh" "$ROOT/packaging/linux/boltjointcheck.desktop" \
+            "$ROOT/crates/bjc-app/assets/boltjointcheck.png" "$ROOT/dist/linux/"
         ;;
     win)
-        in_container cargo build --release --package mcalc-app --target "$WIN_TARGET"
-        collect "$WIN_TARGET/release/mcalc.exe" windows
-        in_container tools/check_exe.sh "dist/windows/mcalc.exe"
+        in_container cargo build --release --package bjc-app --target "$WIN_TARGET"
+        collect "$WIN_TARGET/release/boltjointcheck.exe" windows
+        in_container tools/check_exe.sh "dist/windows/boltjointcheck.exe"
         # The installer carries the program just built in itself.
-        in_container env MCALC_SETUP_PAYLOAD="/work/target/$WIN_TARGET/release/mcalc.exe" \
-            cargo build --release --package mcalc-setup --target "$WIN_TARGET"
-        collect "$WIN_TARGET/release/mcalc-setup.exe" windows
-        in_container tools/check_exe.sh "dist/windows/mcalc-setup.exe"
+        in_container env BJC_SETUP_PAYLOAD="/work/target/$WIN_TARGET/release/boltjointcheck.exe" \
+            cargo build --release --package bjc-setup --target "$WIN_TARGET"
+        collect "$WIN_TARGET/release/boltjointcheck-setup.exe" windows
+        in_container tools/check_exe.sh "dist/windows/boltjointcheck-setup.exe"
         ;;
     shot)
-        in_container cargo build --package mcalc-app
+        in_container cargo build --package bjc-app
         in_container tools/screenshot.sh "$@"
         ;;
     run)

@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/cases/flange-tube-coarse.toml
+# BoltJointCheck - tools/fem_reference/cases/flange-tube-coarse.toml
 # Flange with eight M6 bolts, with the tube of the project, moment at the end of the tube.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -7,7 +7,7 @@
 # SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-project = "../../../samples/flange-circle.mcalc"
+project = "../../../samples/flange-circle.bjc"
 # Assembly preload per bolt in N.
 preload = 10959.0
 # The tube 220/196, 30 high, is the adjoining structure of the project.

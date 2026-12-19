@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/stack.py
+# BoltJointCheck - tools/fem_reference/stack.py
 # Heights of the bodies and of the pieces of every bolt.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

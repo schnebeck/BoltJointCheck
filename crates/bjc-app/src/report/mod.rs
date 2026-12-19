@@ -1,0 +1,62 @@
+// BoltJointCheck - crates/bjc-app/src/report/mod.rs
+// Calculation report: the confirmed input and its results as a PDF document.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The report is built in two steps. `content` turns the session into a list
+//! of blocks: headings, paragraphs, tables and a sketch. `layout` flows the
+//! blocks over A4 pages of a `sheet`, which writes the PDF.
+
+pub mod content;
+mod fasteners;
+mod fem;
+mod inputs;
+mod layout;
+mod layout_verdict;
+mod loading;
+mod patterns;
+mod sheet;
+pub mod sketch;
+
+use std::fs;
+use std::io;
+use std::path::Path;
+
+pub use content::{blocks, Block, Meta, TextTable};
+pub use sheet::printable;
+
+use crate::build_info;
+use crate::i18n::fill;
+use crate::session::Session;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReportError {
+    /// The session holds no confirmed input with results.
+    NotConfirmed,
+    /// The document cannot be composed; the detail names the cause.
+    Document(String),
+    File(io::ErrorKind),
+}
+
+/// Program name with version, as printed in the report.
+pub fn program() -> String {
+    fill("report.program", &[&build_info::version()])
+}
+
+/// The report as bytes of a PDF document.
+pub fn render(session: &Session, meta: &Meta) -> Result<Vec<u8>, ReportError> {
+    let content = blocks(session, meta).ok_or(ReportError::NotConfirmed)?;
+    let mut sheet = sheet::Sheet::new(&program())?;
+    layout::flow(&mut sheet, &content);
+    layout::footers(&sheet, &program(), &meta.date);
+    sheet.finish()
+}
+
+pub fn write(path: &Path, session: &Session, meta: &Meta) -> Result<(), ReportError> {
+    let bytes = render(session, meta)?;
+    fs::write(path, bytes).map_err(|error| ReportError::File(error.kind()))
+}

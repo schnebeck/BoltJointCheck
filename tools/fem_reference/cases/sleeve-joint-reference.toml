@@ -1,5 +1,5 @@
-# MCalc - tools/fem_reference/cases/sleeve-joint-reference.toml
-# Values of the single-bolt calculation of the program for sleeve-joint.mcalc.
+# BoltJointCheck - tools/fem_reference/cases/sleeve-joint-reference.toml
+# Values of the single-bolt calculation of the program for sleeve-joint.bjc.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 # Generator: Claude Fable 5.2

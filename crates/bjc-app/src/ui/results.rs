@@ -1,0 +1,131 @@
+// BoltJointCheck - crates/bjc-app/src/ui/results.rs
+// Result side of the window: findings of the geometry check and result tables.
+//
+// Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// Generator: Claude Fable 5.2
+//
+// SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use eframe::egui::{self, Ui};
+
+use super::{cells, input_issues, result_fem, result_verdict};
+use bjc_core::table::{Cell, ResultTable};
+use bjc_core::validate::Issue;
+
+use crate::glossary;
+use crate::i18n::tr;
+use crate::messages::failure_text;
+use crate::session::{CalcRun, Session};
+use crate::texts::{cell_text, column_head, table_title};
+
+const TABLE_GAP: f32 = 10.0;
+
+fn issues(ui: &mut Ui, issues: &[Issue]) {
+    ui.strong(tr("check.title"));
+    if issues.is_empty() {
+        ui.label(tr("check.clean"));
+    }
+    for issue in issues {
+        input_issues::line(ui, issue);
+    }
+}
+
+/// Texts of one column; numbers are padded on the left to a common width.
+fn column_texts(table: &ResultTable, index: usize) -> Vec<String> {
+    let decimals = table.columns[index].decimals;
+    let texts: Vec<String> = table
+        .rows
+        .iter()
+        .map(|row| cell_text(&row[index], decimals))
+        .collect();
+    let width = texts.iter().map(|text| text.chars().count()).max();
+    let width = width.unwrap_or(0);
+    texts
+        .iter()
+        .zip(&table.rows)
+        .map(|(text, row)| match row[index] {
+            Cell::Number(_) => format!("{text:>width$}"),
+            Cell::Text(_) | Cell::Label(_) => text.clone(),
+        })
+        .collect()
+}
+
+pub(super) fn table(ui: &mut Ui, id: (usize, usize), table: &ResultTable) {
+    let columns: Vec<Vec<String>> = (0..table.columns.len())
+        .map(|index| column_texts(table, index))
+        .collect();
+    cells::formula(ui, &table_title(table));
+    egui::Grid::new(("result", id))
+        .striped(true)
+        .show(ui, |ui| {
+            for column in &table.columns {
+                let head = cells::formula_strong(ui, &column_head(column));
+                cells::explained(head, glossary::of_column(column));
+            }
+            ui.end_row();
+            for (row_index, row) in table.rows.iter().enumerate() {
+                for ((cell, texts), column) in row.iter().zip(&columns).zip(&table.columns) {
+                    let text = &texts[row_index];
+                    let verdict = result_verdict::color(ui.visuals(), cell);
+                    let shown = match (cell, verdict) {
+                        (_, Some(color)) => ui.colored_label(color, text),
+                        (Cell::Number(_), None) => ui.monospace(text),
+                        (Cell::Text(_) | Cell::Label(_), None) => cells::formula(ui, text),
+                    };
+                    cells::explained(shown, glossary::of_entry(column, cell));
+                }
+                ui.end_row();
+            }
+        });
+}
+
+fn run(ui: &mut Ui, run_index: usize, run: &CalcRun) {
+    ui.add_space(8.0);
+    ui.strong(tr(run.kind.key()));
+    match &run.outcome {
+        Err(error) => {
+            ui.colored_label(ui.visuals().error_fg_color, failure_text(*error));
+        }
+        Ok(tables) => {
+            cells::formula(ui, tr(run.kind.basis_key()));
+            // One table below the other, in the order of the report.
+            for (table_index, item) in tables.iter().enumerate() {
+                ui.add_space(TABLE_GAP);
+                table(ui, (run_index, table_index), item);
+            }
+            if let Some(text) = crate::messages::thread_span_note(tables) {
+                ui.add_space(TABLE_GAP);
+                cells::formula(ui, text);
+            }
+        }
+    }
+}
+
+pub fn show(ui: &mut Ui, session: &Session) {
+    egui::ScrollArea::both()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            // Tables keep their width; what does not fit is reached by scrolling.
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+            ui.heading(tr("result.title"));
+            let Some(checked) = session.checked() else {
+                ui.weak(tr("result.pending"));
+                return;
+            };
+            if checked.is_confirmed() {
+                result_verdict::show(ui, session, checked);
+            }
+            issues(ui, &checked.issues);
+            if !checked.is_confirmed() {
+                ui.label(tr("result.blocked"));
+                return;
+            }
+            // The load distribution of the method comes first, then the
+            // verification with its loads, then the further calculations.
+            result_fem::show(ui, session);
+            for (run_index, item) in checked.runs.iter().enumerate() {
+                run(ui, run_index, item);
+            }
+        });
+}

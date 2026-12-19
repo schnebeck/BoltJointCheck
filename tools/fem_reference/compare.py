@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/compare.py
+# BoltJointCheck - tools/fem_reference/compare.py
 # Lines that set an expected value against the obtained one.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

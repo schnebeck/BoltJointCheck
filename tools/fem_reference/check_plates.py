@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/check_plates.py
+# BoltJointCheck - tools/fem_reference/check_plates.py
 # Plate resilience of free plates under one bolt, for comparison with the FE kernel.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

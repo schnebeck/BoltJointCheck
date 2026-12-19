@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/run.py
+# BoltJointCheck - tools/fem_reference/run.py
 # Reference calculation of one case with gmsh and CalculiX.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

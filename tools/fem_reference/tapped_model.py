@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/tapped_model.py
+# BoltJointCheck - tools/fem_reference/tapped_model.py
 # Geometry and CalculiX deck of a plate on a base body under the preload of one tapped bolt.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

@@ -1,0 +1,144 @@
+# BoltJointCheck - samples/vdi-2230-1-b4.bjc
+# Connecting rod bearing cap, eccentrically clamped and loaded: clamped parts of example B4 of VDI 2230 Blatt 1:2015-11, Annex B.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Opus 5.5
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The interface is 12 mm wide in the plane of the load: the hole of 9 mm
+# leaves 1 mm of wall on the side of the load, so the edges lie 5.5 mm and
+# 6.5 mm from the bolt axis. The load acts a = 9.6 mm from the middle of
+# the interface, that is 9.1 mm from the bolt axis. The interface is 25 mm
+# broad; its bearing area is A_D = 272 - 63.6 = 208.4 mm^2.
+#
+# The bolt is the waisted bolt M8 of class 12.9 of the example: from the
+# head 22 mm of the waist d_T = 0.9 d_3 = 5.82 mm, 6 mm of the centring
+# collar of 9 mm, again 15 mm of the waist, then 2 mm of free thread down
+# to the nut. The diameter of the collar follows from delta_S = 8.62e-6
+# mm/N of the example. The bolt is tightened angle-controlled beyond the
+# yield point with mu_G from 0.08 to 0.14 and k_v = 1.15. The limiting
+# surface pressure 990 N/mm^2 is the value the example extrapolates from
+# the 770 N/mm^2 of Table A9 for the tensile strength 900 N/mm^2.
+#
+# The head bears on the rod, the nut on the cap, so the centring collar
+# lies in the interface 25 mm under the head.
+#
+# The two bodies are 13 mm wide in the plane of the load, so that head and
+# nut lie on them whole; in the example the parts are wider at head and nut
+# than at the interface. The eccentric values of the fastener type give the
+# interface of the example.
+
+format = 1
+calculations = ["rigid_body", "single_bolt"]
+
+[[joint.bodies]]
+name = "Cap"
+shape = "rectangle"
+size_a = 13.0
+size_b = 25.0
+x = 0.0
+z = 0.0
+thickness = 20.0
+
+[joint.bodies.material]
+name = "Cq 45"
+modulus = 205000.0
+limit_pressure = 990.0
+tensile_strength = 900.0
+shear_strength = 600.0
+proof_stress = 430.0
+expansion = 11.1
+
+[[joint.bodies]]
+name = "Connecting rod"
+shape = "rectangle"
+size_a = 13.0
+size_b = 25.0
+x = 0.0
+z = 0.0
+thickness = 25.0
+
+[joint.bodies.material]
+name = "Cq 45"
+modulus = 205000.0
+limit_pressure = 990.0
+tensile_strength = 900.0
+shear_strength = 600.0
+proof_stress = 430.0
+expansion = 11.1
+
+[[joint.fasteners]]
+name = "M8"
+diameter = 8.0
+pitch = 1.25
+head_kind = "hexagon"
+strength = "12.9"
+head_diameter = 12.3
+hole_diameter = 9.0
+shank_length = 43.0
+bolt_length = 53.0
+outer_diameter = 18.6
+base_diameter = 18.6
+modulus_bolt = 210000.0
+friction_thread = 0.08
+friction_head = 0.1
+tightening_factor = 1.0
+utilization = 0.9
+embedding = 0.011
+turned = "head"
+
+[[joint.fasteners.shank_sections]]
+length = 22.0
+diameter = 5.82
+
+[[joint.fasteners.shank_sections]]
+length = 6.0
+diameter = 9.0
+
+[[joint.fasteners.shank_sections]]
+length = 15.0
+diameter = 5.82
+
+[joint.fasteners.beyond_yield]
+friction_thread_max = 0.14
+hardening = 1.15
+
+[joint.fasteners.nut]
+class = "12"
+bearing_diameter = 11.6
+
+[joint.fasteners.eccentric]
+load_distance = 9.1
+edge_load = 5.5
+edge_far = 6.5
+breadth = 25.0
+area = 208.4
+
+[[joint.patterns]]
+name = "S"
+x = 0.0
+z = 0.0
+fastener = 0
+layout = "single"
+
+[[joint.loads]]
+name = "F_A and F_Q"
+point = [0.0, 0.0, 0.0]
+force = [0.0, 5000.0, 2440.0]
+moment = [0.0, 0.0, 0.0]
+
+[joint.assembly]
+joint_kind = "through"
+friction_interface = 0.15
+interfaces = 1.0
+slip_required = 1.0
+load_ratio = 0.0
+bedding_height = 20.0
+clamp_load = 0.0
+
+[joint.assembly.introduction.table]
+case = "sv1"
+offset = 0.0
+lever = 2.95

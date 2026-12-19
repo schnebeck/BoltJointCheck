@@ -510,6 +510,64 @@ dependencies = [
 ]
 
 [[package]]
+name = "bjc-app"
+version = "2.0.0"
+dependencies = [
+ "bjc-core",
+ "bjc-fem",
+ "bjc-l10n",
+ "chrono",
+ "dirs",
+ "eframe",
+ "epaint_default_fonts",
+ "num_cpus",
+ "printpdf",
+ "rfd",
+ "ron",
+ "serde",
+ "toml",
+ "ttf-parser 0.25.1",
+]
+
+[[package]]
+name = "bjc-core"
+version = "2.0.0"
+dependencies = [
+ "serde",
+ "toml",
+]
+
+[[package]]
+name = "bjc-fem"
+version = "2.0.0"
+dependencies = [
+ "bjc-core",
+ "fem-contact",
+ "rayon",
+ "spade",
+ "tet-mesher",
+]
+
+[[package]]
+name = "bjc-l10n"
+version = "2.0.0"
+dependencies = [
+ "sys-locale",
+ "toml",
+]
+
+[[package]]
+name = "bjc-setup"
+version = "2.0.0"
+dependencies = [
+ "bjc-l10n",
+ "dirs",
+ "mslnk",
+ "rfd",
+ "winreg",
+]
+
+[[package]]
 name = "block2"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2380,64 +2438,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
 dependencies = [
  "regex-automata",
-]
-
-[[package]]
-name = "mcalc-app"
-version = "1.1.1"
-dependencies = [
- "chrono",
- "dirs",
- "eframe",
- "epaint_default_fonts",
- "mcalc-core",
- "mcalc-fem",
- "mcalc-l10n",
- "num_cpus",
- "printpdf",
- "rfd",
- "ron",
- "serde",
- "toml",
- "ttf-parser 0.25.1",
-]
-
-[[package]]
-name = "mcalc-core"
-version = "1.1.1"
-dependencies = [
- "serde",
- "toml",
-]
-
-[[package]]
-name = "mcalc-fem"
-version = "1.1.1"
-dependencies = [
- "fem-contact",
- "mcalc-core",
- "rayon",
- "spade",
- "tet-mesher",
-]
-
-[[package]]
-name = "mcalc-l10n"
-version = "1.1.1"
-dependencies = [
- "sys-locale",
- "toml",
-]
-
-[[package]]
-name = "mcalc-setup"
-version = "1.1.1"
-dependencies = [
- "dirs",
- "mcalc-l10n",
- "mslnk",
- "rfd",
- "winreg",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/same_mesh.py
+# BoltJointCheck - tools/fem_reference/same_mesh.py
 # Solves the kernel's own mesh and model with CalculiX and compares the results.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -27,7 +27,7 @@ the case is then set wrongly. With `kernel=keep` the decks and kernel
 results already in the folder are solved again without running the kernel.
 Build the example first:
 
-    ./dev run cargo build --release --package mcalc-fem --example same_mesh
+    ./dev run cargo build --release --package bjc-fem --example same_mesh
 """
 
 import math

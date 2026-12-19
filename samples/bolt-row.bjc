@@ -1,0 +1,98 @@
+# BoltJointCheck - samples/bolt-row.bjc
+# Row of four bolts M12 in a tapped thread joint, pulled at one end of the row.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+format = 1
+calculations = ["rigid_body", "single_bolt", "bedded_beam"]
+
+[[joint.bodies]]
+name = "P1"
+shape = "rectangle"
+size_a = 40.0
+size_b = 140.0
+x = 0.0
+z = 0.0
+thickness = 30.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "P2"
+shape = "rectangle"
+size_a = 40.0
+size_b = 100.0
+x = 0.0
+z = 0.0
+thickness = 50.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.fasteners]]
+name = "M12"
+diameter = 12.0
+pitch = 1.75
+head_kind = "hexagon"
+strength = "8.8"
+head_diameter = 16.6
+hole_diameter = 13.5
+shank_length = 20.0
+bolt_length = 70.0
+outer_diameter = 40.0
+base_diameter = 40.0
+modulus_bolt = 205000.0
+friction_thread = 0.12
+friction_head = 0.12
+tightening_factor = 1.6
+utilization = 0.9
+embedding = 0.011
+turned = "head"
+
+[joint.fasteners.nut]
+class = "8"
+bearing_diameter = 16.6
+
+[[joint.patterns]]
+name = "S"
+x = 0.0
+z = -37.5
+fastener = 0
+
+[joint.patterns.layout.line]
+count = 4
+spacing = 25.0
+angle = 90.0
+
+[[joint.loads]]
+name = "L1"
+point = [0.0, 50.0, 50.0]
+force = [0.0, 6000.0, 0.0]
+moment = [0.0, 0.0, 0.0]
+
+[joint.assembly]
+joint_kind = "tapped"
+friction_interface = 0.15
+interfaces = 1.0
+slip_required = 1.2
+load_ratio = 0.0
+bedding_height = 40.0
+clamp_load = 0.0
+introduction = "rigid_model"

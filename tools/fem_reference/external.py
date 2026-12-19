@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/external.py
+# BoltJointCheck - tools/fem_reference/external.py
 # Calls of gmsh and CalculiX with a time limit and progress lines.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -9,7 +9,7 @@
 """Finds the two programs and runs them one at a time.
 
 The programs of the FreeCAD Flatpak are used when it is installed, otherwise
-those on the search path. MCALC_FEM_GMSH and MCALC_FEM_CCX name other
+those on the search path. BJC_FEM_GMSH and BJC_FEM_CCX name other
 commands. Every call runs under `timeout`, reports the elapsed time while it
 waits and ends when the limit is reached.
 """
@@ -43,7 +43,7 @@ def flatpak_installed():
 def command(name, threads=None):
     """Command line that starts `name`, which is "gmsh" or "ccx", with
     `threads` threads or as many as the machine has."""
-    given = os.environ.get(f"MCALC_FEM_{name.upper()}")
+    given = os.environ.get(f"BJC_FEM_{name.upper()}")
     if given:
         return shlex.split(given)
     if flatpak_installed():
@@ -58,7 +58,7 @@ def command(name, threads=None):
         ]
     if shutil.which(name):
         return [name]
-    raise RuntimeError(f"no {name}: install the FreeCAD Flatpak or set MCALC_FEM_{name.upper()}")
+    raise RuntimeError(f"no {name}: install the FreeCAD Flatpak or set BJC_FEM_{name.upper()}")
 
 
 def last_line(path):

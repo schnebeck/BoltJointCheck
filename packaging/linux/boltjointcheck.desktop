@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=BoltJointCheck
+GenericName=Bolted joints to VDI 2230
+GenericName[de]=Schraubenverbindungen nach VDI 2230
+Comment=Calculation of bolted joints to VDI 2230 Part 1 and Part 2 with finite element analysis
+Comment[de]=Berechnung von Schraubenverbindungen nach VDI 2230 Blatt 1 und 2 mit FE-Rechnung
+Exec=boltjointcheck %f
+Icon=boltjointcheck
+Terminal=false
+Categories=Science;Engineering;
+StartupWMClass=boltjointcheck

@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/cut.py
+# BoltJointCheck - tools/fem_reference/cut.py
 # Cut through every bolt shank where the preload acts.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

@@ -1,0 +1,115 @@
+# BoltJointCheck - samples/vdi-2230-1-b5.bjc
+# Cylinder cover with fifteen bolts M20, eccentrically clamped and loaded: example B5 of VDI 2230 Blatt 1:2015-11, Annex B.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Opus 5.5
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The interface runs from the bore radius 72 mm to the rim at 105 mm; the
+# bolt circle has the diameter 175 mm, so the edges lie 15.5 mm (inside,
+# towards the load) and 17.5 mm (outside) from the bolt axis, and A_D and
+# I_BT follow from the ring segment of one bolt. The example sets
+# s_sym = -1.7 mm from its own substitutional sleeve, a = 24 mm from a
+# finite element model and b = 2 t - d_h = 51.4 mm; these are given here.
+# The load lies a - s_sym = 25.7 mm from the bolt axis. Internal pressure 6 to 20 MPa on the bore of 140 mm.
+
+format = 1
+calculations = ["rigid_body", "single_bolt"]
+
+[[joint.bodies]]
+name = "Cylinder"
+shape = "ring"
+size_a = 210.0
+size_b = 144.0
+x = 0.0
+z = 0.0
+thickness = 60.0
+
+[joint.bodies.material]
+name = "E 295"
+modulus = 205000.0
+limit_pressure = 710.0
+tensile_strength = 470.0
+shear_strength = 380.0
+proof_stress = 270.0
+expansion = 12.5
+
+[[joint.bodies]]
+name = "Cover"
+shape = "disc"
+size_a = 210.0
+size_b = 0.0
+x = 0.0
+z = 0.0
+thickness = 35.0
+
+[joint.bodies.material]
+name = "E 295"
+modulus = 205000.0
+limit_pressure = 710.0
+tensile_strength = 470.0
+shear_strength = 380.0
+proof_stress = 270.0
+expansion = 12.5
+
+[[joint.fasteners]]
+name = "M20x60"
+diameter = 20.0
+pitch = 2.5
+head_kind = "socket"
+strength = "10.9"
+head_diameter = 28.87
+hole_diameter = 22.0
+shank_length = 7.5
+bolt_length = 60.0
+outer_diameter = 39.1
+base_diameter = 87.1
+modulus_bolt = 205000.0
+friction_thread = 0.1
+friction_head = 0.1
+tightening_factor = 1.7
+utilization = 0.9
+embedding = 0.008
+turned = "head"
+
+[joint.fasteners.nut]
+class = "10"
+bearing_diameter = 30.0
+
+[joint.fasteners.eccentric]
+load_distance = 25.7
+breadth = 51.4
+offset = -1.7
+
+[[joint.patterns]]
+name = "S"
+x = 0.0
+z = 0.0
+fastener = 0
+
+[joint.patterns.layout.circle]
+count = 15
+diameter = 175.0
+angle = 0.0
+
+[[joint.loads]]
+name = "p 20 MPa"
+point = [0.0, 0.0, 0.0]
+force = [0.0, 307876.0, 0.0]
+moment = [0.0, 0.0, 0.0]
+
+[joint.assembly]
+joint_kind = "tapped"
+friction_interface = 0.15
+interfaces = 1.0
+slip_required = 1.2
+load_ratio = 0.3
+bedding_height = 35.0
+clamp_load = 0.0
+
+[joint.assembly.introduction.table]
+case = "sv2"
+offset = 11.26
+lever = 0.0

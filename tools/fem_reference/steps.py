@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/steps.py
+# BoltJointCheck - tools/fem_reference/steps.py
 # Step part of the CalculiX input: preload, working load, printed values.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

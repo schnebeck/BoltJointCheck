@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/aster_run.py
+# BoltJointCheck - tools/fem_reference/aster_run.py
 # Solves a CalculiX reference job once more with Code_Aster and compares.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

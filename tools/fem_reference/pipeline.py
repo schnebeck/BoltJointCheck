@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/pipeline.py
+# BoltJointCheck - tools/fem_reference/pipeline.py
 # One case from the geometry to the solved job.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

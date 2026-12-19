@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/thread_model.py
+# BoltJointCheck - tools/fem_reference/thread_model.py
 # Axisymmetric model of a plate on a base body with a bolt in a cut thread, for the resilience of the whole.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

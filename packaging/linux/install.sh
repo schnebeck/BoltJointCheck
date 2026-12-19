@@ -1,5 +1,5 @@
 #!/bin/sh
-# MCalc - packaging/linux/install.sh
+# BoltJointCheck - packaging/linux/install.sh
 # Installs the program for the current user: binary, icon and desktop entry,
 # so that the desktop shows the program's icon on its window.
 #
@@ -9,9 +9,12 @@
 # SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Usage: sh install.sh            (from the folder holding mcalc, mcalc.png
-#                                  and mcalc.desktop)
+# Usage: sh install.sh            (from the folder holding boltjointcheck,
+#                                  boltjointcheck.png and boltjointcheck.desktop)
 #        sh install.sh --remove
+#
+# An installed MCalc, the name of the versions 1.x, is removed; its settings
+# and project files stay.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 BIN="$HOME/.local/bin"
@@ -27,18 +30,24 @@ refresh_desktop() {
         /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null || true
 }
 
+# Removes the installed files of the program with the given name.
+remove_program() {
+    rm -f "$BIN/$1" "$ICONS/$1.png" "$APPS/$1.desktop"
+}
+
 if [ "${1:-}" = "--remove" ]; then
-    rm -f "$BIN/mcalc" "$ICONS/mcalc.png" "$APPS/mcalc.desktop"
+    remove_program boltjointcheck
     refresh_desktop
-    echo "MCalc removed."
+    echo "BoltJointCheck removed."
     exit 0
 fi
 
 mkdir -p "$BIN" "$ICONS" "$APPS"
-install -m 755 "$HERE/mcalc" "$BIN/mcalc"
-install -m 644 "$HERE/mcalc.png" "$ICONS/mcalc.png"
-sed "s|^Exec=mcalc|Exec=$BIN/mcalc|" "$HERE/mcalc.desktop" > "$APPS/mcalc.desktop"
+install -m 755 "$HERE/boltjointcheck" "$BIN/boltjointcheck"
+install -m 644 "$HERE/boltjointcheck.png" "$ICONS/boltjointcheck.png"
+sed "s|^Exec=boltjointcheck|Exec=$BIN/boltjointcheck|" "$HERE/boltjointcheck.desktop" > "$APPS/boltjointcheck.desktop"
+remove_program mcalc
 command -v update-desktop-database >/dev/null && update-desktop-database "$APPS" 2>/dev/null || true
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 refresh_desktop
-echo "MCalc installed in $BIN; start it from the application menu."
+echo "BoltJointCheck installed in $BIN; start it from the application menu."

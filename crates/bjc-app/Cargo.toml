@@ -1,0 +1,38 @@
+# BoltJointCheck - crates/bjc-app/Cargo.toml
+# Desktop application: input tables, joint view, result tables.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "bjc-app"
+description = "Desktop application for multi-bolt joint calculations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "boltjointcheck"
+path = "src/main.rs"
+
+[dependencies]
+bjc-core = { path = "../bjc-core" }
+bjc-fem = { path = "../bjc-fem" }
+bjc-l10n = { path = "../bjc-l10n" }
+eframe = { version = "0.38", features = ["persistence"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+dirs = "6"
+num_cpus = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+epaint_default_fonts = "0.38"
+printpdf = { version = "0.7", default-features = false }
+rfd = "0.15"
+ttf-parser = "0.25"
+
+[dev-dependencies]
+ron = "0.12"

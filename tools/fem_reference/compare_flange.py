@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/compare_flange.py
+# BoltJointCheck - tools/fem_reference/compare_flange.py
 # Flange cases against the values of rigid body mechanics.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

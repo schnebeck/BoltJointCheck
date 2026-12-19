@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/geo.py
+# BoltJointCheck - tools/fem_reference/geo.py
 # Geometry of the reference model as a gmsh script.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

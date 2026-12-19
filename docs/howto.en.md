@@ -1,8 +1,8 @@
-# Using MCalc: a result you can rely on
+# Using BoltJointCheck: a result you can rely on
 
 *Deutsche Fassung: [howto.md](howto.md)*
 
-MCalc will calculate whatever you type in, including a joint that does not
+BoltJointCheck will calculate whatever you type in, including a joint that does not
 exist. Its numbers only carry weight when four things hold:
 
 1. The input describes the joint as it is built, tightened and loaded.
@@ -13,7 +13,7 @@ exist. Its numbers only carry weight when four things hold:
 
 This guide works through these points with three examples. All of them ship
 with the program: load them through **File → Samples**, or open the project files in the
-folder `samples/`. The numbers quoted here are what MCalc 1.0.0 calculates
+folder `samples/`. The numbers quoted here are what version 1.0.0 calculates
 for those files. The labels are those of the English interface; under
 **Settings** the program switches to German as well.
 
@@ -58,7 +58,7 @@ VDI 2230 Part 1.
 
 ## Example 1: a bolt pattern under an oblique force
 
-Sample “Bolt field with four M12 bolts”, file `samples/bolt-pattern.mcalc`: two steel plates, 20 and 15 mm
+Sample “Bolt field with four M12 bolts”, file `samples/bolt-pattern.bjc`: two steel plates, 20 and 15 mm
 thick, held by four M12 bolts on a 80 × 150 mm rectangle. Load L1 pulls
 with 8 kN along the bolts and pushes with 3 kN across them, 60 mm above
 the interface and 120 mm off the centre of the pattern, so it also twists
@@ -124,7 +124,7 @@ model.
 ## Example 2: a torque carried by friction alone
 
 Sample “VDI 2230 Part 1, example B3”, file
-`samples/vdi-2230-1-b3.mcalc`: a flywheel fastened to a crankshaft with a
+`samples/vdi-2230-1-b3.bjc`: a flywheel fastened to a crankshaft with a
 hollow M27×2 central bolt. The torque M_Y = 110 N·m passes through the
 interface by friction alone. The guideline works this example through, so
 you can check that your input is right before you trust the program with a
@@ -165,7 +165,7 @@ diameters, chamfers and holes decide where the pressure acts.
 
 Sample “Flange cover with a circle of 8 × M6 and a tube under bending
 moment”, file
-`samples/flange-circle.mcalc`: a 22 mm steel flange at the end of a tube,
+`samples/flange-circle.bjc`: a 22 mm steel flange at the end of a tube,
 bolted with eight M6 bolts to a 24 mm aluminium blind flange. The tube
 bends the joint with 2.4 kN·m.
 
@@ -237,7 +237,7 @@ forces would apply.
 
 ## Limits
 
-MCalc calculates elastically and for small deformations. The single-bolt
+BoltJointCheck calculates elastically and for small deformations. The single-bolt
 check does not cover a joint after it has started to lift off; the finite
 element calculation shows how much has lifted, but it is an engineering
 calculation of its own and not a verification according to VDI 2230. The

@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/aster_mesh.py
+# BoltJointCheck - tools/fem_reference/aster_mesh.py
 # Writes the mesh of a CalculiX reference job in the text format of Code_Aster.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

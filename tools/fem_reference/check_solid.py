@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/check_solid.py
+# BoltJointCheck - tools/fem_reference/check_solid.py
 # Resilience of solid bolt and plates together under the preload, axisymmetric.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -12,9 +12,9 @@
 The solid bolt M12 with nut of `solid_model` in the plates of
 `check_plates.py` (15 and 20 mm, D_A = 120 mm, hole 13.5 mm):
 
-- "plates" as in `cases/solid-plates.mcalc`,
+- "plates" as in `cases/solid-plates.bjc`,
 - "washers" the same with washers ISO 7089 under head and nut, as in
-  `cases/solid-washers.mcalc`,
+  `cases/solid-washers.bjc`,
 - "rigid" the plates of "plates" with a ten thousand times higher
   modulus, which leave the bolt alone.
 

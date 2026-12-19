@@ -1,0 +1,23 @@
+# BoltJointCheck - crates/bjc-fem/Cargo.toml
+# Finite element kernel: mesher for bolted stacks, elements and solver.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Fable 5.2
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "bjc-fem"
+description = "Mesher, elements and solver for bolted joints"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+bjc-core = { path = "../bjc-core" }
+fem-contact = { git = "https://github.com/schnebeck/fem-contact", tag = "v0.6.2" }
+tet-mesher = { git = "https://github.com/schnebeck/tet-mesher", tag = "v0.3.0" }
+spade = "2"
+rayon = "1"

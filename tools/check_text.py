@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/check_text.py
+# BoltJointCheck - tools/check_text.py
 # Text check: ASCII in program files, spelling of umlauts in localization files.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

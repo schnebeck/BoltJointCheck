@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/plates_model.py
+# BoltJointCheck - tools/fem_reference/plates_model.py
 # Geometry and CalculiX deck of free round plates under the preload of one bolt.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

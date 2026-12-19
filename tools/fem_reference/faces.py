@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/faces.py
+# BoltJointCheck - tools/fem_reference/faces.py
 # Outer faces of element groups and their choice by position.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

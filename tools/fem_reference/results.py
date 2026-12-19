@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/results.py
+# BoltJointCheck - tools/fem_reference/results.py
 # Reading of the printed results and the table of bolt forces.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

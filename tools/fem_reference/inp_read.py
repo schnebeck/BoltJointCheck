@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/inp_read.py
+# BoltJointCheck - tools/fem_reference/inp_read.py
 # Reads the CalculiX input of a reference job into plain data.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

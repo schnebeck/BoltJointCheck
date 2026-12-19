@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# MCalc - tools/check_exe.sh
+# BoltJointCheck - tools/check_exe.sh
 # Checks that the Windows program is one self-contained file: every library it
 # imports belongs to Windows itself.
 #

@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/cases/flange-reference.toml
+# BoltJointCheck - tools/fem_reference/cases/flange-reference.toml
 # Values of other calculations of the flange with eight M6 bolts, per bolt.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

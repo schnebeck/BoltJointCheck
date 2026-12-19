@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/deck.py
+# BoltJointCheck - tools/fem_reference/deck.py
 # Model part of the CalculiX input: mesh, materials, contact, preload, support.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

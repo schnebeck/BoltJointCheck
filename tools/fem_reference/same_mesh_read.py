@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/same_mesh_read.py
+# BoltJointCheck - tools/fem_reference/same_mesh_read.py
 # Readers for the comparison of the kernel with CalculiX on the same mesh.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

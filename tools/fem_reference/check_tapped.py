@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/check_tapped.py
+# BoltJointCheck - tools/fem_reference/check_tapped.py
 # Plate resilience of a plate on a base body under one tapped bolt, for comparison with the FE kernel.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/check_thread.py
+# BoltJointCheck - tools/fem_reference/check_thread.py
 # Resilience of plate, base body, thread and bolt below the head of a tapped bolt, axisymmetric.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

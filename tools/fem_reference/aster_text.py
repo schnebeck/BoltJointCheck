@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/aster_text.py
+# BoltJointCheck - tools/fem_reference/aster_text.py
 # Numbers and names as the command files of Code_Aster write them.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

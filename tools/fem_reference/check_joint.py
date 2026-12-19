@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# MCalc - tools/fem_reference/check_joint.py
+# BoltJointCheck - tools/fem_reference/check_joint.py
 # Check of preload and load factor on a concentric through-bolt joint.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -17,7 +17,7 @@ same joint, Phi_K = delta_P / (delta_S + delta_P). The model is not adjusted
 to the program: the deviation is the result.
 
 The values of the program stand in cases/sleeve-joint-reference.toml. They
-are the output of its example `resilience` for cases/sleeve-joint.mcalc.
+are the output of its example `resilience` for cases/sleeve-joint.bjc.
 """
 
 import math

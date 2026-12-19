@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/adjoining.py
+# BoltJointCheck - tools/fem_reference/adjoining.py
 # Adjoining structure of the first or the last body as a solid of gmsh.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

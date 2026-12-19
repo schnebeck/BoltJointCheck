@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/cases/flange-ring-fine.toml
+# BoltJointCheck - tools/fem_reference/cases/flange-ring-fine.toml
 # Flange with eight M6 bolts, first body as a plain ring, moment on its lower face.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
@@ -7,7 +7,7 @@
 # SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-project = "../../../samples/flange-circle.mcalc"
+project = "../../../samples/flange-circle.bjc"
 # Assembly preload per bolt in N.
 preload = 10959.0
 # The model leaves out the tube of the project.

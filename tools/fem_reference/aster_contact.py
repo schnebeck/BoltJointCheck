@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/aster_contact.py
+# BoltJointCheck - tools/fem_reference/aster_contact.py
 # Writes the contact of a CalculiX reference job for Code_Aster.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

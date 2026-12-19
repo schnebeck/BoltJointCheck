@@ -1,8 +1,8 @@
-# MCalc
+# BoltJointCheck
 
 *Deutsche Fassung: [README.md](README.md)*
 
-MCalc is a desktop program for multi-bolt joints. You describe the clamped
+BoltJointCheck is a desktop program for multi-bolt joints. You describe the clamped
 parts, the bolts and the loads in tables. The program draws the joint in 3D
 and works out how the loads spread over the bolts. It then checks every bolt
 against VDI 2230. A finite element model with contact in the interface
@@ -18,9 +18,9 @@ To get from a blank window to a result you can rely on, follow the guide
 with the program as sample projects.
 
 Ready-built programs are attached to the
-[releases](https://github.com/schnebeck/MCalc/releases): `mcalc` for Linux,
-`mcalc.exe` as a single file for Windows and the installer
-`mcalc-setup.exe`. To build from source, see
+[releases](https://github.com/schnebeck/BoltJointCheck/releases): `boltjointcheck` for Linux,
+`boltjointcheck.exe` as a single file for Windows and the installer
+`boltjointcheck-setup.exe`. To build from source, see
 [Getting started](#getting-started).
 
 ![Circular flange with eight bolts under bending: input tables on the left, the 3D view with the bolt forces and the results on the right](docs/screenshots/en/flange-circle.png)
@@ -32,13 +32,13 @@ hidden until the next click, also after a restart. The right half draws the
 joint as you type. Once you press “Check and calculate the joint” below
 the view, the bolts are coloured by their axial load F_A and the results
 appear below the view, headed by a green “Verification fulfilled” or a red
-“Verification not fulfilled” that names the failing checks. Shown here is the sample `flange-circle.mcalc`, where
+“Verification not fulfilled” that names the failing checks. Shown here is the sample `flange-circle.bjc`, where
 the bending moment pulls on one side of the bolt circle and relieves the
 other.
 
 ![Two plates with four bolts under an oblique, off-centre force](docs/screenshots/en/bolt-pattern.png)
 
-In the sample `bolt-pattern.mcalc` an oblique force acts beside the bolt
+In the sample `bolt-pattern.bjc` an oblique force acts beside the bolt
 pattern. The view shows the load arrow; the table lists the axial and
 transverse force of every bolt and names the most loaded ones.
 
@@ -62,7 +62,7 @@ their two ends. Solid bolts show with their own mesh. The switch
 the holes and bearing faces come into sight; hidden parts do not count
 for the colour scale.
 
-The pictures below come from `flange-circle.mcalc` run with solid bolts on
+The pictures below come from `flange-circle.bjc` run with solid bolts on
 the fine mesh. Eight M6 bolts join a quenched and tempered steel flange
 to an aluminium blind flange; the blind flange is held at its
 rim, and a bending moment of 2400 Nm acts at the end of the tube.
@@ -130,7 +130,7 @@ Results come as tables in the program and as a PDF report.
   forces agree to about 10⁻⁷.
 - **Independent model:** CalculiX solved its own model of a flange joint
   with eight solid bolts, built separately and refined until converged. It
-  agrees with MCalc within 1.5 % on the additional bolt forces and within
+  agrees with BoltJointCheck within 1.5 % on the additional bolt forces and within
   6 % on the bending moments of the bolts.
 - **Tests:** about six hundred automated tests cover the formulas, the
   mesher, the solver and the user interface.
@@ -168,29 +168,33 @@ and Windows; the host needs Docker only.
 ```sh
 ./dev image    # build the toolchain image once
 ./dev test     # run all tests
-./dev linux    # dist/linux/mcalc with install.sh and a desktop entry
-./dev win      # dist/windows/mcalc.exe and the installer mcalc-setup.exe
+./dev linux    # dist/linux/boltjointcheck with install.sh and a desktop entry
+./dev win      # dist/windows/boltjointcheck.exe and the installer boltjointcheck-setup.exe
 ```
 
 On Linux, run `sh install.sh` in `dist/linux` to install the program for your
-user. On Windows, `mcalc-setup.exe` installs it without administrator rights.
+user. On Windows, `boltjointcheck-setup.exe` installs it without administrator rights.
 
 The folder `samples/` holds example projects, among them the guideline
 examples and a flange with eight bolts under a bending moment. Open one with
-`mcalc samples/flange-circle.mcalc` or through the file menu. Every input
+`boltjointcheck samples/flange-circle.bjc` or through the file menu. Every input
 field explains itself in the program.
+
+Versions 1.x go by the name MCalc. BoltJointCheck opens and saves their
+`.mcalc` files as they are and picks up their settings on its first start; both
+installers remove the MCalc program and leave your own files alone.
 
 The menus hold the file commands (open, save, export the PDF report) and the
 edit commands (undo, redo, clear everything). Closing the window, opening
 another file or loading a sample never drops work silently: with unsaved
-input MCalc first asks whether to save or discard it. A status line along the
+input BoltJointCheck first asks whether to save or discard it. A status line along the
 bottom shows the project file and marks it while it has unsaved changes, whether the joint is checked or how far the FE run has
 got, the number of model errors and whether a graphics card helps. While the FE
 run works, the button below the view cancels it. The settings switch the card and
 single precision on the processor and start the speed test.
 
 Large FE models, around a million unknowns, spend most of their time in the
-factorisation. MCalc hands its large blocks to an AMD card (ROCm or HIP SDK) or
+factorisation. BoltJointCheck hands its large blocks to an AMD card (ROCm or HIP SDK) or
 an NVIDIA card (CUDA) when it finds one, in single precision, and refines every
 solution back to double precision; the settings can also run those blocks in
 single precision on the processor. With fem-contact 0.6.2 a flange with 1.05
@@ -212,26 +216,26 @@ same sample with a finer mesh away from the bolts, about 730 000 unknowns in
 process of its own: the processor in double precision as reference, single
 precision on the processor and, with a card, the card with and without
 single precision and with half the threads. After at most 55 minutes it
-writes a text report into the folder `MCalc` of the documents: system, processor, memory and graphics cards with their
+writes a text report into the folder `BoltJointCheck` of the documents: system, processor, memory and graphics cards with their
 drivers, every library tried in the search for a card with the system's answer,
 the time of each run, the deviation of the bolt results from the reference and
 the fastest setting with equal results, which one click takes over.
-`mcalc --speed-test` runs the same test without the window.
+`boltjointcheck --speed-test` runs the same test without the window.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `crates/mcalc-core` | joint model, input checks, guideline calculations, result tables |
-| `crates/mcalc-fem` | FE model of the joint: stack mesher, bolts, contact, supports, results |
-| `crates/mcalc-app` | user interface (egui), 3D view, PDF report |
-| `crates/mcalc-l10n` | language files, choice of language, text lookup |
+| `crates/bjc-core` | joint model, input checks, guideline calculations, result tables |
+| `crates/bjc-fem` | FE model of the joint: stack mesher, bolts, contact, supports, results |
+| `crates/bjc-app` | user interface (egui), 3D view, PDF report |
+| `crates/bjc-l10n` | language files, choice of language, text lookup |
 | `locales` | one text file per language |
-| `crates/mcalc-setup` | Windows installer |
+| `crates/bjc-setup` | Windows installer |
 | `samples` | example projects, also the input of the tests |
 | `tools/fem_reference` | reference calculations with gmsh, CalculiX and Code_Aster |
 
-The FE kernel builds on two libraries that grew out of MCalc and stand on
+The FE kernel builds on two libraries that grew out of BoltJointCheck and stand on
 their own:
 
 - [tet-mesher](https://github.com/schnebeck/tet-mesher): constrained
@@ -239,16 +243,16 @@ their own:
 - [fem-contact](https://github.com/schnebeck/fem-contact): linear elastic
   ten-node tetrahedra with frictional contact and a sparse Cholesky solver.
 
-MCalc uses tet-mesher 0.3.0 and fem-contact 0.6.2.
+BoltJointCheck uses tet-mesher 0.3.0 and fem-contact 0.6.2.
 
 ## Languages
 
 All words the program shows come from `locales/<code>.toml`, one file per
-language: `en.toml` for English, `de.toml` for German. MCalc starts in the
+language: `en.toml` for English, `de.toml` for German. BoltJointCheck starts in the
 language chosen under **Settings**; until a choice is made it follows the
 language of the system, and English where the system language is missing.
-The environment variable `MCALC_LANGUAGE`, for example
-`MCALC_LANGUAGE=de mcalc`, overrides both for one run. The Windows installer
+The environment variable `BJC_LANGUAGE`, for example
+`BJC_LANGUAGE=de boltjointcheck`, overrides both for one run. The Windows installer
 reads the same files.
 
 Adding a language takes one file and no code:

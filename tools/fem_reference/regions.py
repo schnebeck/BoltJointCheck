@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/regions.py
+# BoltJointCheck - tools/fem_reference/regions.py
 # Faces of the model that carry contact, preload, sections, support and load.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>

@@ -1,4 +1,4 @@
-# MCalc - tools/fem_reference/solid_model.py
+# BoltJointCheck - tools/fem_reference/solid_model.py
 # Axisymmetric model of a solid bolt with nut on two plates, with or without washers.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
