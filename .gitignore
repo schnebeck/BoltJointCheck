@@ -1,5 +1,5 @@
 # BoltJointCheck - .gitignore
-# Files git ignores: build output, caches, licensed standards, agent files.
+# Files git ignores: build output, caches, standards, agent files.
 #
 # Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 # Generator: Claude Fable 5.2
@@ -13,7 +13,7 @@
 /dist/
 __pycache__/
 
-# Standards are licensed documents and stay local
+# Standards are protected by copyright and stay out of the repository
 /norms/
 
 # Agent instructions and working notes

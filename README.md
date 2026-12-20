@@ -1243,7 +1243,7 @@ Schrift des Protokolls jedes Zeichen enthält.
 
 ## Normen
 
-Die VDI-Richtlinien und die Normen (unter anderem DIN 13-1, DIN ISO 965-1, DIN EN ISO 898-1, DIN EN ISO 3506-1, DIN EN ISO 4014, 4032, 4762, 7089, 8765 und DIN EN 20273) sind lizenzierte Dokumente und nicht Teil des Repositorys.
+Die VDI-Richtlinien und die Normen (unter anderem DIN 13-1, DIN ISO 965-1, DIN EN ISO 898-1, DIN EN ISO 3506-1, DIN EN ISO 4014, 4032, 4762, 7089, 8765 und DIN EN 20273) sind urheberrechtlich geschützt und nicht Teil des Repositorys. Nachlesen lassen sie sich zum Beispiel in technischen Bibliotheken.
 
 ## Lizenz
 

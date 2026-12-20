@@ -195,7 +195,8 @@ program, so you can tell whether a report belongs to the file in front of you.
 - **Simple shapes:** clamped parts are rectangles, discs or rings stacked
   along one axis, with optional adjoining tubes or blocks.
 - **Standards not included:** the VDI guidelines and DIN/ISO standards are
-  licensed documents and are not part of this repository.
+  protected by copyright and are not part of this repository. Technical
+  libraries are a good place to read them.
 
 ## Getting started
 
