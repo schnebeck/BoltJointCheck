@@ -58,7 +58,11 @@ pub fn show(ui: &mut Ui, session: &Session, checked: &Checked) {
         .stroke((STROKE_WIDTH, color))
         .inner_margin(MARGIN)
         .show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
+            // The frame ends at the visible edge and its lines wrap there,
+            // although the tables below may be wider.
+            let visible = ui.clip_rect().right() - ui.cursor().left();
+            ui.set_width(ui.available_width().min(visible));
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
             ui.colored_label(color, egui::RichText::new(&found.headline).strong());
             for line in found.lines.iter().chain(&found.details) {
                 cells::formula_text(ui, line, color);

@@ -96,18 +96,20 @@ impl Evidence {
         }
         asked.stage = Stage::Case;
         if let Some(case) = reference_case(joint) {
-            asked.pull = Some(case.pull);
             self.case.request(&case.joint, false);
         }
     }
 
     fn begin(&mut self, joint: &Joint) {
         let covered = covered(joint);
+        // The case is known before it runs, so that a cancelled run is not
+        // taken for a joint without one.
+        let case = (!covered).then(|| reference_case(joint)).flatten();
         self.asked = Some(Asked {
             joint: joint.clone(),
             covered,
             stage: Stage::Mesh,
-            pull: None,
+            pull: case.map(|case| case.pull),
         });
         if !covered {
             let mut twin = joint.clone();
