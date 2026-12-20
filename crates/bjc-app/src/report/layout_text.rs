@@ -8,11 +8,40 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A line breaks at ordinary spaces only, so a narrow no-break space keeps
-//! a number with its unit.
+//! a number with its unit. A reference such as `Part 1` or `Eq. (90)` and an
+//! equation such as `n = 1` stay on one line as well.
 
 use super::breaks::{first_part, Part, LEAST_LINES};
 use super::layout::{Flow, MARGIN, USABLE};
 use super::sheet::Sheet;
+
+/// Whether the two neighbouring words stay on one line.
+fn joined(word: &str, next: &str) -> bool {
+    let number = next.trim_start_matches('(');
+    let refers =
+        word.starts_with(char::is_uppercase) && number.starts_with(|c: char| c.is_ascii_digit());
+    refers || word == "=" || next == "="
+}
+
+/// The pieces of the text between which a line may break.
+fn chunks(text: &str) -> Vec<String> {
+    let mut chunks: Vec<String> = Vec::new();
+    let mut last = "";
+    for word in text
+        .split([' ', '\n', '\t'])
+        .filter(|word| !word.is_empty())
+    {
+        match chunks.last_mut() {
+            Some(chunk) if joined(last, word) => {
+                chunk.push(' ');
+                chunk.push_str(word);
+            }
+            _ => chunks.push(word.to_string()),
+        }
+        last = word;
+    }
+    chunks
+}
 
 impl Flow<'_> {
     pub(super) fn line(&mut self, text: &str, size: f32, indent: f32, part: Part) {
@@ -26,15 +55,14 @@ impl Flow<'_> {
     pub(super) fn lines(&self, text: &str, size: f32, indent: f32) -> Vec<String> {
         let mut lines = Vec::new();
         let mut line = String::new();
-        let words = text.split([' ', '\n', '\t']);
-        for word in words.filter(|word| !word.is_empty()) {
+        for chunk in chunks(text) {
             if line.is_empty() {
-                line = word.to_string();
+                line = chunk;
                 continue;
             }
-            let longer = format!("{line} {word}");
+            let longer = format!("{line} {chunk}");
             if self.sheet.width(&longer, size) > USABLE - indent {
-                lines.push(std::mem::replace(&mut line, word.to_string()));
+                lines.push(std::mem::replace(&mut line, chunk));
             } else {
                 line = longer;
             }

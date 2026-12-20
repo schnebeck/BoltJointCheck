@@ -8,7 +8,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! A paragraph leaves at least two lines on either side of a page break, a
-//! table at least three rows. Every page with rows of a table starts them
+//! table at least three rows. Rows with an empty first cell stay with the
+//! row above that names them. Every page with rows of a table starts them
 //! with the head of the table. A heading, and a text that introduces what
 //! follows it, stay on the page of what follows.
 //!
@@ -54,9 +55,13 @@ pub enum Part {
     Caption,
     Head,
     Row,
+    /// A row with an empty first cell, which belongs to the one above.
+    Under,
     /// Anything that is never divided, such as a sketch.
     Figure,
 }
+
+const ROWS: [Part; 2] = [Part::Row, Part::Under];
 
 /// A piece on a page: the block it belongs to, counted from 0, and its
 /// lower edge in millimetres from the top.
@@ -74,6 +79,8 @@ pub enum Flaw {
     LoneLines,
     /// Too few rows of a table on a page.
     LoneRows,
+    /// Rows that belong together on two pages.
+    SplitRows,
     /// Rows without the head of their table above them.
     MissingHead,
     /// A heading, an introducing text, a caption or a head of a table that
@@ -121,20 +128,23 @@ pub fn faults(placed: &[Placed], edge: f32) -> Vec<Fault> {
         if short(&[Part::Line, Part::Lead], LEAST_LINES) {
             note(first, Flaw::LoneLines);
         }
-        if short(&[Part::Row], LEAST_ROWS) {
+        if short(&ROWS, LEAST_ROWS) {
             note(first, Flaw::LoneRows);
         }
-        let rows = count(group, first.block, &[Part::Row]);
-        let mut above = group.iter().take_while(|piece| piece.part != Part::Row);
-        if rows > 0 && !above.any(|piece| piece.part == Part::Head) {
+        let row = group.iter().position(|piece| ROWS.contains(&piece.part));
+        let Some(row) = row else { continue };
+        if !group[..row].iter().any(|piece| piece.part == Part::Head) {
             note(first, Flaw::MissingHead);
+        }
+        if group[row].part == Part::Under {
+            note(first, Flaw::SplitRows);
         }
     }
     for pair in placed.windows(2) {
         let introduces = match pair[0].part {
             Part::Heading | Part::Lead => true,
             Part::Caption | Part::Head => pair[0].block == pair[1].block,
-            Part::Line | Part::Row | Part::Figure => false,
+            Part::Line | Part::Row | Part::Under | Part::Figure => false,
         };
         if introduces && pair[1].page != pair[0].page {
             note(&pair[0], Flaw::LoneHeading);

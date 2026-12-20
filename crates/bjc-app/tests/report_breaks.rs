@@ -59,6 +59,16 @@ fn table(rows: usize) -> TextTable {
     }
 }
 
+/// A table in which every third row names the two below it.
+fn grouped(groups: usize) -> TextTable {
+    let mut grouped = table(3 * groups);
+    let unnamed = grouped.rows.iter_mut().enumerate();
+    for (_, row) in unnamed.filter(|(index, _)| index % 3 != 0) {
+        row[0].clear();
+    }
+    grouped
+}
+
 #[test]
 fn reports_with_a_hundred_bolts_break_cleanly() {
     for path in crowded() {
@@ -98,6 +108,7 @@ fn mixed(above: usize) -> Vec<Block> {
             Block::Table(table(size)),
             Block::Heading("Heading".to_string()),
             Block::Table(table(size)),
+            Block::Table(grouped(size)),
         ]);
     }
     blocks
@@ -150,6 +161,8 @@ fn the_check_names_every_kind_of_fault() {
     assert_eq!(with(&[row(1), row(1), row(1)]), [Flaw::MissingHead]);
     assert_eq!(with(&[head(1), row(1)]), [Flaw::LoneRows]);
     assert_eq!(with(&[head(1), row(1), row(1), row(1)]), []);
+    let under = piece(1, 1, Part::Under);
+    assert_eq!(with(&[head(1), under, under, row(1)]), [Flaw::SplitRows]);
     let heading = piece(0, 0, Part::Heading);
     assert_eq!(flaws(&[heading, head(1)]), [Flaw::LoneHeading]);
     let low = Placed {

@@ -19,6 +19,23 @@ const COLUMN_GAP: f32 = 4.5;
 /// Room between the rule below the head and the first row.
 const HEAD_GAP: f32 = 0.8;
 
+/// Whether the row belongs to the one above, which names both.
+fn is_under(row: &[String]) -> bool {
+    row.first().is_some_and(String::is_empty)
+}
+
+/// The rows for this page, `count` or fewer, so that the next page does
+/// not start with a row that belongs to one above.
+fn whole_groups(rows: &[Vec<String>], count: usize) -> usize {
+    let starts = |at: &usize| rows.get(*at).is_none_or(|row| !is_under(row));
+    let count = (0..=count).rev().find(starts).unwrap_or(0);
+    if count < smallest_part(rows.len(), LEAST_ROWS) {
+        0
+    } else {
+        count
+    }
+}
+
 /// Widths of the columns with the size of the type and the gap that fit
 /// the table on the page.
 struct Columns {
@@ -72,7 +89,12 @@ impl Flow<'_> {
     /// the fewest rows that may start the table on a page.
     pub(super) fn table_start(&self, table: &TextTable, rows: Option<usize>) -> f32 {
         let columns = self.columns(table);
-        let rows = rows.unwrap_or(smallest_part(table.rows.len(), LEAST_ROWS));
+        let fewest = || {
+            let least = smallest_part(table.rows.len(), LEAST_ROWS);
+            let below = table.rows[least..].iter().take_while(|row| is_under(row));
+            least + below.count()
+        };
+        let rows = rows.unwrap_or_else(fewest);
         caption_height(table) + columns.head_height() + rows as f32 * columns.row_height()
     }
 
@@ -99,13 +121,14 @@ impl Flow<'_> {
         loop {
             let above = if caption { caption_height(table) } else { 0.0 };
             let room = self.fitting(above + columns.head_height(), columns.row_height());
-            let mut count = first_part(left.len(), room, LEAST_ROWS);
+            let most = first_part(left.len(), room, LEAST_ROWS);
+            let mut count = whole_groups(left, most);
             if count == 0 && !left.is_empty() {
                 if !self.at_page_top() {
                     self.next_page();
                     continue;
                 }
-                count = 1;
+                count = most.max(1);
             }
             if caption {
                 self.line(&table.caption, TEXT_SIZE, 0.0, Part::Caption);
@@ -115,7 +138,12 @@ impl Flow<'_> {
             self.rule();
             self.top += HEAD_GAP;
             for row in &left[..count] {
-                self.table_row(&table.numeric, row, &columns, Part::Row);
+                let part = if is_under(row) {
+                    Part::Under
+                } else {
+                    Part::Row
+                };
+                self.table_row(&table.numeric, row, &columns, part);
             }
             left = &left[count..];
             if left.is_empty() {
