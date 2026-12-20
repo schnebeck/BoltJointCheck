@@ -310,3 +310,5 @@ holds every character.
 ## License
 
 GPL-3.0-or-later, see `LICENSES/GPL-3.0-or-later.txt`.
+
+Idea, decisions and testing: Thorsten Schnebeck. Written by Anthropic Claude Opus 5.5 (AI-generated content).
