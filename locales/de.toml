@@ -728,6 +728,7 @@ clean = "Keine Beanstandungen."
 error = "Fehler"
 warning = "Hinweis"
 finding = "{0}: {1}"
+same_for = "{0} Dasselbe gilt für {1}."
 
 [issue]
 no_bodies = "Es ist kein Körper definiert. Eine Verbindung verspannt mindestens zwei Körper."

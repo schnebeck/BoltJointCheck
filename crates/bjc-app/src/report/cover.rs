@@ -104,7 +104,10 @@ pub(super) fn blocks(session: &Session, checked: &Checked, meta: &Meta) -> Vec<B
         blocks.extend(open.map(Block::Text));
     }
     if !checked.issues.is_empty() {
-        let count = checked.issues.len().to_string();
+        // As many as the chapter shows: alike findings count once.
+        let count = crate::issue_groups::grouped(&checked.issues)
+            .len()
+            .to_string();
         blocks.push(Block::Text(fill("report.findings", &[&count])));
     }
     blocks.extend(card::blocks(session));

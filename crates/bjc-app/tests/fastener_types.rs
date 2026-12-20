@@ -99,11 +99,16 @@ fn report_has_a_column_and_result_tables_for_every_type() {
             assert_eq!(named(&tables, &caption).len(), 1, "{caption}");
         }
     }
-    let places = named(&tables, tr("input.bolt_places"))[0];
-    let kinds: Vec<&str> = places.rows.iter().map(|row| row[3].as_str()).collect();
-    assert_eq!(kinds, ["M12", "M12", "M12 (2)", "M12 (2)"]);
+    // Single bolts stand with their places in the table of the patterns.
+    assert!(named(&tables, tr("input.bolt_places")).is_empty());
     let patterns = named(&tables, tr("input.bolts"))[0];
     let columns = patterns.head.len();
+    let kinds: Vec<&str> = patterns
+        .rows
+        .iter()
+        .map(|row| row[columns - 2].as_str())
+        .collect();
+    assert_eq!(kinds, ["M12", "M12", "M12 (2)", "M12 (2)"]);
     assert_eq!(patterns.rows[3][columns - 2], "M12 (2)");
     assert_eq!(patterns.rows[3][columns - 1], tr("seat.face"));
     let bytes = report::render(&session, &meta()).expect("report");

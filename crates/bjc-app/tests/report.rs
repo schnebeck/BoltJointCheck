@@ -84,10 +84,11 @@ fn report_holds_input_sketch_check_and_every_calculation() {
         .sum();
     // Safeties, assembly, assumptions, inputs and the check of the inputs.
     assert_eq!(headings, 5 + runs.len());
-    // Bodies, materials, fastener types, bolt patterns, places of the bolts,
-    // loads and the values of the whole joint; before them the safeties, the
-    // card for the assembly and the origin of the assumed values.
-    assert_eq!(tables, 10 + result_tables);
+    // Bodies, materials, fastener types, bolt patterns, loads and the values
+    // of the whole joint; before them the safeties, the card for the
+    // assembly and the origin of the assumed values. The single bolts of the
+    // example need no table of their places beside the one of the patterns.
+    assert_eq!(tables, 9 + result_tables);
     assert_eq!(sketches, 1);
     for block in &blocks {
         let Block::Table(table) = block else {

@@ -32,9 +32,7 @@ fn issues(ui: &mut Ui, issues: &[Issue]) {
     // Running text wraps at the visible edge; the tables keep their width.
     ui.scope(|ui| {
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-        for issue in issues {
-            input_issues::line(ui, issue);
-        }
+        input_issues::lines(ui, issues);
     });
 }
 

@@ -712,6 +712,7 @@ clean = "No findings."
 error = "Error"
 warning = "Note"
 finding = "{0}: {1}"
+same_for = "{0} The same holds for {1}."
 
 [issue]
 no_bodies = "No body is defined. A joint clamps at least two bodies."
