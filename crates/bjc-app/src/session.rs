@@ -66,7 +66,7 @@ pub struct Session {
     pub(crate) kept: Joint,
     pub(crate) kept_document: Document,
     history: History,
-    checked: Option<Checked>,
+    pub(crate) checked: Option<Checked>,
 }
 
 /// The joint that the program starts with: the first sample.
@@ -169,15 +169,6 @@ impl Session {
         }
     }
 
-    /// Whether the single-bolt verification is asked for.
-    pub fn verifies(&self) -> bool {
-        let single = |selection: &&Selection| selection.kind == CalcKind::SingleBolt;
-        self.selections
-            .iter()
-            .find(single)
-            .is_some_and(|selection| selection.enabled)
-    }
-
     /// Checks the geometry and, if it has no errors, runs the selected calculations.
     pub fn confirm(&mut self) {
         self.follow_coverage();
@@ -232,27 +223,6 @@ impl Session {
             self.checked = None;
         }
         !is_current
-    }
-
-    /// Takes the answers of the finite element workers and starts the runs
-    /// that back up a finished result. Returns true when something changed.
-    pub fn poll(&mut self) -> bool {
-        let answered = self.fem.poll() | self.evidence.poll();
-        let confirmed = self.checked.as_ref().is_some_and(Checked::is_confirmed);
-        let ready = confirmed && self.verifies() && self.fem.analysis().is_some();
-        self.evidence.follow(&self.joint, ready);
-        answered
-    }
-
-    /// True while a finite element calculation is at work.
-    pub fn computes(&self) -> bool {
-        self.fem.waits() || self.evidence.waits()
-    }
-
-    /// Stops the finite element calculations.
-    pub fn cancel(&mut self) {
-        self.fem.cancel();
-        self.evidence.cancel();
     }
 
     /// The input as a project document.

@@ -14,7 +14,6 @@
 
 use bjc_core::model::Joint;
 use fem_contact::kernel::{places, Base, Contact};
-use fem_contact::Limits;
 
 use crate::balance::{balance, Cut};
 use crate::bolt_clamp::bolt_clamps;
@@ -24,7 +23,7 @@ use crate::fem_bolts::{fem_bolts, points, BoltMode};
 use crate::fem_setup::{build, Hold};
 use crate::finding::Finding;
 use crate::free_parts::{free_run, Free};
-use crate::mesh::Mesh;
+use crate::options::{Friction, Options};
 use crate::outcome::{bolt_results, interface_results, type_results};
 use crate::result::{Analysis, Sizes};
 use crate::run_parts::{on_pool, settled_steps};
@@ -32,38 +31,7 @@ use crate::solid_section::solid_results;
 use crate::step_results::{lower_loads, wedges};
 use crate::steps::Stage;
 use crate::thread_span::{thread_span, Span};
-use crate::watch::{Step, Stop, Watch};
-
-/// How the closed parts of the interface take shear.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub enum Friction {
-    /// Coulomb's law with the interface friction of the joint.
-    #[default]
-    Joint,
-    /// Coulomb's law with the given coefficient.
-    Given(f64),
-    /// Closed pairs stick.
-    Sticking,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct Options {
-    pub mode: BoltMode,
-    /// Axial force that pulls the two ends of every bolt apart. With a
-    /// value the loads, the held face and the load face of the joint are
-    /// left out and the foot of the first bolt is held.
-    pub ends: Option<f64>,
-    pub limits: Limits,
-    pub friction: Friction,
-    /// Signal that ends the calculation at its next round.
-    pub stop: Option<Stop>,
-    /// Factor on the stiffness of the springs that tie solid bolts to the
-    /// plates; without a value 1.
-    pub solid_tie: Option<f64>,
-    /// Mesh of the bodies built beforehand, for comparisons of meshers;
-    /// without one the free tetrahedral mesher meshes the bodies.
-    pub mesh: Option<Mesh>,
-}
+use crate::watch::{Step, Watch};
 
 /// Calculates the joint with its settings for the finite element model.
 /// The work runs on the thread pool of the kernel.

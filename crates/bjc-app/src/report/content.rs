@@ -16,6 +16,7 @@ use super::backing;
 use super::cover::{self, Field, Signature};
 use super::fem;
 use super::inputs;
+use super::pictures::Picture;
 use super::sketch::{self, Sketch};
 use crate::basis;
 use crate::i18n::{fill, tr};
@@ -45,6 +46,8 @@ pub enum Block {
     Heading(String),
     Text(String),
     Table(TextTable),
+    /// Pictures side by side.
+    Pictures(Vec<Picture>),
     Sketch(Sketch),
     /// The overall verdict in a frame.
     Verdict(Verdict),

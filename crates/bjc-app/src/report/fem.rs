@@ -10,6 +10,7 @@
 use bjc_core::model::Joint;
 
 use super::content::{result_table, Block};
+use super::pictures::pictures;
 use crate::fem_basis::paragraphs;
 use crate::fem_messages::{failure_text, mesh_text, notes};
 use crate::fem_run::State;
@@ -64,6 +65,11 @@ pub fn blocks(session: &Session) -> Vec<Block> {
                     note.text
                 };
                 blocks.push(Block::Text(text));
+            }
+            let shown = pictures(&session.joint, &analysis.surface);
+            if !shown.is_empty() {
+                blocks.push(Block::Text(tr("report.pictures").to_string()));
+                blocks.push(Block::Pictures(shown));
             }
             let found = tables(&session.joint, analysis);
             blocks.extend(found.iter().map(|table| Block::Table(result_table(table))));

@@ -193,6 +193,7 @@ pub fn flow(sheet: &mut Sheet, blocks: &[Block]) {
             }
             Block::Table(table) => flow.table(table),
             Block::Sketch(sketch) => flow.sketch(sketch),
+            Block::Pictures(pictures) => flow.pictures(pictures),
             Block::Verdict(found) => flow.verdict(found),
             Block::Fields(fields) => flow.fields(fields),
             Block::Point(text) => flow.point(text),

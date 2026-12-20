@@ -50,7 +50,8 @@ pub struct Legend {
     pub factor: f64,
 }
 
-fn unit_key(coloring: Coloring) -> Option<&'static str> {
+/// Key of the name of the quantity with its unit; none for the parts.
+pub fn unit_key(coloring: Coloring) -> Option<&'static str> {
     match coloring {
         Coloring::Parts => None,
         Coloring::Displacement => Some("view.legend_displacement"),
@@ -62,7 +63,7 @@ fn unit_key(coloring: Coloring) -> Option<&'static str> {
 
 /// Decimals that give the top of the scale `top` three significant digits;
 /// the other numbers of the scale take as many.
-fn decimals(top: f64) -> usize {
+pub fn decimals(top: f64) -> usize {
     if !(top.is_finite() && top > 0.0) {
         return 0;
     }

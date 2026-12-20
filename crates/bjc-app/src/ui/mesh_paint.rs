@@ -37,12 +37,12 @@ const BOLT: [u8; 3] = [176, 184, 196];
 const DEFORMED_SHARE: f64 = 0.05;
 
 /// A triangle to paint.
-struct Drawn {
-    corners: [[f64; 3]; 3],
-    colors: [Color32; 3],
-    facing: [f64; 3],
+pub struct Drawn {
+    pub corners: [[f64; 3]; 3],
+    pub colors: [Color32; 3],
+    pub facing: [f64; 3],
     /// The edges of the triangle are edges of elements.
-    edged: bool,
+    pub edged: bool,
 }
 
 fn sub(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
@@ -95,7 +95,8 @@ fn part_color(part: Part) -> Color32 {
     Color32::from_rgb(red, green, blue)
 }
 
-fn dim(color: Color32, light: f32) -> Color32 {
+/// The colour under the share `light` of light.
+pub fn dim(color: Color32, light: f32) -> Color32 {
     let share = SHADE + (1.0 - SHADE) * light;
     let channel = |value: u8| (f32::from(value) * share) as u8;
     Color32::from_rgb(channel(color.r()), channel(color.g()), channel(color.b()))
@@ -117,7 +118,7 @@ fn edge(mesh: &mut Mesh, from: Pos2, to: Pos2) {
 
 /// The triangles of the surface and of the bolts held as beams, with the
 /// colours of the points or else those of the parts.
-fn triangles(
+pub fn triangles(
     (surface, shown, bolts): (&Surface, MeshShown, bool),
     colors: Option<&[Color32]>,
     scene: &Scene,

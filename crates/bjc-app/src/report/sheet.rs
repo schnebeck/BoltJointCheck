@@ -15,17 +15,22 @@ use std::io::Cursor;
 
 use printpdf::lopdf;
 use printpdf::{
-    Color, CustomPdfConformance, Greyscale, IndirectFontRef, Line, Mm, PdfConformance, PdfDocument,
-    PdfDocumentReference, PdfLayerReference, Point, Rgb,
+    Color, ColorBits, ColorSpace, CustomPdfConformance, Greyscale, Image, ImageTransform,
+    ImageXObject, IndirectFontRef, Line, Mm, PdfConformance, PdfDocument, PdfDocumentReference,
+    PdfLayerReference, Point, Px, Rgb,
 };
 use ttf_parser::Face;
 
+use super::raster::Raster;
 use super::ReportError;
 use crate::markup::{runs, Run};
 
 pub const PAGE_WIDTH: f32 = 210.0;
 pub const PAGE_HEIGHT: f32 = 297.0;
 const MM_PER_POINT: f32 = 25.4 / 72.0;
+const MM_PER_INCH: f32 = 25.4;
+/// Resolution that the natural size of a picture refers to.
+const DPI: f32 = 300.0;
 const LAYER_NAME: &str = "content";
 const TYPEFACE: &[u8] = epaint_default_fonts::UBUNTU_LIGHT;
 /// Stands in for a character that the typeface does not hold.
@@ -151,6 +156,34 @@ impl Sheet {
         };
         layer.set_fill_color(colour.clone());
         layer.set_outline_color(colour);
+    }
+
+    /// Puts a picture on the last page: its upper left corner and its size.
+    pub fn image(&self, raster: &Raster, corner: [f32; 2], size: [f32; 2]) {
+        let image = ImageXObject {
+            width: Px(raster.width),
+            height: Px(raster.height),
+            color_space: ColorSpace::Rgb,
+            bits_per_component: ColorBits::Bit8,
+            interpolate: false,
+            image_data: raster.bytes.clone(),
+            image_filter: None,
+            smask: None,
+            clipping_bbox: None,
+        };
+        let natural = [raster.width, raster.height].map(|side| side as f32 * MM_PER_INCH / DPI);
+        let layer = self.pages[self.pages.len() - 1].clone();
+        Image::from(image).add_to_layer(
+            layer,
+            ImageTransform {
+                translate_x: Some(Mm(corner[0])),
+                translate_y: Some(Mm(PAGE_HEIGHT - corner[1] - size[1])),
+                scale_x: Some(size[0] / natural[0]),
+                scale_y: Some(size[1] / natural[1]),
+                dpi: Some(DPI),
+                rotate: None,
+            },
+        );
     }
 
     /// Draws a line through the points on the last page in the colour

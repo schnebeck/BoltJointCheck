@@ -42,6 +42,7 @@ pub mod proofs;
 pub mod report;
 pub mod samples;
 pub mod session;
+mod session_fem;
 pub mod speed;
 pub mod standing;
 pub mod texts;

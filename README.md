@@ -599,6 +599,10 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   Gleichgewicht, der vereinfachte Fall belegt nichts, und das Urteil bleibt
   gelb. Das Ergebnis selbst steht sofort da, die Belege kommen nach. Im
   Protokoll haben sie ein eigenes Kapitel.
+- **Bilder der FE-Rechnung im Protokoll**: die Vergleichsspannung an der
+  ganzen Verbindung und die Pressung der Trennfuge in der Draufsicht, beide
+  unter Betriebslast und mit den Farben der 3D-Ansicht. Offene Stellen der
+  Trennfuge sind grau.
 - **Prüfsumme der Eingaben**: Sie steht im Schriftfeld des Protokolls und
   im Programm unter **Angaben zum Projekt**. Stimmen beide überein, gehört
   das Protokoll zu genau diesen Eingaben.

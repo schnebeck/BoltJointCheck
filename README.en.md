@@ -142,6 +142,9 @@ would prove nothing. Countersunk heads and ring grooves need assumptions that
 VDI 2230 does not cover and stay amber too. The report has a chapter on this
 evidence and marks what each check rests on.
 
+Two pictures go into the report as well: the equivalent stress on the joint
+and, seen from above, the pressure in the interface, with every gap in grey.
+
 A checksum of the input is printed in the title block and shown in the
 program, so you can tell whether a report belongs to the file in front of you.
 
