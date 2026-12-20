@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use bjc_app::fem_run::{FemRun, Solver};
 use bjc_core::model::Joint;
+use bjc_fem::balance::Balance;
 use bjc_fem::result::{Analysis, BoltResult, InterfaceResult, Sizes, Sliding, SlipAt};
 use bjc_fem::{BoltMode, Finding, Stop};
 
@@ -70,7 +71,12 @@ pub fn quick(joint: &Joint, _: &Stop) -> Result<Analysis, Finding> {
         lower: None,
         wedges: Vec::new(),
         surface: Default::default(),
-        balance: None,
+        balance: Some(Balance {
+            interface: 0,
+            applied: [0.0; 6],
+            carried: [0.0; 6],
+            deviation: 0.0,
+        }),
         seals: Vec::new(),
     })
 }

@@ -54,7 +54,20 @@ pub struct Cut<'a> {
     pub seals: &'a [SealResult],
 }
 
-fn add(total: &mut Wrench, place: [f64; 3], origin: [f64; 3], force: [f64; 3], moment: [f64; 3]) {
+/// A force and a moment that act at a place.
+struct Action {
+    place: [f64; 3],
+    force: [f64; 3],
+    moment: [f64; 3],
+}
+
+/// Adds the action to the sum about `origin`.
+fn add(total: &mut Wrench, origin: [f64; 3], action: &Action) {
+    let Action {
+        place,
+        force,
+        moment,
+    } = action;
     let arm: [f64; 3] = std::array::from_fn(|axis| place[axis] - origin[axis]);
     let turn = [
         arm[1] * force[2] - arm[2] * force[1],
@@ -85,32 +98,28 @@ fn deviation(applied: &Wrench, carried: &Wrench, reach: f64) -> f64 {
 }
 
 /// Added force and moment at the place where the bolt passes them on.
-fn bolt_part(
-    cut: &Cut,
-    index: usize,
-    change: &[[f64; 3]],
-) -> Result<([f64; 3], [f64; 3], [f64; 3]), Finding> {
+fn bolt_part(cut: &Cut, index: usize, change: &[[f64; 3]]) -> Result<Action, Finding> {
     let bolt = &cut.bolts[index];
     let [first, second] = &cut.steps.settled;
     if let Some(part) = bolt.solid.as_ref() {
         let level = part.marks[2];
         let found = section(cut.model, part, change, level)?;
         let place = [part.axis[0], part.levels[level], part.axis[1]];
-        return Ok((
+        return Ok(Action {
             place,
-            [found[0], found[1], found[2]],
-            [found[3], found[4], found[5]],
-        ));
+            force: [found[0], found[1], found[2]],
+            moment: [found[3], found[4], found[5]],
+        });
     }
     let before = ends(&first.run, index);
     let after = ends(&second.run, index);
     let moved: [f64; 12] = std::array::from_fn(|place| after[place] - before[place]);
     let raised = forces(&bolt.matrix, &moved);
-    Ok((
-        bolt.head,
-        [raised[6], raised[7], raised[8]],
-        [raised[9], raised[10], raised[11]],
-    ))
+    Ok(Action {
+        place: bolt.head,
+        force: [raised[6], raised[7], raised[8]],
+        moment: [raised[9], raised[10], raised[11]],
+    })
 }
 
 /// What the closed pairs of the interface add under the working loads.
@@ -132,7 +141,12 @@ fn contact_part(cut: &Cut, interface: usize, origin: [f64; 3], total: &mut Wrenc
         let after = stress(1, &second.stresses);
         let [pressure, along, across] = [0, 1, 2].map(|part| after[part] - before[part]);
         let force = [along, -pressure, across].map(|part| part * pair.area);
-        add(total, cut.model.nodes[pair.lower], origin, force, [0.0; 3]);
+        let action = Action {
+            place: cut.model.nodes[pair.lower],
+            force,
+            moment: [0.0; 3],
+        };
+        add(total, origin, &action);
     }
 }
 
@@ -165,12 +179,17 @@ pub fn balance(cut: &Cut, interfaces: &[[usize; 2]]) -> Result<Option<Balance>, 
             .fold(1.0, f64::max);
         let mut applied = [0.0; 6];
         for load in &cut.joint.loads {
-            add(&mut applied, load.point, origin, load.force, load.moment);
+            let action = Action {
+                place: load.point,
+                force: load.force,
+                moment: load.moment,
+            };
+            add(&mut applied, origin, &action);
         }
         let mut carried = [0.0; 6];
         for index in 0..cut.bolts.len() {
-            let (place, force, moment) = bolt_part(cut, index, &change)?;
-            add(&mut carried, place, origin, force, moment);
+            let action = bolt_part(cut, index, &change)?;
+            add(&mut carried, origin, &action);
         }
         contact_part(cut, interface, origin, &mut carried);
         for seal in cut.seals.iter().filter(|seal| seal.body == *lower) {

@@ -12,6 +12,7 @@
 //! blocks over A4 pages of a `sheet`, which writes the PDF.
 
 mod assumptions;
+mod backing;
 pub mod card;
 pub mod content;
 pub mod cover;

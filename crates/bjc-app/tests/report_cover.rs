@@ -77,6 +77,17 @@ fn the_title_block_and_the_signatures_name_project_and_people() {
     assert_eq!(names, ["First Person", "Second Person"]);
 }
 
+/// The signatures stand right below the verdict, so that they stay on the
+/// first page however many checks and bolt types follow.
+#[test]
+fn the_signatures_follow_the_verdict() {
+    let found = blocks(&confirmed(&samples::CYLINDER_COVER));
+    let place = |wanted: fn(&Block) -> bool| found.iter().position(wanted).expect("block");
+    let verdict = place(|block| matches!(block, Block::Verdict(_)));
+    let lines = place(|block| matches!(block, Block::Signatures(_)));
+    assert_eq!(lines, verdict + 1);
+}
+
 /// The headline counts the rows of the table of the safeties, so every
 /// check counts once.
 #[test]

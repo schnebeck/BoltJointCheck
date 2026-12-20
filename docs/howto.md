@@ -254,12 +254,13 @@ Modellkräften.
   Schraube des Modells dort l_M, und die Summe δ_S + δ_P liegt nahe an
   Blatt 1. Die Zusatzkraft der Schraube hängt daran;
   der Nachweis nach Starrkörpermechanik rechnet mit Blatt 1.
-- Steht das Urteil auf Gelb, weil die Schraubenkräfte allein aus der
-  FE-Rechnung kommen: das Modell selbst abgesichert. Dafür taugt ein
-  vereinfachter Fall, den Blatt 1 abdeckt, etwa ohne Ringnut, mit
-  Zylinderkopf oder mit einer Last unterhalb des Abhebens. Passen dort
-  beide Rechnungen zusammen, zeigt der Unterschied zum wirklichen Fall den
-  Einfluss der Besonderheit. Kritische Verbindungen gehören in den Versuch.
+- Kommen die Schraubenkräfte allein aus der FE-Rechnung: das Kapitel
+  „Absicherung der FE-Rechnung“ gelesen. Das Programm prüft dort das
+  Kräftegleichgewicht, rechnet mit der anderen Netzstufe nach und löst
+  einen vereinfachten Fall, den auch Blatt 1 beschreibt. Das Protokoll erst
+  ausgeben, wenn diese Rechnungen fertig sind. Hält ein Beleg nicht oder
+  fehlt er, bleibt das Urteil gelb und das Modell braucht eine Absicherung
+  auf anderem Weg. Kritische Verbindungen gehören in den Versuch.
 - Die Hinweise unter den Ergebnissen gelesen: Sie nennen jede Annahme, mit
   der das Ergebnis gerechnet ist.
 
@@ -268,7 +269,8 @@ Modellkräften.
 BoltJointCheck rechnet elastisch und für kleine Verformungen. VDI 2230
 Blatt 2, Abschnitt 7, lässt die FE-Rechnung auch dort zu, wo das
 Rechenmodell von Blatt 1 endet, etwa nach dem Beginn des Abhebens. Das
-Programm weist die Schraube dann mit den Kräften der FE-Rechnung nach,
-bleibt im Urteil aber auf Gelb: Eine Gegenprobe nach Blatt 1 gibt es dort
-nicht. Was die einzelnen
+Programm weist die Schraube dann mit den Kräften der FE-Rechnung nach. Eine
+Gegenprobe nach Blatt 1 gibt es dort nicht; an ihre Stelle treten die Belege
+aus dem Kapitel „Absicherung der FE-Rechnung“. Öffnet die Last mehr als 2 %
+der Trennfuge, bleibt das Urteil trotzdem gelb. Was die einzelnen
 Verfahren abbilden und was nicht, steht in der [README](../README.md).

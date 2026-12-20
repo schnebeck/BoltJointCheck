@@ -20,6 +20,7 @@ use bjc_core::validate::{blocks_fem, has_errors, validate};
 use crate::acceleration::Acceleration;
 use crate::author::Author;
 pub use crate::checked::{CalcRun, Checked, Notice, Selection};
+use crate::evidence::Evidence;
 use crate::fem_run::FemRun;
 use crate::history::History;
 use crate::samples::{self, Sample};
@@ -40,6 +41,8 @@ pub struct Session {
     pub selections: Vec<Selection>,
     /// The finite element calculation, its switch and its result.
     pub fem: FemRun,
+    /// Runs that back up the result of `fem`.
+    pub evidence: Evidence,
     /// Orientation of the 3D view; it does not belong to the confirmed input.
     pub camera: Camera,
     /// Pointer scheme of the 3D view.
@@ -93,6 +96,7 @@ impl Default for Session {
             author: Author::default(),
             selections,
             fem: FemRun::default(),
+            evidence: Evidence::default(),
             camera: Camera::default(),
             navigation: Navigation::default(),
             shown: Shown::default(),
@@ -190,6 +194,7 @@ impl Session {
                 })
                 .collect()
         };
+        self.evidence.clear();
         if self.fem.enabled {
             self.fem.request(&self.joint, blocks_fem(&issues));
         }
@@ -227,6 +232,27 @@ impl Session {
             self.checked = None;
         }
         !is_current
+    }
+
+    /// Takes the answers of the finite element workers and starts the runs
+    /// that back up a finished result. Returns true when something changed.
+    pub fn poll(&mut self) -> bool {
+        let answered = self.fem.poll() | self.evidence.poll();
+        let confirmed = self.checked.as_ref().is_some_and(Checked::is_confirmed);
+        let ready = confirmed && self.verifies() && self.fem.analysis().is_some();
+        self.evidence.follow(&self.joint, ready);
+        answered
+    }
+
+    /// True while a finite element calculation is at work.
+    pub fn computes(&self) -> bool {
+        self.fem.waits() || self.evidence.waits()
+    }
+
+    /// Stops the finite element calculations.
+    pub fn cancel(&mut self) {
+        self.fem.cancel();
+        self.evidence.cancel();
     }
 
     /// The input as a project document.

@@ -238,12 +238,12 @@ forces would apply.
   engaged thread as well; there the bolt of the model lacks l_M, and the
   sum δ_S + δ_P stays close to Part 1. The additional bolt force depends
   on it; the rigid-body verification uses Part 1.
-- If the verdict is amber because the bolt loads come from the finite element
-  model alone, the model has been backed up in another way. A simplified
-  case within the range of Part 1 serves well: leave out the ring groove, use
-  a cylindrical head, or keep the load below the opening limit. Where both
-  calculations agree on it, the difference to the real case shows what the
-  special feature does. Critical joints belong on a test rig.
+- If the bolt loads come from the finite element model alone, you have read
+  the chapter "Confirmation of the FE analysis". The program checks the
+  equilibrium, repeats the run on the other mesh and solves a simplified case
+  that Part 1 covers too. Wait for these runs before you export the report.
+  If one of them fails or is missing, the verdict stays amber and the model
+  needs backing from elsewhere. Critical joints belong on a test rig.
 - The notes below the results read. They list every assumption the result
   rests on.
 
@@ -252,7 +252,9 @@ forces would apply.
 BoltJointCheck calculates elastically and for small deformations. Where the
 model of Part 1 ends, for example once a joint starts to lift off, VDI 2230
 Part 2, Section 7, still allows finite elements. The program then verifies
-the bolt with the loads of that calculation, but the verdict stays amber,
-since Part 1 offers no control there. The
+the bolt with the loads of that calculation. Part 1 offers no control there,
+so the evidence in "Confirmation of the FE analysis" takes its place. Once the
+load opens more than 2 % of the interface, the verdict stays amber all the
+same. The
 [README](../README.en.md) describes what each method covers and what it
 leaves out.

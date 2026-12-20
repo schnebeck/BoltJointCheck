@@ -28,6 +28,8 @@ const RULE: f32 = 0.5;
 const RULE_SHADE: f32 = 0.45;
 /// Rows that stay together with the head of a table at the foot of a page.
 const HEAD_ROWS: f32 = 4.0;
+/// Most rows of a table that stays on one page with the heading above it.
+const WHOLE_ROWS: usize = 15;
 
 pub(super) struct Flow<'a> {
     pub(super) sheet: &'a mut Sheet,
@@ -165,6 +167,9 @@ fn kept_height(next: Option<&Block>) -> f32 {
     let line = Sheet::line_height(TEXT_SIZE);
     match next {
         Some(Block::Sketch(_)) => SKETCH_HEIGHT + 2.0 * line + 2.0 * BLOCK_GAP,
+        Some(Block::Table(table)) if table.rows.len() <= WHOLE_ROWS => {
+            (table.rows.len() as f32 + HEAD_ROWS) * line
+        }
         _ => HEAD_ROWS * line,
     }
 }
@@ -192,6 +197,7 @@ pub fn flow(sheet: &mut Sheet, blocks: &[Block]) {
             Block::Fields(fields) => flow.fields(fields),
             Block::Point(text) => flow.point(text),
             Block::Signatures(lines) => flow.signatures(lines),
+            Block::PageBreak if flow.sheet.page_count() > 1 => {}
             Block::PageBreak => flow.next_page(),
         }
     }

@@ -46,13 +46,14 @@ const FEM_LIMIT: Duration = Duration::from_secs(1200);
 const FEM_STEP: Duration = Duration::from_millis(200);
 const FEM_PROGRESS: Duration = Duration::from_secs(5);
 
-/// Waits for the answer of the finite element worker and tells the time
+/// Waits for the answers of the finite element workers and tells the time
 /// meanwhile. False if the limit ends the wait.
 fn await_fem(session: &mut Session) -> bool {
     let started = Instant::now();
     let mut told = Duration::ZERO;
-    while session.fem.waits() {
-        session.fem.poll();
+    session.poll();
+    while session.computes() {
+        session.poll();
         let waited = started.elapsed();
         if waited > FEM_LIMIT {
             return false;

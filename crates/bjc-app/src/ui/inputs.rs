@@ -99,7 +99,7 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
     egui::ScrollArea::both()
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            report_fields::document(ui, &mut session.document);
+            report_fields::document(ui, session);
             let joint = &mut session.joint;
             // The findings describe the input as the frame starts.
             let issues = validate(joint);

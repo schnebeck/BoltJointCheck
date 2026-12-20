@@ -24,7 +24,7 @@ const ACTION_SIZE: Vec2 = Vec2::new(320.0, 32.0);
 /// Button below the view that checks the input and runs the calculations.
 pub fn action(ui: &mut Ui, session: &mut Session) {
     ui.add_space(6.0);
-    let running = session.fem.waits();
+    let running = session.computes();
     let (text, hint) = match running {
         true => ("action.cancel", "action.cancel_hint"),
         false => ("action.run", "action.run_hint"),
@@ -38,7 +38,7 @@ pub fn action(ui: &mut Ui, session: &mut Session) {
             return;
         }
         if running {
-            session.fem.cancel();
+            session.cancel();
             let text = tr("action.cancelled").to_string();
             session.notice = Some(Notice {
                 text,
@@ -61,6 +61,7 @@ fn state(session: &Session) -> String {
             text
         }
         State::Done(Err(_)) if session.is_confirmed() => tr("status.fem_failed").to_string(),
+        _ if session.evidence.waits() => tr("status.evidence").to_string(),
         _ if session.is_confirmed() => tr("app.confirmed").to_string(),
         _ => tr("app.unconfirmed").to_string(),
     }
@@ -108,7 +109,7 @@ pub fn line(ui: &mut Ui, session: &Session) {
     ui.horizontal(|ui| {
         ui.label(file(session));
         ui.separator();
-        let busy = matches!(session.fem.state(), State::Running { .. });
+        let busy = session.computes();
         if busy {
             ui.spinner();
         }

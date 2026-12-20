@@ -1,5 +1,5 @@
 // BoltJointCheck - crates/bjc-app/src/report/cover.rs
-// First page of the report: what was calculated, the safeties, the assembly, the signatures.
+// First page of the report: what was calculated, the verdict, the signatures, the safeties, the assembly.
 //
 // Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // Generator: Claude Opus 5.5
@@ -10,6 +10,7 @@
 use super::card;
 use super::content::{Block, Meta};
 use super::safeties;
+use crate::checksum;
 use crate::fem_messages::mesh_text;
 use crate::i18n::{fill, tr};
 use crate::markup;
@@ -39,6 +40,8 @@ fn field(key: &'static str, value: &str) -> Field {
 fn fields(session: &Session, meta: &Meta) -> Vec<Field> {
     let document = &session.document;
     let file = meta.file.as_deref();
+    let made = fill("report.made_with", &[&super::program(), &meta.date]);
+    let digits = checksum::of(&session.project());
     let mut found = vec![
         field("document.project", &document.project),
         field("document.drawing", &document.drawing),
@@ -46,8 +49,8 @@ fn fields(session: &Session, meta: &Meta) -> Vec<Field> {
         field("document.revision", &document.revision),
         field("report.company", &session.author.office()),
         field("report.file", file.unwrap_or(tr("report.unsaved"))),
-        field("report.program_field", &super::program()),
-        field("report.date", &meta.date),
+        field("report.program_field", &made),
+        field("report.checksum", &digits.unwrap_or_default()),
     ];
     let method = if session.fem.enabled {
         fill("report.method_fem", &[mesh_text(session.joint.fem.mesh)])
@@ -81,7 +84,14 @@ pub(super) fn blocks(session: &Session, checked: &Checked, meta: &Meta) -> Vec<B
     let passed = found
         .as_ref()
         .is_some_and(|found| found.outcome == Outcome::Passed);
-    blocks.extend(found.map(Block::Verdict));
+    let shown = found.map(|mut found| {
+        if !found.details.is_empty() {
+            found.lines.push(tr("report.see_backing").to_string());
+        }
+        Block::Verdict(found)
+    });
+    blocks.extend(shown);
+    blocks.push(Block::Signatures(signatures(session)));
     let tables = verified::check_tables(session, checked);
     if tables.is_empty() {
         blocks.push(Block::Text(tr("report.no_checks").to_string()));
@@ -98,7 +108,6 @@ pub(super) fn blocks(session: &Session, checked: &Checked, meta: &Meta) -> Vec<B
         blocks.push(Block::Text(fill("report.findings", &[&count])));
     }
     blocks.extend(card::blocks(session));
-    blocks.push(Block::Signatures(signatures(session)));
     blocks.push(Block::PageBreak);
     blocks
 }

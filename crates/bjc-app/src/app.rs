@@ -147,10 +147,10 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
         .show(ui, |ui| inputs::show(ui, session));
     // Edits of this frame withdraw the confirmation before the results are shown.
     // The command bar is already drawn and shows the change in the next frame.
-    if session.sync() | session.fem.poll() {
+    if session.sync() | session.poll() {
         ui.ctx().request_repaint();
     }
-    if session.fem.waits() || session.speed.poll() {
+    if session.computes() || session.speed.poll() {
         ui.ctx().request_repaint_after(POLL_INTERVAL);
     }
     egui::Panel::bottom("results")

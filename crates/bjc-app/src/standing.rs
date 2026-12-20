@@ -10,16 +10,17 @@
 //! Where the model calculation covers the joint, the same verification with
 //! its loads is the control calculation that VDI 2230 Blatt 2 recommends
 //! beside a finite element analysis. Outside of it the bolt loads come from
-//! the finite element model alone (Blatt 2, section 7); nothing in the
-//! program confirms them, so the verdict stays amber. A countersunk head
-//! and a ring groove rest on assumptions that the guideline does not hold;
-//! the verdict names them.
+//! the finite element model alone (Blatt 2, section 7); the verdict is
+//! green only once the proofs of `proofs` hold for them. A countersunk
+//! head and a ring groove rest on assumptions that the guideline does not
+//! hold; the verdict names them and stays amber.
 
 use bjc_core::assembly::HeadKind;
 use bjc_core::coverage::Limit;
 use bjc_core::fastener::Fastener;
 
 use crate::i18n::{fill, tr};
+use crate::proofs::{Found, Proof};
 use crate::verdict::{Outcome, Verdict};
 
 /// What a check rests on, from the firmest to the weakest ground.
@@ -119,42 +120,78 @@ fn amber(found: Verdict, headline: &'static str, more: Vec<String>) -> Verdict {
         outcome: Outcome::Warned,
         headline: tr(headline).to_string(),
         lines,
-        checks: found.checks,
-        warned: found.warned,
+        ..found
     }
+}
+
+/// The proofs that do not hold, one line each.
+fn open_lines(proofs: &[Proof]) -> Vec<String> {
+    let open = proofs.iter().filter(|proof| proof.found != Found::Holds);
+    open.map(Proof::line).collect()
+}
+
+/// The verdict inside the model calculation: its control and the
+/// equilibrium of the finite element model have to hold.
+fn controlled(found: Verdict, control: &Control, proofs: &[Proof]) -> Verdict {
+    let open = open_lines(proofs);
+    match control {
+        Control::Holds if open.is_empty() => found,
+        Control::Holds => amber(found, "standing.unconfirmed", open),
+        Control::Missing => {
+            let mut more = vec![tr("standing.control_missing").to_string()];
+            more.extend(open);
+            amber(found, "standing.unconfirmed", more)
+        }
+        Control::Differs(rows) => {
+            let mut more = rows.clone();
+            more.extend(open);
+            amber(found, "standing.differs", more)
+        }
+    }
+}
+
+/// The verdict outside of it: all proofs have to hold, and an assumption
+/// beyond the guideline stays one whatever they show.
+fn backed(found: Verdict, limits: &[Limit], proofs: &[Proof]) -> Verdict {
+    let open = open_lines(proofs);
+    let proven = !proofs.is_empty() && open.is_empty();
+    let assumed = of_joint(limits) == Standing::Assumption;
+    let only_pending = proofs
+        .iter()
+        .all(|proof| matches!(proof.found, Found::Holds | Found::Pending));
+    let mut judged = if proven && !assumed {
+        let mut found = found;
+        found.lines.push(tr("standing.proven").to_string());
+        found
+    } else if assumed {
+        amber(found, "standing.assumed", open)
+    } else if only_pending && !proofs.is_empty() {
+        amber(found, "standing.pending", open)
+    } else {
+        amber(found, "standing.unconfirmed", open)
+    };
+    judged.details.push(tr("standing.from_model").to_string());
+    judged.details.extend(limits.iter().map(reason));
+    judged.details.push(tr("standing.confirm").to_string());
+    judged
 }
 
 /// The verdict of a verification with the loads of the finite element
 /// model, held to what the program can show for it. A failed verification
-/// stays failed, whatever the control calculation says.
-pub fn judge(found: Verdict, limits: &[Limit], control: &Control) -> Verdict {
+/// stays failed, whatever the control calculation and the proofs say.
+pub fn judge(found: Verdict, limits: &[Limit], control: &Control, proofs: &[Proof]) -> Verdict {
     match found.outcome {
-        Outcome::Pending => return found,
+        Outcome::Pending => found,
         Outcome::Failed => {
             let mut found = found;
             if limits.is_empty() && *control == Control::Holds {
                 found.lines.push(tr("standing.control_holds").to_string());
             }
-            return found;
+            found
         }
-        Outcome::Passed | Outcome::Warned => {}
+        Outcome::Passed | Outcome::Warned if limits.is_empty() => {
+            controlled(found, control, proofs)
+        }
+        Outcome::Passed | Outcome::Warned => backed(found, limits, proofs),
     }
-    let headline = match of_joint(limits) {
-        Standing::Model => "standing.unconfirmed",
-        Standing::Assumption => "standing.assumed",
-        Standing::Guideline => {
-            return match control {
-                Control::Holds => found,
-                Control::Missing => {
-                    let line = tr("standing.control_missing").to_string();
-                    amber(found, "standing.unconfirmed", vec![line])
-                }
-                Control::Differs(rows) => amber(found, "standing.differs", rows.clone()),
-            }
-        }
-    };
-    let mut more = vec![tr("standing.from_model").to_string()];
-    more.extend(limits.iter().map(reason));
-    more.push(tr("standing.confirm").to_string());
-    amber(found, headline, more)
 }

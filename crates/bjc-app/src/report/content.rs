@@ -12,6 +12,7 @@ use bjc_core::model::Joint;
 use bjc_core::table::{Cell, ResultTable};
 
 use super::assumptions;
+use super::backing;
 use super::cover::{self, Field, Signature};
 use super::fem;
 use super::inputs;
@@ -52,6 +53,7 @@ pub enum Block {
     /// One point of a list.
     Point(String),
     Signatures(Vec<Signature>),
+    /// Ends the first page, unless its blocks already run on to the next.
     PageBreak,
 }
 
@@ -98,6 +100,7 @@ fn run(blocks: &mut Vec<Block>, joint: &Joint, run: &CalcRun) {
 pub fn blocks(session: &Session, meta: &Meta) -> Option<Vec<Block>> {
     let checked = session.checked().filter(|checked| checked.is_confirmed())?;
     let mut blocks = cover::blocks(session, checked, meta);
+    blocks.extend(backing::blocks(session, checked));
     blocks.extend(assumptions::blocks(session, checked));
     blocks.push(Block::Heading(tr("report.inputs").to_string()));
     blocks.extend(sketch::top_view(&session.joint).map(Block::Sketch));

@@ -32,6 +32,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 epaint_default_fonts = "0.38"
 printpdf = { version = "0.7", default-features = false }
 rfd = "0.15"
+sha2 = "0.10"
 ttf-parser = "0.25"
 
 [dev-dependencies]

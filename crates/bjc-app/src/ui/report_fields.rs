@@ -7,12 +7,13 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use bjc_core::document::Document;
 use eframe::egui::{self, Grid, TextEdit, Ui};
 
 use super::hint;
 use crate::author::Author;
+use crate::checksum;
 use crate::i18n::tr;
+use crate::session::Session;
 
 /// Width of a text field, in points.
 const WIDTH: f32 = 260.0;
@@ -39,19 +40,27 @@ pub fn author(ui: &mut Ui, author: &mut Author) {
 }
 
 /// What names the joint on the report; a section of the input that starts
-/// closed, since no calculation reads it.
-pub fn document(ui: &mut Ui, document: &mut Document) {
+/// closed, since no calculation reads it. The checksum of the input stands
+/// below, so that a report can be compared with the open project.
+pub fn document(ui: &mut Ui, session: &mut Session) {
     let title = egui::RichText::new(tr("document.title")).heading();
     let shown = egui::CollapsingHeader::new(title)
         .default_open(false)
         .show(ui, |ui| {
             hint::text(ui, HINT);
             Grid::new("document").show(ui, |ui| {
+                let document = &mut session.document;
                 row(ui, "document.project", &mut document.project);
                 row(ui, "document.part", &mut document.part);
                 row(ui, "document.drawing", &mut document.drawing);
                 row(ui, "document.revision", &mut document.revision);
                 row(ui, "document.checker", &mut document.checker);
+                if let Some(digits) = checksum::of(&session.project()) {
+                    ui.label(tr("report.checksum"))
+                        .on_hover_text(tr("report.checksum_hint"));
+                    ui.monospace(digits);
+                    ui.end_row();
+                }
             });
         });
     hint::mark_after(ui, &shown.header_response, HINT);

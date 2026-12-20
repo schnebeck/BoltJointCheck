@@ -205,6 +205,12 @@ impl FemRun {
         self.halt();
     }
 
+    /// Drops the result and stops the worker.
+    pub fn clear(&mut self) {
+        self.result = None;
+        self.cancel();
+    }
+
     /// Drops what does not belong to `joint`.
     pub fn sync(&mut self, joint: &Joint) {
         let enabled = self.enabled;

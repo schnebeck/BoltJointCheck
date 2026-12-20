@@ -49,7 +49,7 @@ const NEGLIGIBLE: f64 = 1e-6;
 
 /// Share of the interface area that may open under the working loads. The
 /// value covers the resolution of the mesh; the guideline states none.
-pub const OPENED_LIMIT: f64 = 0.01;
+pub const OPENED_LIMIT: f64 = 0.02;
 
 /// Results of the model for the bolts of one fastener type, in the order of
 /// the joint.

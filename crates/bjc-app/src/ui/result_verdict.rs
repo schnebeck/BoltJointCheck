@@ -60,7 +60,7 @@ pub fn show(ui: &mut Ui, session: &Session, checked: &Checked) {
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.colored_label(color, egui::RichText::new(&found.headline).strong());
-            for line in &found.lines {
+            for line in found.lines.iter().chain(&found.details) {
                 cells::formula_text(ui, line, color);
             }
         });

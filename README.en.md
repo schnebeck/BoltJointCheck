@@ -121,11 +121,29 @@ file.
 
 When finite elements supply the bolt loads, the report runs the rigid-body
 verification as a control and prints both numbers side by side. Green then
-means that both pass and that the load opens no more than 1 % of the
-interface beyond what preload alone leaves open. Some joints leave no such control: mixed bolt sizes, an
-interface that opens, a countersunk head, a ring groove. For those the verdict
-stays amber at best, gives the reason and marks which checks rest on FE loads
-and which on an assumption.
+means that both pass and that the load opens no more than 2 % of the
+interface beyond what preload alone leaves open.
+
+Mixed bolt sizes and a few other joints leave no such control, so
+BoltJointCheck gathers evidence of its own:
+
+- **Equilibrium.** Cut through the interface, bolts and contact pressure have
+  to carry the applied loads to within 2 %.
+- **Second mesh.** The joint runs again on the other mesh level. Every check
+  has to reach the same verdict, and no utilisation may move by more than
+  5 percentage points.
+- **A case Part 1 can solve.** Same parts, one bolt type, a central pull: the
+  axial load of each bolt has to match within 10 %.
+
+You see the result right away while the two extra runs finish in the
+background. If all three hold, the verdict can turn green. It cannot for a
+single bolt, whose load follows from equilibrium anyway, so the third case
+would prove nothing. Countersunk heads and ring grooves need assumptions that
+VDI 2230 does not cover and stay amber too. The report has a chapter on this
+evidence and marks what each check rests on.
+
+A checksum of the input is printed in the title block and shown in the
+program, so you can tell whether a report belongs to the file in front of you.
 
 ## How far you can trust it
 

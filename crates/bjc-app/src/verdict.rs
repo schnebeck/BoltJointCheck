@@ -25,6 +25,7 @@ use bjc_core::table::{Cell, ResultTable};
 use crate::fem_run::State;
 use crate::fem_verify;
 use crate::i18n::{fill, tr};
+use crate::proofs;
 use crate::session::{Checked, Session};
 use crate::standing;
 use crate::texts::{cell_text, table_title};
@@ -57,6 +58,9 @@ pub struct Verdict {
     pub outcome: Outcome,
     pub headline: String,
     pub lines: Vec<String>,
+    /// Why the program shows no more than that for the loads of the finite
+    /// element model.
+    pub details: Vec<String>,
     /// Number of checks with a verdict.
     pub checks: usize,
     /// Number of those that ask for a judgement.
@@ -150,7 +154,13 @@ pub fn of(session: &Session, checked: &Checked) -> Option<Verdict> {
         return Some(found);
     }
     let limits = limits(&session.joint);
-    Some(standing::judge(found, &limits, &verified::control(checked)))
+    let control = verified::control(checked);
+    Some(standing::judge(
+        found,
+        &limits,
+        &control,
+        &proofs::of(session),
+    ))
 }
 
 /// The rows that fail or stay under the required safety.
@@ -180,6 +190,7 @@ fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
             outcome: Outcome::Failed,
             headline,
             lines,
+            details: Vec::new(),
             checks: total,
             warned: tally.warned_count,
         });
@@ -190,6 +201,7 @@ fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
             outcome: Outcome::Pending,
             headline,
             lines: Vec::new(),
+            details: Vec::new(),
             checks: total,
             warned: tally.warned_count,
         });
@@ -207,6 +219,7 @@ fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
             outcome: Outcome::Warned,
             headline,
             lines,
+            details: Vec::new(),
             checks: total,
             warned: tally.warned_count,
         });
@@ -215,6 +228,7 @@ fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
         outcome: Outcome::Passed,
         headline: fill("verdict.all_fulfilled", &[&total.to_string()]),
         lines: Vec::new(),
+        details: Vec::new(),
         checks: total,
         warned: 0,
     })
