@@ -311,4 +311,4 @@ holds every character.
 
 GPL-3.0-or-later, see `LICENSES/GPL-3.0-or-later.txt`.
 
-Idea, decisions and testing: Thorsten Schnebeck. Written by Anthropic Claude Opus 5.5 (AI-generated content).
+Idea, decisions and testing: Thorsten Schnebeck. Written by Anthropic Claude Opus 5.5 and Claude Fable 5.2 (AI-generated content).
