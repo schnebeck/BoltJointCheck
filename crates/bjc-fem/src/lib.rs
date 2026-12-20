@@ -24,6 +24,7 @@
 #![allow(clippy::needless_range_loop)]
 
 pub mod analysis;
+pub mod balance;
 pub mod beam_chain;
 pub mod bolt_clamp;
 pub mod bolt_entries;

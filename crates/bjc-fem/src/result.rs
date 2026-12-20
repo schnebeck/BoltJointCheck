@@ -217,6 +217,9 @@ pub struct Analysis {
     /// Forces of every countersunk head on its cone under the preload, in
     /// the order of the bolts; none for other heads.
     pub wedges: Vec<Option<Wedge>>,
+    /// Equilibrium at a cut through the interfaces; none for a joint that
+    /// is pulled at its bolt ends.
+    pub balance: Option<crate::balance::Balance>,
     /// The O-ring of every groove with a ring force.
     pub seals: Vec<SealResult>,
     /// Outer surface of the mesh with displacements and stresses.

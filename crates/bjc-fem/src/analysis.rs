@@ -16,6 +16,7 @@ use bjc_core::model::Joint;
 use fem_contact::kernel::{places, Base, Contact};
 use fem_contact::Limits;
 
+use crate::balance::{balance, Cut};
 use crate::bolt_clamp::bolt_clamps;
 use crate::bolt_entries::beam_entries;
 use crate::contact::pairs;
@@ -192,6 +193,19 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         &mut types,
     )?;
     crate::slip_safety::fill(joint, &mut bolt_values, &clamps);
+    let seals = crate::seal_result::seal_results(joint, &seal, &steps);
+    let cut = Cut {
+        joint,
+        model: &setup.model,
+        bolts: &bolts,
+        pairs: &pairs,
+        steps: &steps,
+        seals: &seals,
+    };
+    let balance = match options.ends {
+        Some(_) => None,
+        None => balance(&cut, &bodies)?,
+    };
     Ok(Analysis {
         mode: options.mode,
         sliding,
@@ -224,7 +238,8 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         span,
         lower,
         wedges,
-        seals: crate::seal_result::seal_results(joint, &seal, &steps),
+        balance,
+        seals,
         surface: crate::surface::surface(&setup, (&mesh, &washers, &bolts), (&steps, &pairs)),
     })
 }

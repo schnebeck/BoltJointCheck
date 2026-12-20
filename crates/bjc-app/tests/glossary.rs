@@ -78,6 +78,7 @@ fn analysis(joint: &Joint) -> Analysis {
         lower: None,
         wedges: Vec::new(),
         surface: Default::default(),
+        balance: None,
         seals: vec![SealResult {
             body: 0,
             force: [1500.0, 1400.0],
