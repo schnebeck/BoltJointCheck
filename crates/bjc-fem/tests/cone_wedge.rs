@@ -51,7 +51,10 @@ fn the_cone_takes_the_preload_and_a_wedge_force() {
 }
 
 /// The solid bolt takes the countersunk head as the cone of the
-/// countersink and comes close to the beam in its additional force.
+/// countersink. Its additional forces are small against the preload, as
+/// those of the beam, and differ from them by less than 0.1 % of it: the
+/// solid bolt presses the plates over the cone, the beam over its
+/// bearing rings.
 #[test]
 fn a_solid_bolt_seats_its_countersunk_head_in_the_cone() {
     let joint = sample();
@@ -68,15 +71,10 @@ fn a_solid_bolt_seats_its_countersunk_head_in_the_cone() {
         );
         assert!(solid.added.is_finite() && solid.bending.is_finite());
     }
-    let largest = |analysis: &bjc_fem::Analysis| {
-        analysis
-            .bolts
-            .iter()
-            .map(|bolt| bolt.added.abs())
-            .fold(0.0, f64::max)
-    };
-    let ratio = largest(&solid) / largest(&beam);
-    assert!((0.5..2.0).contains(&ratio), "solid over beam {ratio}");
+    for (beam, solid) in beam.bolts.iter().zip(&solid.bolts) {
+        let apart = (solid.added - beam.added).abs() / beam.preload;
+        assert!(apart < 1e-3, "{}: {apart}", beam.name);
+    }
 }
 
 /// With contact in the bearings the head of the solid bolt bears on the

@@ -25,7 +25,7 @@ fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let Some(file) = arguments.first() else {
         eprintln!(
-            "usage: fem <project file> [guideline|equivalent|cylinder|cylinder-ends|solid] [coarse|fine] [preload] [ends=<force>] [free]"
+            "usage: fem <project file> [guideline|equivalent|cylinder|cylinder-ends|solid] [coarse|fine] [preload] [ends=<force>] [free] [bare-thread]"
         );
         return ExitCode::FAILURE;
     };
@@ -52,6 +52,7 @@ fn main() -> ExitCode {
             "thread=stress" => project.joint.fem.solid.thread = ThreadDiameter::Stress,
             "thread=nominal" => project.joint.fem.solid.thread = ThreadDiameter::Nominal,
             "bearing=contact" => project.joint.fem.solid.bearing = Bearing::Contact,
+            "bare-thread" => options.bare_thread = true,
             other if other.starts_with("tie=") => options.solid_tie = other[4..].parse().ok(),
             other if other.starts_with("divisions=") => {
                 project.joint.fem.solid.divisions = other[10..].parse().ok()

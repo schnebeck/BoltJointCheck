@@ -16,6 +16,12 @@
 //! and measure the motion of the plates. Materials, cut couplings and
 //! ties follow in `solid_couple`.
 //!
+//! The engaged thread is tied to its bore or merged into its nut, so the
+//! model lacks the resilience of the thread turns. Blatt 2, 7.3.1.3, takes
+//! that part from Blatt 1: a third coupling measures the core where the
+//! clamp length starts, and `solid_cut` adds what the model lacks against
+//! delta_G + delta_M of Blatt 1.
+//!
 //! The first spoke of every bolt points away from the middle of all bolts,
 //! so bolts that lie symmetric to each other in the joint carry the same
 //! mirror symmetric mesh in their own radial frame (see `solid_mesh`). A
@@ -23,6 +29,7 @@
 
 use std::ops::Range;
 
+use bjc_core::calc::single::point::point;
 use bjc_core::data::thread::lookup;
 use bjc_core::geometry::stack_layers;
 use bjc_core::model::Joint;
@@ -62,6 +69,13 @@ pub struct SolidPart {
     pub head: Vec<usize>,
     pub nut: Vec<usize>,
     pub engaged: Vec<usize>,
+    /// Nodes of the core in the plane where the clamp length starts.
+    pub core: Vec<usize>,
+    /// Distributing coupling of the core nodes; it carries no load.
+    pub probe: usize,
+    /// Resilience delta_G + delta_M of the engaged thread and the nut or
+    /// tapped region after Blatt 1, Eq. (20) to (27), in mm/N.
+    pub engaged_resilience: f64,
     pub modulus: f64,
     pub reach: f64,
 }
@@ -163,6 +177,14 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<SolidPart>, Finding>
                 |node: &[f64; 3]| node[1] >= low - tolerance && node[1] <= high + tolerance;
             select(&|node| within(node) && radius(node) >= outline.thread - tolerance)
         });
+        let base = outline.levels[outline.base];
+        let core = select(&|node| at(base, node) && radius(node) <= outline.thread + tolerance);
+        let pieces = point(joint, place.fastener)
+            .map_err(|_| Finding::Fastener {
+                fastener: place.fastener,
+            })?
+            .resilience
+            .pieces;
         parts.push(SolidPart {
             nodes: offset..mesh.nodes.len(),
             elements: start..mesh.elements.len(),
@@ -187,6 +209,9 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<SolidPart>, Finding>
             head,
             nut: nut_nodes,
             engaged: engaged_nodes,
+            core,
+            probe: 0,
+            engaged_resilience: pieces.engaged.resilience() + pieces.nut.resilience(),
             modulus: fastener.modulus_bolt,
             reach: REACH * thread.d,
         });

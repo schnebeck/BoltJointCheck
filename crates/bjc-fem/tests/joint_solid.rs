@@ -80,7 +80,7 @@ fn solid_bolt_shares_the_pull_by_its_resilience() {
 
 /// The springs that tie the bolt to the plates add little compliance:
 /// ten times stiffer springs change delta_S of the model by less than
-/// 1.5 %. Measured: 0.7 %.
+/// 1.5 %. Measured: 0.6 %.
 #[test]
 fn tie_springs_add_no_visible_compliance() {
     let joint = sleeve_joint();

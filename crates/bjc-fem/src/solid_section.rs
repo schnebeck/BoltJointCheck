@@ -149,12 +149,16 @@ pub fn solid_results(
     }
     for kind in types.iter_mut() {
         let leader = bolts.iter().position(|bolt| bolt.fastener == kind.fastener);
-        let Some(part) = leader.and_then(|leader| bolts[leader].solid.as_ref()) else {
+        let Some(leader) = leader else {
+            continue;
+        };
+        let Some(part) = bolts[leader].solid.as_ref() else {
             continue;
         };
         let [lower, upper] = part.couplings;
         let overlap = first.references[lower][1] - first.references[upper][1];
-        kind.bolt_model = overlap / kind.preload - kind.parts_model;
+        let added = crate::solid_cut::thread_added(part, first, leader, kind.preload);
+        kind.bolt_model = overlap / kind.preload - kind.parts_model + added;
     }
     Ok(())
 }

@@ -181,7 +181,9 @@ program, so you can tell whether a report belongs to the file in front of you.
   small. Plasticity, yielding of the bolts and dynamic loads are outside the
   model.
 - **Simplified bolts:** the FE kernel does not model thread flanks, and
-  the solid bolt is a smooth body of revolution; washers are rings of
+  the solid bolt is a smooth body of revolution. Its engaged thread takes
+  the resilience δ_G + δ_M from Part 1, as Part 2, 7.3.1.3, asks, so δ_S of
+  the solid bolt meets Part 1 within a few percent. Washers are rings of
   their own that lie on the plates by contact, and a chamfer at the hole
   keeps head, nut and washer off the plate within it, without cutting it
   out of the mesh.

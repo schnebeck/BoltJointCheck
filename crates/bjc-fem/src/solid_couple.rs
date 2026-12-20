@@ -62,6 +62,8 @@ pub fn couple(model: &mut Model, bolts: &mut [FemBolt]) {
             model.couple_spread(point, &lower),
             model.couple_spread(point, &upper),
         ];
+        let base = [x, part.levels[part.marks[0]], z];
+        part.probe = model.couple_spread(base, &part.core);
     }
 }
 

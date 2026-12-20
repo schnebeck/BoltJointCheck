@@ -43,7 +43,7 @@ pub fn beam_entries(base: &Base, bolts: &[FemBolt]) -> Result<Vec<Entry>, Findin
     let mut entries = Vec::new();
     for (index, bolt) in bolts.iter().enumerate() {
         if let Some(part) = &bolt.solid {
-            entries.extend(crate::solid_cut::lock_entries(base, part)?);
+            entries.extend(crate::solid_cut::lock_entries(base, part, part.lock)?);
             entries.extend(crate::solid_cut::section_entries(base, part)?);
             continue;
         }
@@ -75,9 +75,14 @@ pub(crate) fn beams(
     first: &Run,
     forces_out: &mut [f64],
 ) -> Result<Vec<Entry>, Finding> {
+    let mut entries = Vec::new();
     for (index, bolt) in bolts.iter().enumerate() {
         if let Some(part) = &bolt.solid {
-            crate::solid_cut::hold(base, part, first, forces_out)?;
+            let added = crate::solid_cut::thread_added(part, first, index, bolt.preload);
+            let axial = crate::solid_cut::axial_stiffness(part, added);
+            crate::solid_cut::hold(base, part, first, axial, forces_out)?;
+            entries.extend(crate::solid_cut::lock_entries(base, part, axial)?);
+            entries.extend(crate::solid_cut::section_entries(base, part)?);
             continue;
         }
         let (_, axial) = split(&bolt.matrix);
@@ -86,6 +91,7 @@ pub(crate) fn beams(
             let dof = reference(2 * index + place / 6, place % 6);
             base.load(forces_out, dof, held[place])?;
         }
+        entries.extend(transformed(&bolt.matrix, &places(base, index)?));
     }
-    beam_entries(base, bolts)
+    Ok(entries)
 }

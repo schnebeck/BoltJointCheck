@@ -27,6 +27,13 @@
 //! springs in all three directions, and forces hold the springs free of
 //! strain in the state under preload. The bolt is then one piece,
 //! shortened by the overlap, as a tightened bolt is.
+//!
+//! Along the axis the springs of the pairs together carry the resilience
+//! of the engaged thread that the model lacks (Blatt 2, 7.3.1.3): delta_G
+//! plus delta_M of Blatt 1 less what the model shows between the core where
+//! the clamp length starts and the plate ring there under preload. Where
+//! the model is that soft already, the springs stay stiff. The bending of
+//! the bolt keeps the stiff springs between the two couplings.
 
 use fem_contact::kernel::{Base, Entry, Run};
 use fem_contact::Dof;
@@ -83,23 +90,53 @@ pub fn section_entries(base: &Base, part: &SolidPart) -> Result<Vec<Entry>, Find
     Ok(entries)
 }
 
-/// Entries of the springs that lock the cut.
-pub fn lock_entries(base: &Base, part: &SolidPart) -> Result<Vec<Entry>, Finding> {
+/// Resilience in mm/N that the engaged thread of bolt `index` lacks in the
+/// model, from the state under the preload `preload`.
+pub fn thread_added(part: &SolidPart, run: &Run, index: usize, preload: f64) -> f64 {
+    if preload <= 0.0 {
+        return 0.0;
+    }
+    let core = run.references[part.probe][1];
+    let ring = run.references[2 * index][1];
+    let shown = (core - ring).abs() / preload;
+    (part.engaged_resilience - shown).max(0.0)
+}
+
+/// Stiffness of a spring of the cut along the axis for the resilience
+/// `added` of all pairs together; the locking stiffness without one.
+pub fn axial_stiffness(part: &SolidPart, added: f64) -> f64 {
+    if added <= 0.0 {
+        return part.lock;
+    }
+    1.0 / (added * part.cut.len().max(1) as f64)
+}
+
+/// Entries of the springs that lock the cut, with `axial` along the axis.
+pub fn lock_entries(base: &Base, part: &SolidPart, axial: f64) -> Result<Vec<Entry>, Finding> {
     let mut entries = Vec::new();
     for pair in &part.cut {
         for axis in 0..3 {
-            base.form(&mut entries, &relative(base, *pair, axis)?, part.lock);
+            let stiffness = if axis == 1 { axial } else { part.lock };
+            base.form(&mut entries, &relative(base, *pair, axis)?, stiffness);
         }
     }
     Ok(entries)
 }
 
-/// Forces that keep the locking springs free of strain in the state `run`.
-pub fn hold(base: &Base, part: &SolidPart, run: &Run, forces: &mut [f64]) -> Result<(), Finding> {
+/// Forces that keep the locking springs, `axial` along the axis, free of
+/// strain in the state `run`.
+pub fn hold(
+    base: &Base,
+    part: &SolidPart,
+    run: &Run,
+    axial: f64,
+    forces: &mut [f64],
+) -> Result<(), Finding> {
     for [lower, upper] in &part.cut {
         for axis in 0..3 {
             let opening = run.moves[*upper][axis] - run.moves[*lower][axis];
-            let force = part.lock * opening;
+            let stiffness = if axis == 1 { axial } else { part.lock };
+            let force = stiffness * opening;
             base.load(forces, Dof::Node { node: *upper, axis }, force)?;
             base.load(forces, Dof::Node { node: *lower, axis }, -force)?;
         }

@@ -50,8 +50,11 @@ const BOLT_SHARE: f64 = 0.015;
 
 fn check(level: MeshLevel) {
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tools/fem_reference/cases");
+    // The reference merges the thread into nut and plate as the model does
+    // without the resilience of the thread turns.
     let options = Options {
         mode: BoltMode::Solid,
+        bare_thread: true,
         ..Options::default()
     };
     for reference in CASES {
