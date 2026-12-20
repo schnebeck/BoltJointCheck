@@ -10,8 +10,9 @@
 //! Every name belongs to a round mark. It starts beside the mark in the
 //! direction that leads away from the middle of the marks, moves outwards
 //! and turns around the mark until it stands free. A name without a free
-//! place takes the one with the fewest contacts. Lengths are millimetres on
-//! the page, with y downwards.
+//! place may cross the edge of a body. One that would cover another name or
+//! a mark, or stand nearer to a foreign mark than to its own, is left out.
+//! Lengths are millimetres on the page, with y downwards.
 
 /// Directions tried around a mark, as turns from the first direction in
 /// steps of `TURN`.
@@ -26,6 +27,9 @@ const STEP: f32 = 0.6;
 const TURN_COST: f32 = 2.5;
 /// Free room around a name.
 const GAP: f32 = 0.9;
+/// Most sides of outlines that a name may touch: an edge of a body has one
+/// or a few of them there, a bolt many.
+const MOST_SIDES: usize = 3;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Label {
@@ -55,6 +59,17 @@ impl Frame {
             min: self.min.map(|value| value - room),
             max: self.max.map(|value| value + room),
         }
+    }
+
+    /// Free way from the edge of the frame to the mark of a label.
+    pub fn way_to(&self, label: &Label) -> f32 {
+        let apart = |axis: usize| {
+            let center = label.center[axis];
+            (self.min[axis] - center)
+                .max(center - self.max[axis])
+                .max(0.0)
+        };
+        apart(0).hypot(apart(1)) - label.radius
     }
 
     /// Whether the line from `start` to `end` passes through the frame.
@@ -113,9 +128,22 @@ fn inside(frame: &Frame, page: &Frame) -> bool {
     (0..2).all(|axis| frame.min[axis] >= page.min[axis] && frame.max[axis] <= page.max[axis])
 }
 
-/// One frame for every label, in their order, within `page`.
-pub fn place(labels: &[Label], outlines: &[Vec<[f32; 2]>], page: &Frame) -> Vec<Frame> {
-    let mut placed: Vec<Frame> = Vec::with_capacity(labels.len());
+/// Whether no mark stands nearer to the frame than the one of its label. A
+/// mark around the own one, such as a bolt under a load, does not count.
+fn belongs(frame: &Frame, label: &Label, labels: &[Label]) -> bool {
+    let own = frame.way_to(label);
+    let around = |other: &Label| {
+        let way = [0, 1].map(|axis| other.center[axis] - label.center[axis]);
+        way[0].hypot(way[1]) + label.radius <= other.radius
+    };
+    let nearer = |other: &Label| frame.way_to(other) < own;
+    !labels.iter().any(|other| nearer(other) && !around(other))
+}
+
+/// The frame of every label within `page`, in their order; none for a label
+/// that is left out.
+pub fn place(labels: &[Label], outlines: &[Vec<[f32; 2]>], page: &Frame) -> Vec<Option<Frame>> {
+    let mut placed: Vec<Option<Frame>> = Vec::with_capacity(labels.len());
     let sides = |outline: &Vec<[f32; 2]>| {
         let next = outline.iter().cycle().skip(1);
         let pairs = outline.iter().zip(next);
@@ -125,24 +153,20 @@ pub fn place(labels: &[Label], outlines: &[Vec<[f32; 2]>], page: &Frame) -> Vec<
     for label in labels {
         let tried: Vec<Frame> = candidates(label)
             .into_iter()
-            .filter(|frame| inside(frame, page))
+            .filter(|frame| inside(frame, page) && belongs(frame, label, labels))
             .collect();
-        let contacts = |frame: &Frame| {
+        let sides_met = |frame: &Frame| {
             let room = frame.wider(GAP);
-            let names = placed.iter().filter(|other| room.overlaps(other)).count();
-            let crossed = lines.iter().filter(|[a, b]| room.meets(*a, *b)).count();
-            names + crossed
+            let clear = !placed.iter().flatten().any(|other| room.overlaps(other));
+            clear.then(|| lines.iter().filter(|[a, b]| room.meets(*a, *b)).count())
         };
-        let free = tried.iter().find(|frame| contacts(frame) == 0);
-        let best = free.or_else(|| tried.iter().min_by_key(|frame| contacts(frame)));
-        let fallback = Frame {
-            min: label.center,
-            max: [
-                label.center[0] + label.size[0],
-                label.center[1] + label.size[1],
-            ],
-        };
-        placed.push(best.copied().unwrap_or(fallback));
+        let rated = tried
+            .iter()
+            .filter_map(|frame| Some((sides_met(frame)?, *frame)));
+        // The first of equal ones wins, so the preferred place stays in front.
+        let best = rated.min_by_key(|(sides, _)| *sides);
+        let allowed = best.filter(|(sides, _)| *sides <= MOST_SIDES);
+        placed.push(allowed.map(|(_, frame)| frame));
     }
     placed
 }

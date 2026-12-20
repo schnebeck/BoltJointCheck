@@ -12,6 +12,7 @@ use bjc_core::fastener::Fastener;
 use bjc_core::table::{Cell, ResultTable};
 
 use super::content::TextTable;
+use super::sheet::NARROW_SPACE;
 use crate::i18n::{fill, tr};
 use crate::markup;
 use crate::session::{Checked, Session};
@@ -37,7 +38,7 @@ fn with_unit(value: &Cell, unit: &Cell) -> String {
     let text = cell_text(value, DECIMALS);
     match cell_text(unit, 0).as_str() {
         "" => text,
-        unit => format!("{text} {unit}"),
+        unit => format!("{text}{NARROW_SPACE}{unit}"),
     }
 }
 

@@ -49,7 +49,7 @@ the state of the interfaces (sticking, sliding, open), under the preload or
 under the working load, which includes what the preload does, and the
 deformation can be magnified. The choice “load only” shows the displacement
 the working load adds to the preloaded state, as colour and as magnified
-deformation. The colour scale ends at the value that 98 % of the area stays below, so
+deformation. The colour scale ends at the value that 98 % of the area stays below, so
 the peaks under the heads do not leave the rest of the part in the colour
 of zero; the legend names the largest value. Which parts set the scale is
 a choice in the settings: bodies and washers (the default), the bolts, or
@@ -65,12 +65,12 @@ for the colour scale.
 The pictures below come from `flange-circle.bjc` run with solid bolts on
 the fine mesh. Eight M6 bolts join a quenched and tempered steel flange
 to an aluminium blind flange; the blind flange is held at its
-rim, and a bending moment of 2400 Nm acts at the end of the tube.
+rim, and a bending moment of 2400 Nm acts at the end of the tube.
 
 ![FE mesh of the flange coloured by the equivalent stress under working load, deformation magnified 200 times](docs/screenshots/en/fe-stress.png)
 
 Von Mises stress under the working load, with the deformation magnified 200
-times. It peaks under the bolt heads; since the scale stops where 98 % of
+times. It peaks under the bolt heads; since the scale stops where 98 % of
 the area of bodies and washers lies below, the gradient across the flange
 stays visible, and the legend gives the peak value.
 
@@ -115,25 +115,27 @@ Results come as tables in the program and as a PDF report. Page one of the
 report is made for signing: title block, verdict, each safety margin next to
 the value it has to reach and the bolt that governs it, and an assembly card
 with the tightening torque. The assumptions follow, with a table that shows
-which of the assumed values are program defaults and which were entered. Your
+which of the assumed values are program defaults and which were entered. With
+a hundred bolts the tables run over several pages; each page then opens with
+the table head, and no line or row is left on its own. Your
 name and company come from the settings and are never written to a project
 file.
 
 When finite elements supply the bolt loads, the report runs the rigid-body
 verification as a control and prints both numbers side by side. Green then
-means that both pass and that the load opens no more than 2 % of the
+means that both pass and that the load opens no more than 2 % of the
 interface beyond what preload alone leaves open.
 
 Mixed bolt sizes and a few other joints leave no such control, so
 BoltJointCheck gathers evidence of its own:
 
 - **Equilibrium.** Cut through the interface, bolts and contact pressure have
-  to carry the applied loads to within 2 %.
+  to carry the applied loads to within 2 %.
 - **Second mesh.** The joint runs again on the other mesh level. Every check
   has to reach the same verdict, and no utilisation may move by more than
   5 percentage points.
 - **A case Part 1 can solve.** Same parts, one bolt type, a central pull: the
-  axial load of each bolt has to match within 10 %.
+  axial load of each bolt has to match within 10 %.
 
 You see the result right away while the two extra runs finish in the
 background. If all three hold, the verdict can turn green. It cannot for a
@@ -165,8 +167,8 @@ program, so you can tell whether a report belongs to the file in front of you.
   forces agree to about 10⁻⁷.
 - **Independent model:** CalculiX solved its own model of a flange joint
   with eight solid bolts, built separately and refined until converged. It
-  agrees with BoltJointCheck within 1.5 % on the additional bolt forces and within
-  6 % on the bending moments of the bolts.
+  agrees with BoltJointCheck within 1.5 % on the additional bolt forces and within
+  6 % on the bending moments of the bolts.
 - **Tests:** about six hundred automated tests cover the formulas, the
   mesher, the solver and the user interface.
 
@@ -189,7 +191,7 @@ program, so you can tell whether a report belongs to the file in front of you.
   those pairs. A joint of several bolts with fewer than 50 pairs at a bolt
   is meshed finer on the coarse level until it has about 55; a note says
   so. Below 50 pairs these forces per bolt differ from the fine level by up
-  to 20 %, above it by 3 to 10 %.
+  to 20 %, above it by 3 to 10 %.
 - **Simple shapes:** clamped parts are rectangles, discs or rings stacked
   along one axis, with optional adjoining tubes or blocks.
 - **Standards not included:** the VDI guidelines and DIN/ISO standards are
@@ -233,10 +235,10 @@ factorisation. BoltJointCheck hands its large blocks to an AMD card (ROCm or HIP
 an NVIDIA card (CUDA) when it finds one, in single precision, and refines every
 solution back to double precision; the settings can also run those blocks in
 single precision on the processor. With fem-contact 0.6.2 a flange with 1.05
-million unknowns took 797 s on two processor threads, 532 s with single
-precision on the processor and 311 s with a Radeon AI PRO R9700; with eight
-threads the processor alone needs 286 s, single precision 278 s and the card
-316 s. All results agree in every printed digit. At 726 000 unknowns the
+million unknowns took 797 s on two processor threads, 532 s with single
+precision on the processor and 311 s with a Radeon AI PRO R9700; with eight
+threads the processor alone needs 286 s, single precision 278 s and the card
+316 s. All results agree in every printed digit. At 726 000 unknowns the
 processor alone was fastest on both machines tried, since the refinement costs
 more there than single precision saves; single precision is therefore off by
 default, and the speed test shows what a machine gains.
@@ -247,7 +249,7 @@ unknowns, twice on the processor, to warm up and as the base of the machine. Up
 to this size neither single precision nor the card acts; every sample gives the
 same bits in the same time with each setting. The choice therefore rests on the
 same sample with a finer mesh away from the bolts, about 730 000 unknowns in
-9 GB of memory, left out on machines with less than 12 GB; every run has a
+9 GB of memory, left out on machines with less than 12 GB; every run has a
 process of its own: the processor in double precision as reference, single
 precision on the processor and, with a card, the card with and without
 single precision and with half the threads. After at most 55 minutes it

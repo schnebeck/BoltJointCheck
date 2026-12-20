@@ -17,7 +17,7 @@ const N_PER_KN: f64 = 1000.0;
 const NMM_PER_NM: f64 = 1000.0;
 /// Resiliences are reported in millionths of mm/N; the caret marks the exponent.
 const RESILIENCE_SCALE: f64 = 1e6;
-const UNIT_RESILIENCE: &str = "10^-6 mm/N";
+const UNIT_RESILIENCE: &str = "10^-6\u{202f}mm/N";
 const UNIT_STRESS: &str = "MPa";
 
 fn quantity(key: &'static str, value: f64, unit: &str) -> Vec<Cell> {

@@ -15,26 +15,25 @@ use std::io::Cursor;
 
 use printpdf::lopdf;
 use printpdf::{
-    Color, ColorBits, ColorSpace, CustomPdfConformance, Greyscale, Image, ImageTransform,
-    ImageXObject, IndirectFontRef, Line, Mm, PdfConformance, PdfDocument, PdfDocumentReference,
-    PdfLayerReference, Point, Px, Rgb,
+    Color, CustomPdfConformance, Greyscale, IndirectFontRef, Mm, PdfConformance, PdfDocument,
+    PdfDocumentReference, PdfLayerReference, Rgb,
 };
 use ttf_parser::Face;
 
-use super::raster::Raster;
 use super::ReportError;
 use crate::markup::{runs, Run};
 
 pub const PAGE_WIDTH: f32 = 210.0;
 pub const PAGE_HEIGHT: f32 = 297.0;
 const MM_PER_POINT: f32 = 25.4 / 72.0;
-const MM_PER_INCH: f32 = 25.4;
-/// Resolution that the natural size of a picture refers to.
-const DPI: f32 = 300.0;
 const LAYER_NAME: &str = "content";
 const TYPEFACE: &[u8] = epaint_default_fonts::UBUNTU_LIGHT;
 /// Stands in for a character that the typeface does not hold.
 const REPLACEMENT: char = '?';
+/// Stands between a number and its unit. The typeface does not hold it; a
+/// space in a smaller size takes its place, so that copied text keeps it.
+pub const NARROW_SPACE: char = '\u{202f}';
+const NARROW_SCALE: f32 = 0.65;
 
 fn face() -> Face<'static> {
     Face::parse(TYPEFACE, 0).expect("the built-in typeface is a valid font")
@@ -43,7 +42,9 @@ fn face() -> Face<'static> {
 /// The text with every character the typeface does not hold replaced.
 pub fn printable(text: &str) -> String {
     let face = face();
-    let known = |character: char| character == ' ' || face.glyph_index(character).is_some();
+    let known = |character: char| {
+        matches!(character, ' ' | NARROW_SPACE) || face.glyph_index(character).is_some()
+    };
     text.chars()
         .map(|character| {
             if known(character) {
@@ -59,7 +60,7 @@ pub struct Sheet {
     document: PdfDocumentReference,
     font: IndirectFontRef,
     face: Face<'static>,
-    pages: Vec<PdfLayerReference>,
+    pub(super) pages: Vec<PdfLayerReference>,
 }
 
 impl Sheet {
@@ -103,10 +104,15 @@ impl Sheet {
 
     fn plain_width(&self, text: &str, size: f32) -> f32 {
         let advance = |character: char| {
-            let glyph = self.face.glyph_index(character)?;
-            self.face.glyph_hor_advance(glyph)
+            let (drawn, scale) = match character {
+                NARROW_SPACE => (' ', NARROW_SCALE),
+                other => (other, 1.0),
+            };
+            let glyph = self.face.glyph_index(drawn)?;
+            let units = self.face.glyph_hor_advance(glyph)?;
+            Some(scale * f32::from(units))
         };
-        let units: f32 = text.chars().filter_map(advance).map(f32::from).sum();
+        let units: f32 = text.chars().filter_map(advance).sum();
         units / f32::from(self.face.units_per_em()) * size * MM_PER_POINT
     }
 
@@ -117,8 +123,15 @@ impl Sheet {
     }
 
     /// Height of a line of text in millimetres.
-    pub fn line_height(size: f32) -> f32 {
+    pub const fn line_height(size: f32) -> f32 {
         1.38 * size * MM_PER_POINT
+    }
+
+    /// Puts characters of one size on a page; `start` is the left end of
+    /// their baseline.
+    fn draw(&self, page: usize, text: &str, size: f32, start: [f32; 2]) {
+        let height = Mm(PAGE_HEIGHT - start[1]);
+        self.pages[page].use_text(printable(text), size, Mm(start[0]), height, &self.font);
     }
 
     /// Writes text on the page with the index `page`; `top` is the upper edge
@@ -130,14 +143,15 @@ impl Sheet {
         for run in runs(text) {
             let run_size = size * run.level.scale();
             let lifted = baseline - run.level.rise() * size * MM_PER_POINT;
-            self.pages[page].use_text(
-                printable(&run.text),
-                run_size,
-                Mm(left),
-                Mm(PAGE_HEIGHT - lifted),
-                &self.font,
-            );
-            left += self.plain_width(&run.text, run_size);
+            for piece in run.text.split_inclusive(NARROW_SPACE) {
+                let words = piece.trim_end_matches(NARROW_SPACE);
+                self.draw(page, words, run_size, [left, lifted]);
+                left += self.plain_width(words, run_size);
+                if words.len() < piece.len() {
+                    self.draw(page, " ", NARROW_SCALE * run_size, [left, lifted]);
+                    left += self.plain_width(" ", NARROW_SCALE * run_size);
+                }
+            }
         }
     }
 
@@ -156,61 +170,6 @@ impl Sheet {
         };
         layer.set_fill_color(colour.clone());
         layer.set_outline_color(colour);
-    }
-
-    /// Puts a picture on the last page: its upper left corner and its size.
-    pub fn image(&self, raster: &Raster, corner: [f32; 2], size: [f32; 2]) {
-        let image = ImageXObject {
-            width: Px(raster.width),
-            height: Px(raster.height),
-            color_space: ColorSpace::Rgb,
-            bits_per_component: ColorBits::Bit8,
-            interpolate: false,
-            image_data: raster.bytes.clone(),
-            image_filter: None,
-            smask: None,
-            clipping_bbox: None,
-        };
-        let natural = [raster.width, raster.height].map(|side| side as f32 * MM_PER_INCH / DPI);
-        let layer = self.pages[self.pages.len() - 1].clone();
-        Image::from(image).add_to_layer(
-            layer,
-            ImageTransform {
-                translate_x: Some(Mm(corner[0])),
-                translate_y: Some(Mm(PAGE_HEIGHT - corner[1] - size[1])),
-                scale_x: Some(size[0] / natural[0]),
-                scale_y: Some(size[1] / natural[1]),
-                dpi: Some(DPI),
-                rotate: None,
-            },
-        );
-    }
-
-    /// Draws a line through the points on the last page in the colour
-    /// that `colour` set.
-    pub fn stroke_coloured(&self, points: &[[f32; 2]], thickness: f32) {
-        let layer = &self.pages[self.pages.len() - 1];
-        layer.set_outline_thickness(thickness);
-        let corner =
-            |point: &[f32; 2]| (Point::new(Mm(point[0]), Mm(PAGE_HEIGHT - point[1])), false);
-        layer.add_line(Line {
-            points: points.iter().map(corner).collect(),
-            is_closed: true,
-        });
-    }
-
-    /// Draws a line through the points on the last page. `shade` runs from 0,
-    /// black, to 1, white; `thickness` is given in points.
-    pub fn stroke(&self, points: &[[f32; 2]], closed: bool, thickness: f32, shade: f32) {
-        let layer = &self.pages[self.pages.len() - 1];
-        layer.set_outline_color(Color::Greyscale(Greyscale::new(shade, None)));
-        layer.set_outline_thickness(thickness);
-        let corner =
-            |point: &[f32; 2]| (Point::new(Mm(point[0]), Mm(PAGE_HEIGHT - point[1])), false);
-        layer.add_line(Line {
-            points: points.iter().map(corner).collect(),
-            is_closed: closed,
-        });
     }
 
     /// The document as bytes. The writer marks every document as a prepress

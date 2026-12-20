@@ -48,6 +48,7 @@ fn ring(count: usize) -> (Vec<Vec<[f32; 2]>>, Vec<Label>) {
 fn the_names_of_a_bolt_circle_touch_nothing() {
     let (outlines, labels) = ring(15);
     let frames = place(&labels, &outlines, &PAGE);
+    let frames: Vec<Frame> = frames.into_iter().flatten().collect();
     assert_eq!(frames.len(), labels.len());
     for (index, frame) in frames.iter().enumerate() {
         for other in &frames[index + 1..] {
@@ -62,9 +63,35 @@ fn the_names_of_a_bolt_circle_touch_nothing() {
 }
 
 #[test]
-fn a_crowded_sketch_still_places_every_name() {
+fn a_crowded_sketch_leaves_out_names_without_room() {
     let (outlines, labels) = ring(60);
-    assert_eq!(place(&labels, &outlines, &PAGE).len(), 60);
+    let frames = place(&labels, &outlines, &PAGE);
+    assert_eq!(frames.len(), 60);
+    for (frame, label) in frames.iter().zip(&labels) {
+        let Some(frame) = frame else { continue };
+        let own = frame.way_to(label);
+        let foreign = labels.iter().any(|other| frame.way_to(other) < own);
+        assert!(!foreign, "{frame:?} stands at a foreign mark");
+    }
+    let shown: Vec<Frame> = frames.into_iter().flatten().collect();
+    assert!((15..60).contains(&shown.len()), "{} names", shown.len());
+    for (index, frame) in shown.iter().enumerate() {
+        let mut others = shown[index + 1..].iter();
+        assert!(!others.any(|other| frame.overlaps(other)), "{frame:?}");
+    }
+}
+
+#[test]
+fn a_load_on_a_bolt_keeps_its_name() {
+    let mark = |radius: f32| Label {
+        center: [50.0, 30.0],
+        radius,
+        away: [1.0, -1.0],
+        size: [4.0, 2.5],
+    };
+    let outlines = [circle([50.0, 30.0], 8.0), circle([50.0, 30.0], 2.0)];
+    let frames = place(&[mark(8.0), mark(2.0)], &outlines, &PAGE);
+    assert!(frames.iter().all(Option::is_some), "{frames:?}");
 }
 
 #[test]

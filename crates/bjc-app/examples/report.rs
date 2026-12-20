@@ -105,6 +105,10 @@ fn main() -> ExitCode {
         file: session.file_name(),
         date: Local::now().format(tr("format.date")).to_string(),
     };
+    let content = report::blocks(&session, &meta).unwrap_or_default();
+    for fault in report::faults(&content).unwrap_or_default() {
+        eprintln!("page break: {fault:?}");
+    }
     match report::write(&target, &session, &meta) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

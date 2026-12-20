@@ -29,8 +29,8 @@ fn swapped_ring_diameters_are_named_with_their_sizes() {
     ring.size_b = 280.0;
     let text = issue_text(&finding(&joint, IssueKind::RingBore));
     assert!(text.contains(&joint.bodies[0].name));
-    assert!(text.contains("a = 140 mm"), "{text}");
-    assert!(text.contains("b = 280 mm"), "{text}");
+    assert!(text.contains("a = 140\u{202f}mm"), "{text}");
+    assert!(text.contains("b = 280\u{202f}mm"), "{text}");
 }
 
 #[test]

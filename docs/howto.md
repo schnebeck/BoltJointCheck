@@ -62,17 +62,17 @@ die Tabellen von VDI 2230 Blatt 1.
 ## Beispiel 1: Ein Schraubenfeld unter schräger Kraft
 
 Beispiel „Schraubenfeld mit vier Schrauben M12“, Datei
-`samples/bolt-pattern.bjc`: zwei Stahlplatten, 20 und 15 mm dick, mit vier
-Schrauben M12 auf einem Rechteck von 80 × 150 mm. Die Kraft L1 zieht mit
-8 kN längs der Schrauben und schiebt mit 3 kN quer; sie greift 60 mm über
-der Trennfuge und 120 mm neben der Feldmitte an. Die Querkraft dreht das
+`samples/bolt-pattern.bjc`: zwei Stahlplatten, 20 und 15 mm dick, mit vier
+Schrauben M12 auf einem Rechteck von 80 × 150 mm. Die Kraft L1 zieht mit
+8 kN längs der Schrauben und schiebt mit 3 kN quer; sie greift 60 mm über
+der Trennfuge und 120 mm neben der Feldmitte an. Die Querkraft dreht das
 Feld also zusätzlich um die Mitte.
 
 **Schritt 1: Starrkörpermechanik.** Das Beispiel laden und
 **Verbindung prüfen und berechnen**. Die Tabelle „Kräfte je Schraube“ zeigt,
-wie die Last sich verteilt: S2 trägt 6 325 N Axialkraft, S3 4 075 N, S1 und
+wie die Last sich verteilt: S2 trägt 6 325 N Axialkraft, S3 4 075 N, S1 und
 S4 werden zusammengedrückt. Quer tragen die beiden Schrauben auf der Seite
-der Last je 1 756 N, die anderen je 531 N. Der Einschraubennachweis der
+der Last je 1 756 N, die anderen je 531 N. Der Einschraubennachweis der
 höchstbelasteten Schraube ist erfüllt, alle 8 Prüfungen bestehen. Am
 knappsten sind die Montagevorspannkraft (R7: F_Mzul/F_Mmax = 1,26), die
 Flächenpressung (S_p = 1,19) und das Fließen im Betrieb (S_F = 1,15). Die
@@ -81,7 +81,7 @@ S_G,erf = 1,2.
 
 An diesem Punkt ist der Nachweis formal fertig. Belastbar ist er noch
 nicht, denn die Starrkörpermechanik setzt starre Platten voraus. Ob 15 und
-20 mm Stahl dafür steif genug sind, sagt sie selbst nicht.
+20 mm Stahl dafür steif genug sind, sagt sie selbst nicht.
 
 **Schritt 2: FE-Rechnung, grobes Netz.** Unter **Berechnungen** die
 „Lastverteilung mit Finiten Elementen“ wählen. Der Abschnitt
@@ -92,22 +92,22 @@ Modells da, wieder sind alle 8 Prüfungen erfüllt. Die Tabelle
 
 | Schraube | F_A FE | F_A starr | F_Q FE | F_Q starr | S_G FE | S_G starr |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1,49 | 1,48 |
-| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1,31 | 1,67 |
+| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1,49 | 1,48 |
+| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1,31 | 1,67 |
 
-Die höchstbelastete Schraube trägt im Modell 11 % mehr Axialkraft. Die
-Querkraft verteilt sich anders: S3 trägt 12 % mehr, S2 2 % weniger als
+Die höchstbelastete Schraube trägt im Modell 11 % mehr Axialkraft. Die
+Querkraft verteilt sich anders: S3 trägt 12 % mehr, S2 2 % weniger als
 starr. Damit wandert die
 kleinste Sicherheit gegen Gleiten von S2 nach S3 und sinkt von 1,48 auf
 1,31. Sie bleibt über 1,2.
 
 An S1 steht in der Zeile ΔX/|X_starr| unter F_A ein Strich. Starr ergeben dort die
-Anteile 2000 N, −3200 N und 1125 N zusammen nur −75 N, aus FE sind es
-−478 N. Als Prozentzahl wären das über 500 %, obwohl die Differenz von
-403 N nur 6 % der größten Axialkraft ist. Die Tabelle „Lastanteile der
+Anteile 2000 N, −3200 N und 1125 N zusammen nur −75 N, aus FE sind es
+−478 N. Als Prozentzahl wären das über 500 %, obwohl die Differenz von
+403 N nur 6 % der größten Axialkraft ist. Die Tabelle „Lastanteile der
 Axialkraft F_A“ vergleicht deshalb Anteil für Anteil: Der gleichmäßige
-Anteil von 2000 N stimmt überein, beide Kippanteile sind im Modell 14 %
-größer, und es bleibt ein Rest von 107 N, den eine starre Platte nicht
+Anteil von 2000 N stimmt überein, beide Kippanteile sind im Modell 14 %
+größer, und es bleibt ein Rest von 107 N, den eine starre Platte nicht
 kennt.
 
 Die Zusatzkraft F_SA der Schraube liegt im Modell weit unter Φ_n · F_A des
@@ -120,14 +120,14 @@ begründet ist; bis dahin gilt der vorsichtigere Wert der Starrkörpermechanik.
 
 **Schritt 3: dasselbe mit feinem Netz.** Netzstufe „fein“ und erneut
 rechnen. Mit 28 701 statt 22 152 Knoten ändert sich die Axialkraft von S2
-um 1 %, die von S3 um 3 %, S_G von 1,309 auf 1,305. Die Lastverteilung
+um 1 %, die von S3 um 3 %, S_G von 1,309 auf 1,305. Die Lastverteilung
 hängt also kaum am Netz.
 
 **Was belastbar ist.** Beide Verfahren bestehen, und das feine Netz
 bestätigt das grobe. Für das Protokoll gilt: Die Verbindung hält gegen
 Gleiten mit S_G = 1,30 aus dem Modell, weniger als die 1,48 der
 Starrkörpermechanik. Ein Nachweis allein nach Starrkörpermechanik hätte
-die Gleitreserve hier um gut 10 % überschätzt. Bei einer Forderung von
+die Gleitreserve hier um gut 10 % überschätzt. Bei einer Forderung von
 S_G,erf = 1,4 bestünde die Verbindung starr gerechnet, mit dem Modell
 nicht.
 
@@ -136,13 +136,13 @@ nicht.
 Beispiel „VDI 2230 Blatt 1, Beispiel B3“, Datei
 `samples/vdi-2230-1-b3.bjc`: ein Schwungrad, mit einer hohlen
 Zentralschraube M27×2 an die Kurbelwelle geschraubt. Das Drehmoment
-M_Y = 110 N·m geht allein über die Reibung der Trennfuge. Die Richtlinie
+M_Y = 110 N·m geht allein über die Reibung der Trennfuge. Die Richtlinie
 rechnet das Beispiel vor; damit lässt sich prüfen, ob die Eingabe stimmt,
 bevor man ihr bei einer eigenen Verbindung vertraut.
 
 **Schritt 1: Starrkörpermechanik.** Laden und berechnen. Alle 5 Prüfungen
-bestehen. Die Klemmkraft gegen Gleiten F_KQerf = 56,41 kN und S_G = 1,31
-stimmen mit der Richtlinie überein. Der Reibradius r_a = 19,5 mm, mit dem
+bestehen. Die Klemmkraft gegen Gleiten F_KQerf = 56,41 kN und S_G = 1,31
+stimmen mit der Richtlinie überein. Der Reibradius r_a = 19,5 mm, mit dem
 Blatt 1 das Drehmoment in eine Querkraft umrechnet, steht bei den
 Eingaben.
 
@@ -154,22 +154,22 @@ es, sind Bedienung und Begriffe verstanden.
 **Schritt 2: FE-Rechnung.** Unter **Berechnungen** die Lastverteilung mit
 Finiten Elementen wählen und berechnen. Das Modell gibt das Drehmoment
 nicht über einen angenommenen Reibradius weiter, sondern über die Pressung,
-die sich unter der Schraube einstellt. Die Trennfuge trägt 105,4 N·m, die
-Schraube selbst 4,5 N·m als Torsion. In der Spalte S_G der
+die sich unter der Schraube einstellt. Die Trennfuge trägt 105,4 N·m, die
+Schraube selbst 4,5 N·m als Torsion. In der Spalte S_G der
 Schraubentabelle und in R12 steht:
 
 | | F_KQ | S_G |
 | --- | ---: | ---: |
-| VDI 2230 Blatt 1 | 56,41 kN | 1,31 |
-| FE, grobes Netz | 56,59 kN | 1,31 |
-| FE, feines Netz | 56,83 kN | 1,30 |
+| VDI 2230 Blatt 1 | 56,41 kN | 1,31 |
+| FE, grobes Netz | 56,59 kN | 1,31 |
+| FE, feines Netz | 56,83 kN | 1,30 |
 
 Die Pressung liegt im Modell etwas weiter innen, als r_a annimmt; das
 kostet wenig Reibmoment. Grobes und feines Netz liegen beide innerhalb von
-1 % an der Richtlinie.
+1 % an der Richtlinie.
 
 **Was belastbar ist.** Zwei unabhängige Wege kommen auf dieselbe Reserve
-gegen Durchrutschen, auf 2 % genau. Weichen sie bei einer eigenen
+gegen Durchrutschen, auf 2 % genau. Weichen sie bei einer eigenen
 Verbindung deutlich voneinander ab, ist das ein Grund, die Eingaben zu
 prüfen, bevor man einem der beiden Werte folgt: Durchmesser der Auflage,
 Fasen und Bohrungen bestimmen, wo die Pressung liegt.
@@ -177,13 +177,13 @@ Fasen und Bohrungen bestimmen, wo die Pressung liegt.
 ## Beispiel 3: Ein Flansch unter Biegung, zwei Rechenwege im Vergleich
 
 Beispiel „Flanschdeckel mit Kreismuster 8 × M6 und Rohr unter
-Biegemoment“, Datei `samples/flange-circle.bjc`: ein Stahlflansch, 22 mm
+Biegemoment“, Datei `samples/flange-circle.bjc`: ein Stahlflansch, 22 mm
 dick, am Ende eines Rohrs, mit acht Schrauben M6 an einen Blindflansch aus
-Aluminium, 24 mm dick, geschraubt. Das Rohr biegt den Flansch mit
-2,4 kN·m.
+Aluminium, 24 mm dick, geschraubt. Das Rohr biegt den Flansch mit
+2,4 kN·m.
 
 **Schritt 1: Starrkörpermechanik.** Laden und berechnen. Die Last verteilt
-sich linear über den Lochkreis: S-1 trägt 6 667 N, S-5 auf der Gegenseite
+sich linear über den Lochkreis: S-1 trägt 6 667 N, S-5 auf der Gegenseite
 wird mit demselben Betrag gedrückt, S-3 und S-7 auf der neutralen Achse
 tragen nichts. Alle 5 Prüfungen bestehen. Am knappsten sind das Fließen im
 Betrieb (S_F = 1,08) und die Flächenpressung auf dem Aluminium
@@ -197,10 +197,10 @@ fest, wo kommt die Last wirklich herein?
 
 | Größe | starr | FE grob | FE fein |
 | --- | ---: | ---: | ---: |
-| F_A an S-1 | 6 667 N | 4 257 N | 4 333 N |
-| F_A an S-3 | 0 N | 1 365 N | 1 406 N |
+| F_A an S-1 | 6 667 N | 4 257 N | 4 333 N |
+| F_A an S-3 | 0 N | 1 365 N | 1 406 N |
 | Plattennachgiebigkeit δ_P (Blatt 1: 1,423) | | 1,906 | 1,829 · 10⁻⁶ mm/N |
-| Abgehobener Flächenanteil unter Last | | 53 % | 53 % |
+| Abgehobener Flächenanteil unter Last | | 53 % | 53 % |
 | Sicherheit gegen Fließen S_F | 1,08 | 1,13 | 1,13 |
 
 Die Flansche verformen sich: Der Lochkreis bleibt nicht eben, und die
@@ -212,13 +212,13 @@ unter Vorspannkraft rund ein Drittel offen ist: Die Pressung reicht dort
 nicht hin. Das letzte Fünftel aber öffnet erst die Last. Deshalb steht das
 Urteil hier auf Gelb, obwohl alle Sicherheiten reichen: „Trennfuge hebt
 unter Last teilweise ab“. Die Restklemmkraft bleibt an jeder Schraube
-positiv, mit dem kleinsten Wert 5,9 kN an S-1; die Schrauben halten die
+positiv, mit dem kleinsten Wert 5,9 kN an S-1; die Schrauben halten die
 Flansche also zusammen. Ob die offene Fläche stört, hängt von der Aufgabe
 ab: Eine Dichtung an dieser Stelle würde undicht.
 
 Vom groben zum feinen Netz ändert sich die Kraft der höchstbelasteten
-Schraube S-1 um 2 %, die der kleiner belasteten um bis zu 5 %. Die
-Plattennachgiebigkeit des Modells ändert sich um 4 % und liegt 29 bis 34 %
+Schraube S-1 um 2 %, die der kleiner belasteten um bis zu 5 %. Die
+Plattennachgiebigkeit des Modells ändert sich um 4 % und liegt 29 bis 34 %
 über dem Wert nach Blatt 1. Das Modell misst sie an frei liegenden Platten
 mit verteilender Kopplung und zählt bei dieser Einschraubverbindung die
 Verformung des Grundkörpers um das eingeschraubte Gewinde zu den Platten;
@@ -226,7 +226,7 @@ Blatt 1 rechnet sie mit l_M der Schraube zu, und die Schraube des Modells
 lässt l_M dafür weg. Vergleichbar ist deshalb die Summe δ_S + δ_P. Das ist
 der Punkt, den man vor dem Protokoll klärt: Nachgiebigere Platten geben der
 Schraube einen größeren Anteil der Last. Hier bleibt die Zusatzkraft der
-Schraube trotzdem klein, 242 N im Modell gegen 1 476 N im Nachweis nach
+Schraube trotzdem klein, 242 N im Modell gegen 1 476 N im Nachweis nach
 Starrkörpermechanik mit n = 1.
 
 **Was belastbar ist.** Die Schrauben bestehen auf beiden Wegen, und das
@@ -248,7 +248,7 @@ Modellkräften.
   FE-Rechnung sie.
 - Wenn die FE-Rechnung lief: Netzstufe grob und fein verglichen, und die
   Nachgiebigkeiten im Modell mit denen nach Blatt 1 verglichen. Bei den
-  Platten liegt das Modell bei Durchsteckschrauben etwa 10 bis 20 % über
+  Platten liegt das Modell bei Durchsteckschrauben etwa 10 bis 20 % über
   Blatt 1, bei Einschraubverbindungen oft deutlich mehr, weil es die
   Verformung um das eingeschraubte Gewinde mitzählt; dafür fehlt der
   Schraube des Modells dort l_M, und die Summe δ_S + δ_P liegt nahe an
@@ -271,6 +271,6 @@ Blatt 2, Abschnitt 7, lässt die FE-Rechnung auch dort zu, wo das
 Rechenmodell von Blatt 1 endet, etwa nach dem Beginn des Abhebens. Das
 Programm weist die Schraube dann mit den Kräften der FE-Rechnung nach. Eine
 Gegenprobe nach Blatt 1 gibt es dort nicht; an ihre Stelle treten die Belege
-aus dem Kapitel „Absicherung der FE-Rechnung“. Öffnet die Last mehr als 2 %
+aus dem Kapitel „Absicherung der FE-Rechnung“. Öffnet die Last mehr als 2 %
 der Trennfuge, bleibt das Urteil trotzdem gelb. Was die einzelnen
 Verfahren abbilden und was nicht, steht in der [README](../README.md).

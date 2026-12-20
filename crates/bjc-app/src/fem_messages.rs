@@ -56,7 +56,7 @@ fn warning(text: String) -> Note {
 fn ring_share(analysis: &Analysis, ring: &CutRing) -> Option<String> {
     let bolt = analysis.bolts.get(ring.bolt)?;
     let share = format_number(PERCENT * ring.share, 0);
-    Some(format!("{} ({share} %)", bolt.name))
+    Some(format!("{} ({share}\u{202f}%)", bolt.name))
 }
 
 /// True when a body or a bolt of the joint has an operating temperature

@@ -146,9 +146,9 @@ fn number(value: f64, decimals: usize) -> String {
 fn percent(value: f64) -> String {
     let text = number(value * PERCENT, 2);
     if value >= 0.0 {
-        format!("+{text} %")
+        format!("+{text}\u{202f}%")
     } else {
-        format!("{text} %")
+        format!("{text}\u{202f}%")
     }
 }
 

@@ -10,8 +10,8 @@
 //! Green when the verification is passed, red with the failing rows when it
 //! is not; the frame tells the verdict apart on a print in grey as well.
 
+use super::breaks::Part;
 use super::layout::{Flow, BLOCK_GAP, HEADING_SIZE, MARGIN, TEXT_SIZE, USABLE};
-use super::sheet::Sheet;
 use crate::verdict::{Outcome, Verdict};
 
 /// Room inside the frame of the verdict and the thickness of its edge.
@@ -30,16 +30,17 @@ impl Flow<'_> {
             Outcome::Failed => Some(RED),
             Outcome::Pending => None,
         };
-        let lines = 1 + found.lines.len();
+        let lines = found.lines.iter();
+        let below: f32 = lines.map(|line| self.text_height(line, TEXT_SIZE)).sum();
+        let height = self.text_height(&found.headline, HEADING_SIZE) + below;
         self.top += BLOCK_GAP;
-        // Room for every line wrapped once, so that the frame stays on one page.
-        self.reserve(2.0 * lines as f32 * Sheet::line_height(TEXT_SIZE) + 2.0 * VERDICT_PAD);
+        self.reserve(height + 2.0 * VERDICT_PAD);
         let start = self.top;
         self.top += VERDICT_PAD;
         self.sheet.colour(colour);
-        self.paragraph(&found.headline, HEADING_SIZE);
+        self.paragraph(&found.headline, HEADING_SIZE, 0.0, Part::Figure);
         for line in &found.lines {
-            self.paragraph(line, TEXT_SIZE);
+            self.paragraph(line, TEXT_SIZE, 0.0, Part::Figure);
         }
         self.top += VERDICT_PAD;
         let [left, right] = [MARGIN - VERDICT_PAD, MARGIN + USABLE + VERDICT_PAD];

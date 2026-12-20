@@ -1,0 +1,260 @@
+# BoltJointCheck - crates/bjc-app/tests/reports/circle-100.bjc
+# Ring of eleven plates with a hundred bolts on one circle.
+#
+# Producer: Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# Generator: Claude Opus 5.5
+#
+# SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+format = 1
+calculations = ["rigid_body", "single_bolt"]
+
+[[joint.bodies]]
+name = "R1"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R2"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R3"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R4"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R5"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R6"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R7"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R8"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R9"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R10"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.bodies]]
+name = "R11"
+shape = "ring"
+size_a = 1500.0
+size_b = 1300.0
+x = 0.0
+z = 0.0
+thickness = 3.0
+
+[joint.bodies.material]
+name = "Steel"
+modulus = 205000.0
+limit_pressure = 700.0
+tensile_strength = 500.0
+shear_strength = 400.0
+proof_stress = 300.0
+expansion = 11.5
+
+[[joint.fasteners]]
+name = "M12"
+diameter = 12.0
+pitch = 1.75
+head_kind = "hexagon"
+strength = "8.8"
+head_diameter = 16.6
+hole_diameter = 13.5
+shank_length = 20.0
+bolt_length = 60.0
+outer_diameter = 40.0
+base_diameter = 40.0
+modulus_bolt = 205000.0
+friction_thread = 0.12
+friction_head = 0.12
+tightening_factor = 1.6
+utilization = 0.9
+embedding = 0.011
+turned = "head"
+
+[joint.fasteners.nut]
+class = "8"
+bearing_diameter = 16.6
+
+[[joint.patterns]]
+name = "C"
+x = 0.0
+z = 0.0
+fastener = 0
+
+[joint.patterns.layout.circle]
+count = 100
+diameter = 1400.0
+angle = 0.0
+
+[[joint.loads]]
+name = "L1"
+point = [0.0, 33.0, 0.0]
+force = [2000.0, 100000.0, 0.0]
+moment = [5000000.0, 0.0, 0.0]
+
+[joint.assembly]
+joint_kind = "through"
+friction_interface = 0.15
+interfaces = 1.0
+slip_required = 1.2
+load_ratio = 0.0
+bedding_height = 17.5
+clamp_load = 0.0
+introduction = "rigid_model"

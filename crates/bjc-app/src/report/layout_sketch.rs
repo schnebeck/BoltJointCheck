@@ -7,22 +7,29 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::breaks::Part;
 use super::labels::{self, Frame, Label};
-use super::layout::{Flow, BLOCK_GAP, MARGIN, SKETCH_HEIGHT, TEXT_SIZE, USABLE};
+use super::layout::{Flow, BLOCK_GAP, MARGIN, TEXT_SIZE, USABLE};
 use super::sheet::Sheet;
 use super::sketch::{Name, Sketch};
+use crate::i18n::fill;
 
 const NAME_SIZE: f32 = 8.0;
+const SKETCH_HEIGHT: f32 = 62.0;
 const LINE: f32 = 0.5;
 /// Share of the height of a line that its letters fill.
 const LETTERS: f32 = 0.75;
 
 impl Flow<'_> {
+    /// Height of the sketch with its caption.
+    pub(super) const SKETCH_ROOM: f32 = SKETCH_HEIGHT + Sheet::line_height(TEXT_SIZE);
+
     /// The sketch keeps its proportions; around it stays room for a name on
     /// every side.
     pub(super) fn sketch(&mut self, sketch: &Sketch) {
-        self.reserve(SKETCH_HEIGHT + Sheet::line_height(TEXT_SIZE));
-        self.line(&sketch.caption, TEXT_SIZE, 0.0);
+        let caption = self.top;
+        self.top += Sheet::line_height(TEXT_SIZE);
+        self.note(Part::Caption);
         let letters = LETTERS * Sheet::line_height(NAME_SIZE);
         let width = |name: &Name| self.sheet.width(&name.text, NAME_SIZE);
         let widest = sketch.names.iter().map(width).fold(0.0, f32::max);
@@ -60,10 +67,18 @@ impl Flow<'_> {
         };
         let frames = labels::place(&marks, &outlines, &page);
         let raise = (1.0 - LETTERS) / 2.0 * Sheet::line_height(NAME_SIZE);
-        for (name, frame) in sketch.names.iter().zip(frames) {
+        let mut title = sketch.caption.clone();
+        if frames.iter().any(Option::is_none) {
+            title = fill("report.sketch_crowded", &[&title]);
+        }
+        self.sheet.text(&title, TEXT_SIZE, MARGIN, caption);
+        let found = sketch.names.iter().zip(frames);
+        for (name, frame) in found.filter_map(|(name, frame)| Some((name, frame?))) {
             let [left, top] = frame.min;
             self.sheet.text(&name.text, NAME_SIZE, left, top - raise);
         }
-        self.top = bottom + BLOCK_GAP;
+        self.top = bottom;
+        self.note(Part::Figure);
+        self.top += BLOCK_GAP;
     }
 }

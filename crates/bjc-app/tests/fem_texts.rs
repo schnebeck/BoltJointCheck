@@ -96,9 +96,13 @@ fn notes_name_changed_rings_and_joined_outlines() {
     assert_eq!(notes.len(), before + 3);
     let above = notes.iter().find(|note| note.text.contains("31500 Knoten"));
     assert!(above.is_some_and(|note| note.warning && note.text.contains("24000")));
-    let ring = notes.iter().find(|note| note.text.contains("S1 (87 %)"));
+    let ring = notes
+        .iter()
+        .find(|note| note.text.contains("S1 (87\u{202f}%)"));
     assert!(ring.is_some_and(|note| note.warning));
-    assert!(notes.iter().any(|note| note.text.contains("0,25 mm")));
+    assert!(notes
+        .iter()
+        .any(|note| note.text.contains("0,25\u{202f}mm")));
 }
 
 #[test]

@@ -60,16 +60,16 @@ VDI 2230 Part 1.
 
 ## Example 1: a bolt pattern under an oblique force
 
-Sample “Bolt field with four M12 bolts”, file `samples/bolt-pattern.bjc`: two steel plates, 20 and 15 mm
-thick, held by four M12 bolts on a 80 × 150 mm rectangle. Load L1 pulls
-with 8 kN along the bolts and pushes with 3 kN across them, 60 mm above
-the interface and 120 mm off the centre of the pattern, so it also twists
+Sample “Bolt field with four M12 bolts”, file `samples/bolt-pattern.bjc`: two steel plates, 20 and 15 mm
+thick, held by four M12 bolts on a 80 × 150 mm rectangle. Load L1 pulls
+with 8 kN along the bolts and pushes with 3 kN across them, 60 mm above
+the interface and 120 mm off the centre of the pattern, so it also twists
 the pattern.
 
 **Step 1: rigid-body mechanics.** Load the sample and press
-**Check and calculate the joint**. The table “Forces per bolt” shows how the load spreads: S2 takes 6 325 N axially, S3 4 075 N,
+**Check and calculate the joint**. The table “Forces per bolt” shows how the load spreads: S2 takes 6 325 N axially, S3 4 075 N,
 while S1 and S4 are pressed together. Across the joint, the two bolts on
-the load side take 1 756 N each, the other two 531 N. All 8 checks pass.
+the load side take 1 756 N each, the other two 531 N. All 8 checks pass.
 The tightest are the assembly preload (R7, F_Mzul/F_Mmax = 1.26), the
 surface pressure (S_p = 1.19) and yield in service (S_F = 1.15). The
 smallest safety against slipping, S_G = 1.48, sits at S2, above the
@@ -77,7 +77,7 @@ required 1.2.
 
 Formally the job is done here. It is not yet trustworthy, though:
 rigid-body mechanics assumes the plates do not bend, and it cannot tell
-you whether 15 and 20 mm of steel are stiff enough for that.
+you whether 15 and 20 mm of steel are stiff enough for that.
 
 **Step 2: finite elements, coarse mesh.** Under **Calculations**,
 pick “Load distribution by finite elements”. The section
@@ -87,21 +87,21 @@ checks pass. The table “Comparison with rigid-body mechanics” puts the two m
 
 | Bolt | F_A FE | F_A rigid | F_Q FE | F_Q rigid | S_G FE | S_G rigid |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1.49 | 1.48 |
-| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1.31 | 1.67 |
+| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1.49 | 1.48 |
+| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1.31 | 1.67 |
 
-In the model the most loaded bolt carries 11 % more axial force. The
-transverse load also shifts: S3 takes 12 % more, S2 2 % less. So the
+In the model the most loaded bolt carries 11 % more axial force. The
+transverse load also shifts: S3 takes 12 % more, S2 2 % less. So the
 lowest safety against slipping moves from S2 to S3 and drops from 1.48 to
 1.31, still above 1.2.
 
 At S1 the row ΔX/|X_starr| under F_A shows a dash. In rigid-body mechanics its shares of
-2000 N, −3200 N and 1125 N leave only −75 N; the model gives −478 N. As a
-percentage that would exceed 500 %, although the difference of 403 N is
-only 6 % of the largest axial force. So the table “Lastanteile der
+2000 N, −3200 N and 1125 N leave only −75 N; the model gives −478 N. As a
+percentage that would exceed 500 %, although the difference of 403 N is
+only 6 % of the largest axial force. So the table “Lastanteile der
 Axialkraft F_A” (shares of the axial force) compares share by share: the
-even share of 2000 N agrees, both tilting shares are 14 % larger in the
-model, and a rest of 107 N remains that a rigid plate cannot have.
+even share of 2000 N agrees, both tilting shares are 14 % larger in the
+model, and a rest of 107 N remains that a rigid plate cannot have.
 
 The additional bolt force F_SA in the model is far below Φ_n · F_A of the
 verification, and the fatigue safety rises accordingly. That is the load
@@ -113,13 +113,13 @@ rigid-body value stands.
 
 **Step 3: the same on the fine mesh.** Switch the mesh grade to “fine” and
 calculate. With 28 701 nodes instead of 22 152, the axial force
-of S2 changes by 1 %, that of S3 by 3 %, and S_G goes from 1.309 to 1.305.
+of S2 changes by 1 %, that of S3 by 3 %, and S_G goes from 1.309 to 1.305.
 The load distribution hardly depends on the mesh.
 
 **What you can rely on.** Both methods pass, and the fine mesh confirms
 the coarse one. The joint holds against slipping with S_G = 1.30 from the
 model, less than the 1.48 of rigid-body mechanics. Rigid-body mechanics
-alone would have overstated the margin by more than 10 %. Had you asked
+alone would have overstated the margin by more than 10 %. Had you asked
 for S_G,erf = 1.4, the joint would pass the rigid-body check and fail the
 model.
 
@@ -127,14 +127,14 @@ model.
 
 Sample “VDI 2230 Part 1, example B3”, file
 `samples/vdi-2230-1-b3.bjc`: a flywheel fastened to a crankshaft with a
-hollow M27×2 central bolt. The torque M_Y = 110 N·m passes through the
+hollow M27×2 central bolt. The torque M_Y = 110 N·m passes through the
 interface by friction alone. The guideline works this example through, so
 you can check that your input is right before you trust the program with a
 joint of your own.
 
 **Step 1: rigid-body mechanics.** Load and calculate. All 5 checks pass.
-The clamp load against slipping F_KQerf = 56.41 kN and S_G = 1.31 match the
-guideline. The friction radius r_a = 19.5 mm, which Part 1 uses to turn
+The clamp load against slipping F_KQerf = 56.41 kN and S_G = 1.31 match the
+guideline. The friction radius r_a = 19.5 mm, which Part 1 uses to turn
 the torque into a transverse force, is part of the input.
 
 This is a good habit for any joint of your own: find an example in the
@@ -144,22 +144,22 @@ agree, you have understood the inputs.
 **Step 2: finite elements.** Under **Calculations**, choose finite
 elements and calculate. The model does not pass the torque on through an
 assumed friction radius but through the contact pressure that actually
-builds up under the bolt. The interface carries 105.4 N·m, and the bolt
-itself takes 4.5 N·m in torsion. The column S_G of the bolt table and row
+builds up under the bolt. The interface carries 105.4 N·m, and the bolt
+itself takes 4.5 N·m in torsion. The column S_G of the bolt table and row
 R12 give:
 
 | | F_KQ | S_G |
 | --- | ---: | ---: |
-| VDI 2230 Part 1 | 56.41 kN | 1.31 |
-| FE, coarse mesh | 56.59 kN | 1.31 |
-| FE, fine mesh | 56.83 kN | 1.30 |
+| VDI 2230 Part 1 | 56.41 kN | 1.31 |
+| FE, coarse mesh | 56.59 kN | 1.31 |
+| FE, fine mesh | 56.83 kN | 1.30 |
 
 In the model the pressure sits slightly further in than r_a assumes, which
-costs a little friction torque. Coarse and fine mesh both lie within 1 %
+costs a little friction torque. Coarse and fine mesh both lie within 1 %
 of the guideline.
 
 **What you can rely on.** Two independent routes find the same margin
-against slipping, within 2 %. If they disagree noticeably for a joint of
+against slipping, within 2 %. If they disagree noticeably for a joint of
 your own, check the input before you follow either number: bearing
 diameters, chamfers and holes decide where the pressure acts.
 
@@ -167,12 +167,12 @@ diameters, chamfers and holes decide where the pressure acts.
 
 Sample “Flange cover with a circle of 8 × M6 and a tube under bending
 moment”, file
-`samples/flange-circle.bjc`: a 22 mm steel flange at the end of a tube,
-bolted with eight M6 bolts to a 24 mm aluminium blind flange. The tube
-bends the joint with 2.4 kN·m.
+`samples/flange-circle.bjc`: a 22 mm steel flange at the end of a tube,
+bolted with eight M6 bolts to a 24 mm aluminium blind flange. The tube
+bends the joint with 2.4 kN·m.
 
 **Step 1: rigid-body mechanics.** Load and calculate. The load spreads
-linearly over the bolt circle: S-1 takes 6 667 N, S-5 opposite is pressed
+linearly over the bolt circle: S-1 takes 6 667 N, S-5 opposite is pressed
 by the same amount, and S-3 and S-7 on the neutral axis take nothing. All
 5 checks pass. The tightest are yield in service (S_F = 1.08) and the
 surface pressure on the aluminium (S_p = 1.19). There is no transverse
@@ -186,10 +186,10 @@ come in?
 
 | Quantity | rigid | FE coarse | FE fine |
 | --- | ---: | ---: | ---: |
-| F_A at S-1 | 6 667 N | 4 257 N | 4 333 N |
-| F_A at S-3 | 0 N | 1 365 N | 1 406 N |
+| F_A at S-1 | 6 667 N | 4 257 N | 4 333 N |
+| F_A at S-3 | 0 N | 1 365 N | 1 406 N |
 | Plate resilience δ_P (Part 1: 1.423) | | 1.906 | 1.829 · 10⁻⁶ mm/N |
-| Share of the interface lifted off under load | | 53 % | 53 % |
+| Share of the interface lifted off under load | | 53 % | 53 % |
 | Safety against yield S_F | 1.08 | 1.13 | 1.13 |
 
 The flanges deform. The bolt circle does not stay flat, the bolts on the
@@ -200,19 +200,19 @@ third of it is open between the bolts already under preload: the pressure
 does not reach that far. Another fifth, though, opens only under the load.
 That is why the verdict turns amber here although every safety margin holds.
 The residual clamp load stays positive at each bolt, lowest at S-1 with
-5.9 kN, so the bolts do keep the flanges together. Whether the gap matters
+5.9 kN, so the bolts do keep the flanges together. Whether the gap matters
 depends on the job: a seal in that place would leak.
 
 From the coarse to the fine mesh, the force of the most loaded bolt S-1
-changes by 2 %, those of the lighter loaded bolts by up to 5 %. The
-plate resilience of the model changes by 4 % and lies 29 to 34 % above the
+changes by 2 %, those of the lighter loaded bolts by up to 5 %. The
+plate resilience of the model changes by 4 % and lies 29 to 34 % above the
 value of Part 1. The model takes it from free plates with the distributing
 coupling and, in this tapped joint, counts the deformation of the base
 body around the engaged thread among the plates. Part 1 puts that region
 into the bolt with l_M, so the bolt of the model leaves l_M out; the sum
 δ_S + δ_P is what compares. Settle that before you sign the report: softer
 plates hand the bolt a larger share of the load. Here the additional bolt
-force stays small all the same, 242 N in the model against 1 476 N in the
+force stays small all the same, 242 N in the model against 1 476 N in the
 rigid-body verification with n = 1.
 
 **What you can rely on.** The bolts pass on both routes, and the model
@@ -233,7 +233,7 @@ forces would apply.
   different loads call for the finite element calculation as well.
 - If the finite element calculation ran: coarse and fine mesh compared, and
   the resiliences of the model set against those of Part 1. For the plates
-  the model lies about 10 to 20 % above Part 1 with through bolts, often
+  the model lies about 10 to 20 % above Part 1 with through bolts, often
   much more in tapped joints, where it counts the deformation around the
   engaged thread as well; there the bolt of the model lacks l_M, and the
   sum δ_S + δ_P stays close to Part 1. The additional bolt force depends
@@ -254,7 +254,7 @@ model of Part 1 ends, for example once a joint starts to lift off, VDI 2230
 Part 2, Section 7, still allows finite elements. The program then verifies
 the bolt with the loads of that calculation. Part 1 offers no control there,
 so the evidence in "Confirmation of the FE analysis" takes its place. Once the
-load opens more than 2 % of the interface, the verdict stays amber all the
+load opens more than 2 % of the interface, the verdict stays amber all the
 same. The
 [README](../README.en.md) describes what each method covers and what it
 leaves out.

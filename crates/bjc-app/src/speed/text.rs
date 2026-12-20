@@ -107,7 +107,7 @@ fn summary(text: &mut String, runs: &[Measured], large: bool) -> Option<(Setup, 
     for (setup, mean) in &means {
         let _ = writeln!(
             text,
-            "{}: {mean:.1} s{}",
+            "{}: {mean:.1}\u{202f}s{}",
             label(*setup),
             change(base, *mean)
         );
@@ -167,7 +167,7 @@ pub fn compose(
 
 fn change(base: Option<f64>, mean: f64) -> String {
     match base {
-        Some(base) if base > 0.0 => format!(" ({:+.0} %)", (mean / base - 1.0) * 100.0),
+        Some(base) if base > 0.0 => format!(" ({:+.0}\u{202f}%)", (mean / base - 1.0) * 100.0),
         _ => String::new(),
     }
 }

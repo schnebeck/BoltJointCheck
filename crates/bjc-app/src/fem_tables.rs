@@ -19,7 +19,7 @@ use crate::fem_verify::highest;
 
 /// Resiliences are shown in millionths of mm/N; the caret marks the exponent.
 const RESILIENCE_SCALE: f64 = 1e6;
-const UNIT_RESILIENCE: &str = "10^-6 mm/N";
+const UNIT_RESILIENCE: &str = "10^-6\u{202f}mm/N";
 const PERCENT: f64 = 100.0;
 
 fn table(title: &'static str, columns: Vec<Column>, rows: Vec<Vec<Cell>>) -> ResultTable {

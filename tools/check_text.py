@@ -10,6 +10,8 @@
 """Fails when a program file holds non-ASCII text or a localization file
 writes a word without umlaut although the system dictionary knows it with one.
 Languages without umlauts need no dictionary; their files pass that check.
+Localization files and documents join a number and its unit by a narrow
+no-break space; an ordinary space there is a finding, except in code.
 """
 
 import pathlib
@@ -24,6 +26,13 @@ PROGRAM_NAMES = {"dev", "Dockerfile"}
 # Dictionaries of the languages that write umlauts.
 DICTIONARIES = {"de": "de_DE"}
 REPLACEMENTS = (("ae", "\u00e4"), ("oe", "\u00f6"), ("ue", "\u00fc"), ("ss", "\u00df"))
+UNITS = (
+    "%|\u00b0C|K|N mm|mm\u00b2|mm\u00b3|mm|[\u00b5\u03bc]m|m|kN|MN|N|MPa|GPa|Nm|s|min|GB|MB|kg|Hz"
+)
+NARROW_SPACE = "\u202f"
+# A number or the place of one, spaces and the unit.
+LOOSE_UNIT = re.compile(rf"(\d|\{{\d\}})[ \u00a0\u2009]({UNITS})(?![\w])")
+CODE = re.compile(r"^```.*?^```|`[^`\n]*`", flags=re.DOTALL | re.MULTILINE)
 FLAG = "l10n:"
 FLAG_LINES = 3
 COMMENT_STARTS = ("#", "//")
@@ -113,12 +122,23 @@ def transliterated_words(path, dictionary):
     return {word: sorted(v & known) for word, v in variants.items() if v & known}
 
 
+def loose_units(path):
+    """Line numbers where an ordinary space stands between number and unit."""
+    text = path.read_text(encoding="utf-8")
+    plain = CODE.sub(lambda code: re.sub(r"[^\n]", "`", code.group()), text)
+    lines = plain.splitlines()
+    return [number for number, line in enumerate(lines, 1) if LOOSE_UNIT.search(line)]
+
+
 def main():
     failures = []
     checked = 0
     for path in project_files():
         relative = path.relative_to(ROOT)
         language = locale_language(path)
+        if language is not None or path.suffix == ".md":
+            for number in loose_units(path):
+                failures.append(f"{relative}:{number}: ordinary space before a unit")
         if language is not None:
             dictionary = DICTIONARIES.get(language)
             if dictionary is not None:

@@ -13,6 +13,7 @@
 
 mod assumptions;
 mod backing;
+pub mod breaks;
 pub mod card;
 pub mod content;
 pub mod cover;
@@ -24,6 +25,8 @@ mod layout;
 mod layout_cover;
 mod layout_pictures;
 mod layout_sketch;
+mod layout_table;
+mod layout_text;
 mod layout_verdict;
 mod loading;
 mod patterns;
@@ -31,6 +34,7 @@ pub mod pictures;
 pub mod raster;
 mod safeties;
 mod sheet;
+mod sheet_shapes;
 pub mod sketch;
 
 use std::fs;
@@ -39,6 +43,8 @@ use std::path::Path;
 
 pub use content::{blocks, Block, Meta, TextTable};
 pub use sheet::printable;
+
+use breaks::Fault;
 
 use crate::build_info;
 use crate::i18n::fill;
@@ -56,6 +62,13 @@ pub enum ReportError {
 /// Program name with version, as printed in the report.
 pub fn program() -> String {
     fill("report.program", &[&build_info::version()])
+}
+
+/// The places where the blocks break a rule of `breaks` on their pages.
+pub fn faults(blocks: &[Block]) -> Result<Vec<Fault>, ReportError> {
+    let mut sheet = sheet::Sheet::new(&program())?;
+    let placed = layout::flow(&mut sheet, blocks);
+    Ok(breaks::faults(&placed, layout::EDGE))
 }
 
 /// The report as bytes of a PDF document.

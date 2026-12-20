@@ -7,8 +7,9 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::breaks::Part;
 use super::cover::{Field, Signature};
-use super::layout::{Flow, BLOCK_GAP, MARGIN, TEXT_SIZE, USABLE};
+use super::layout::{Flow, BLOCK_GAP, MARGIN, POINT_GAP, TEXT_SIZE, USABLE};
 use super::sheet::Sheet;
 use crate::i18n::tr;
 
@@ -17,14 +18,15 @@ const CELL_HEIGHT: f32 = 8.6;
 const CELL_PAD: f32 = 1.4;
 const EDGE: f32 = 0.4;
 const EDGE_SHADE: f32 = 0.55;
-/// Indent of the text of a point behind its mark.
-const POINT_INDENT: f32 = 4.0;
 /// Height of a signature line with room to sign.
 const SIGN_HEIGHT: f32 = 10.0;
 /// Shares of the width for role, name, date and signature.
 const SIGN_SHARES: [f32; 4] = [0.16, 0.3, 0.18, 0.36];
 
 impl Flow<'_> {
+    /// Indent of the text of a point behind its mark.
+    pub(super) const POINT_INDENT: f32 = 4.0;
+
     fn frame(&mut self, left: f32, width: f32, height: f32) {
         let right = left + width;
         let bottom = self.top + height;
@@ -71,15 +73,15 @@ impl Flow<'_> {
         if right_side {
             self.top += CELL_HEIGHT;
         }
+        self.note(Part::Figure);
         self.top += 1.5 * BLOCK_GAP;
     }
 
     /// One point of a list: a dash and the text set in behind it.
-    pub(super) fn point(&mut self, text: &str) {
-        self.reserve(Sheet::line_height(TEXT_SIZE));
+    pub(super) fn point(&mut self, text: &str, part: Part) {
         self.sheet.text("\u{2013}", TEXT_SIZE, MARGIN, self.top);
-        self.indented(text, TEXT_SIZE, POINT_INDENT);
-        self.top += 0.2 * BLOCK_GAP;
+        self.paragraph(text, TEXT_SIZE, Self::POINT_INDENT, part);
+        self.top += POINT_GAP;
     }
 
     /// One line for every signature; all of them stay on one page.
@@ -101,6 +103,7 @@ impl Flow<'_> {
             }
             self.top += SIGN_HEIGHT;
         }
+        self.note(Part::Figure);
         self.top += BLOCK_GAP;
     }
 }

@@ -20,7 +20,7 @@ const N_PER_KN: f64 = 1000.0;
 const NMM_PER_NM: f64 = 1000.0;
 /// Resiliences are reported in millionths of mm/N; the caret marks the exponent.
 const RESILIENCE_SCALE: f64 = 1e6;
-const UNIT_RESILIENCE: &str = "10^-6 mm/N";
+const UNIT_RESILIENCE: &str = "10^-6\u{202f}mm/N";
 
 /// The tables of every verification. With more than one fastener type in
 /// use each table names its type as subject.
