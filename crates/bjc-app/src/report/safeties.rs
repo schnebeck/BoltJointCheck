@@ -12,24 +12,24 @@ use bjc_core::fastener::Fastener;
 use bjc_core::table::{Cell, ResultTable};
 
 use super::content::TextTable;
+use super::margins::{self, Margin};
 use super::sheet::NARROW_SPACE;
 use crate::i18n::{fill, tr};
 use crate::markup;
 use crate::session::{Checked, Session};
 use crate::standing;
-use crate::texts::{cell_text, format_number};
+use crate::texts::cell_text;
 use crate::verdict;
 use crate::verified::{self, judged};
 
 /// Places of the cells in a row of the table of the checks.
 const STEP: usize = 0;
-const QUANTITY: usize = 1;
-const VALUE: usize = 2;
-const REQUIRED: usize = 3;
+pub(super) const QUANTITY: usize = 1;
+pub(super) const VALUE: usize = 2;
+pub(super) const REQUIRED: usize = 3;
 const UNIT: usize = 4;
 const RESULT: usize = 5;
 const BOLT: usize = 6;
-const PERCENT: f64 = 100.0;
 /// Decimal places of the values; bounds have their own format.
 const DECIMALS: usize = 3;
 
@@ -54,12 +54,17 @@ fn kind_of<'a>(session: &'a Session, table: &ResultTable) -> Option<&'a Fastener
     }
 }
 
-/// The value of the same check in the control calculation.
-fn control_value(control: &[ResultTable], subject: &str, row: &[Cell]) -> String {
+/// The same check in the control calculation.
+fn control_row<'a>(control: &'a [ResultTable], subject: &str, row: &[Cell]) -> Option<&'a [Cell]> {
     let own = control.iter().filter(|table| table.subject == subject);
     let mut rows = own.flat_map(|table| &table.rows);
     let same = rows.find(|other| other[QUANTITY] == row[QUANTITY] && judged(other));
-    same.map_or_else(
+    same.map(|other| other.as_slice())
+}
+
+/// The value of the same check in the control calculation.
+fn control_value(control: &[ResultTable], subject: &str, row: &[Cell]) -> String {
+    control_row(control, subject, row).map_or_else(
         || tr("report.no_control").to_string(),
         |other| with_unit(&other[VALUE], &other[UNIT]),
     )
@@ -135,14 +140,27 @@ fn value(entry: &Entry) -> String {
     with_unit(&entry.row[VALUE], &entry.row[UNIT])
 }
 
-/// Every check with its value, the required one and the bolt that decides.
-/// With the loads of the finite element model the control calculation
-/// stands beside the value, or the ground of the check where there is none.
-pub(super) fn table(session: &Session, checked: &Checked, tables: &[ResultTable]) -> TextTable {
+/// The reserve of a line; beside a control calculation the smaller one.
+fn margin(entry: &Entry, control: Option<&[ResultTable]>) -> Option<f64> {
+    let subject = &entry.table.subject;
+    let paired = control.and_then(|control| control_row(control, subject, entry.row));
+    margins::deciding(entry.row, paired)
+}
+
+/// Every check with its value, the required one, its reserve and the bolt
+/// that decides. With the loads of the finite element model the control
+/// calculation stands beside the value, or the ground of the check where
+/// there is none. Each line comes with its reserve for the sentence below.
+pub(super) fn table(
+    session: &Session,
+    checked: &Checked,
+    tables: &[ResultTable],
+) -> (TextTable, Vec<Margin>) {
     let limits = limits(&session.joint);
     let fem = session.fem.enabled;
     let covered = limits.is_empty();
     let control = checked.control.as_deref().unwrap_or_default();
+    let paired = (fem && covered).then_some(control);
     let mut columns = Vec::new();
     if tables.len() > 1 {
         columns.push(column("input.fastener", false, |entry| {
@@ -161,6 +179,9 @@ pub(super) fn table(session: &Session, checked: &Checked, tables: &[ResultTable]
     columns.push(column("col.required", true, |entry| {
         with_unit(&entry.row[REQUIRED], &entry.row[UNIT])
     }));
+    columns.push(column("col.reserve", true, move |entry| {
+        margins::text(margin(entry, paired))
+    }));
     columns.push(plain("col.governing", false, BOLT));
     if fem && !covered {
         columns.push(column("col.basis", false, |entry| {
@@ -178,7 +199,18 @@ pub(super) fn table(session: &Session, checked: &Checked, tables: &[ResultTable]
     let lines = entries(tables, &only);
     let cells = |entry: &Entry| columns.iter().map(|column| (column.cell)(entry)).collect();
     let rows = lines.iter().map(cells).collect();
-    TextTable {
+    let several = tables.len() > 1;
+    let subject = |entry: &Entry| match several {
+        true => markup::literal(&entry.table.subject),
+        false => String::new(),
+    };
+    let found = lines.iter().map(|entry| Margin {
+        step: cell_text(&entry.row[STEP], 0),
+        quantity: cell_text(&entry.row[QUANTITY], 0),
+        subject: subject(entry),
+        share: margin(entry, paired),
+    });
+    let shown = TextTable {
         caption: String::new(),
         head: columns
             .iter()
@@ -186,40 +218,8 @@ pub(super) fn table(session: &Session, checked: &Checked, tables: &[ResultTable]
             .collect(),
         numeric: columns.iter().map(|column| column.numeric).collect(),
         rows,
-    }
-}
-
-/// How far the value stands from the required one, as a share of it.
-fn reserve(row: &[Cell]) -> Option<f64> {
-    // The limit of the open share stands for the mesh, not for a margin.
-    if row[QUANTITY] == Cell::Label("sym.opened_share") {
-        return None;
-    }
-    match (&row[VALUE], &row[REQUIRED]) {
-        (Cell::Number(value), Cell::AtLeast(least)) if *least > 0.0 => Some(value / least - 1.0),
-        (Cell::Number(value), Cell::AtMost(most)) if *value > 0.0 => Some(most / value - 1.0),
-        _ => None,
-    }
-}
-
-/// The passed checks of the table above and the one with the smallest
-/// reserve. The step names the check as the table shows it; a step with
-/// several rows there adds its quantity.
-pub(super) fn tightest(tables: &[ResultTable], shown: &TextTable) -> Option<String> {
-    let rows = tables.iter().flat_map(|table| &table.rows);
-    let reserves = rows
-        .filter(|row| judged(row))
-        .filter_map(|row| reserve(row).map(|share| (row, share)));
-    let (row, share) = reserves.min_by(|a, b| a.1.total_cmp(&b.1))?;
-    let percent = format_number(share * PERCENT, 1);
-    let step = cell_text(&row[STEP], 0);
-    let alike = shown.rows.iter().filter(|line| line[0] == step).count();
-    let name = match alike {
-        0 | 1 => step,
-        _ => format!("{step} {}", cell_text(&row[QUANTITY], 0)),
     };
-    let count = shown.rows.len().to_string();
-    Some(fill("report.tightest", &[&count, &name, &percent]))
+    (shown, found.collect())
 }
 
 /// Steps that have no value to check, each with its reason.

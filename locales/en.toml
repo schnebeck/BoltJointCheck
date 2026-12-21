@@ -1187,6 +1187,7 @@ fem_slip = "S_G"
 fem_highest = "Verification"
 required = "Required"
 governing = "Governing bolt"
+reserve = "Margin"
 
 [fem]
 hint = "The FE analysis runs in the background once it is switched on under Calculations and the joint is checked. The fixed face is held in place or, without restraining the change of cross-section, only along its surface; the loads act through a rigid coupling at the face of load introduction."

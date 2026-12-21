@@ -9,6 +9,7 @@
 
 use super::card;
 use super::content::{Block, Meta};
+use super::margins;
 use super::safeties;
 use crate::checksum;
 use crate::fem_messages::mesh_text;
@@ -99,8 +100,8 @@ pub(super) fn blocks(session: &Session, checked: &Checked, meta: &Meta) -> Vec<B
         blocks.push(Block::Text(tr("report.no_checks").to_string()));
     } else {
         blocks.push(Block::Heading(tr("report.safeties").to_string()));
-        let shown = safeties::table(session, checked, &tables);
-        let sentence = safeties::tightest(&tables, &shown).filter(|_| passed);
+        let (shown, found) = safeties::table(session, checked, &tables);
+        let sentence = margins::sentence(&found).filter(|_| passed);
         blocks.push(Block::Table(shown));
         blocks.extend(sentence.map(Block::Text));
         let open = safeties::unchecked(&tables).into_iter();
