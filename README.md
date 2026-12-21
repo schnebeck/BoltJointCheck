@@ -1283,4 +1283,4 @@ Die VDI-Richtlinien und die Normen (unter anderem DIN 13-1, DIN ISO 965-1, DIN E
 
 GPL-3.0-or-later, siehe `LICENSES/GPL-3.0-or-later.txt`.
 
-Idee, Entscheidungen und Tests: Thorsten Schnebeck. Geschrieben von Anthropic Claude Opus 5.5 und Claude Fable 5.2 (KI-generierter Inhalt).
+Idee, Entscheidungen und Tests: Thorsten Schnebeck. Codingtool: Anthropic Claude Opus 5.6, Claude Opus 5.5 und Claude Fable 5.2 (KI-generierter Inhalt).
