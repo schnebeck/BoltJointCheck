@@ -82,6 +82,15 @@ fn naming(row: &[Cell]) -> String {
     texts.join(" ")
 }
 
+/// The check of a row with the table it stands in. The checks of a joint
+/// with one fastener type stand in one table, which needs no name.
+fn located(row: &[Cell], table: &ResultTable) -> String {
+    if table.title == CHECKS && table.subject.is_empty() {
+        return naming(row);
+    }
+    fill("verdict.line", &[&naming(row), &table_title(table)])
+}
+
 #[derive(Default)]
 struct Tally {
     fulfilled: usize,
@@ -105,7 +114,7 @@ impl Tally {
                 if row.contains(&Cell::Label(FULFILLED)) {
                     self.fulfilled += count;
                 }
-                let line = || fill("verdict.line", &[&naming(row), &table_title(table)]);
+                let line = || located(row, table);
                 if row.contains(&Cell::Label(FAILED)) {
                     self.failed_count += count;
                     self.failed.push(line());

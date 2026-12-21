@@ -63,4 +63,6 @@ fn b4_stays_under_the_usual_slip_safety() {
     assert_eq!(found.outcome, Outcome::Warned, "{}", found.headline);
     assert_eq!(found.lines.len(), 1, "{:?}", found.lines);
     assert!(found.lines[0].starts_with("R12"), "{:?}", found.lines);
+    // One fastener type: the line names the check, not its table.
+    assert!(!found.lines[0].contains('\u{2013}'), "{:?}", found.lines);
 }
