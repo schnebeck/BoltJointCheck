@@ -50,8 +50,12 @@ fn interfaces_and_load_ratio_have_their_ranges() {
     let kinds = [IssueKind::InterfaceCount, IssueKind::LoadRatio];
     assert_eq!(raised(&joint), kinds);
     joint.assembly.interfaces = 2.0;
-    joint.assembly.load_ratio = 1.0;
-    assert_eq!(raised(&joint), Vec::new());
+    for ratio in [1.0, 0.0, -1.0] {
+        joint.assembly.load_ratio = ratio;
+        assert_eq!(raised(&joint), Vec::new());
+    }
+    joint.assembly.load_ratio = -1.5;
+    assert_eq!(raised(&joint), [IssueKind::LoadRatio]);
 }
 
 #[test]
@@ -139,7 +143,7 @@ fn every_value_the_verification_rejects_is_a_finding() {
     let spoil: [fn(&mut Joint); 8] = [
         |joint| joint.assembly.friction_interface = 0.0,
         |joint| joint.assembly.interfaces = 0.5,
-        |joint| joint.assembly.load_ratio = -0.1,
+        |joint| joint.assembly.load_ratio = -1.1,
         |joint| joint.assembly.clamp_load = -5.0,
         |joint| joint.fasteners[0].friction_head = 0.0,
         |joint| joint.fasteners[0].tightening_factor = 0.5,

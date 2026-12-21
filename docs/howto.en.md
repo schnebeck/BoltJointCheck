@@ -52,7 +52,7 @@ VDI 2230 Part 1.
 | Embedding f_Z | bolt, “More data”, with the guide values of Table 5 | The preload lost to embedding, F_Z, grows with every interface and bearing face. A washer counts as one more interface. |
 | Friction in the interface μ_Tmin | joint data (“Joint”) | The only thing that lets the interface carry transverse forces and torques. Enter the lowest value you expect, not the typical one. |
 | Required safety against slipping S_G,erf | joint data | Commonly 1.2 for static and 1.8 for alternating transverse loads. Below it the result carries a warning. |
-| Ratio of lower to upper load | joint data | 0 means the load swings between zero and its peak. It drives the fatigue check R9. |
+| Ratio of lower to upper load | joint data | 1: at rest; 0: the load rises from zero to its peak; −1: it reverses at equal size. It drives the fatigue check R9. With a negative ratio the worse load state counts for every bolt. |
 | Required clamp load F_KP | load introduction and clamp load | Whatever the joint has to hold on top, for sealing, say. |
 | Load introduction factor n | load introduction and clamp load | Where the load enters the plates. Without your input the check takes n = 1 for the additional bolt force and n = 0 for the clamp load, both on the safe side and often far from it. Table 2 of Part 1 is closer, but needs the joint type. |
 | Point of load application | loads | Its height y above the interface turns a transverse force into a bending moment. A misplaced point shifts the forces of every bolt. |

@@ -17,7 +17,7 @@ fn all_positive(values: &[f64]) -> bool {
 
 /// Values that divide or scale in the formulas have to be usable.
 pub fn assembly_usable(assembly: &Assembly) -> bool {
-    let ratio_valid = (0.0..=1.0).contains(&assembly.load_ratio);
+    let ratio_valid = (-1.0..=1.0).contains(&assembly.load_ratio);
     assembly.friction_interface > 0.0
         && ratio_valid
         && assembly.interfaces >= 1.0

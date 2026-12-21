@@ -16,6 +16,7 @@
 //! change, and so its own required preload and residual clamp load.
 
 use super::resilience::{resilience_with, Resilience};
+use super::reversal::reverses;
 use crate::calc::CalcError;
 use crate::data::thread::Thread;
 use crate::fastener::Fastener;
@@ -81,10 +82,15 @@ pub fn summary(diameters: &[f64], resiliences: &[Resilience]) -> Vec<BoltOuter> 
 }
 
 /// Index of the bolt with the largest axial load, which decides the
-/// additional bolt load; none without loads.
-pub fn largest_axial(axial: impl Iterator<Item = f64>) -> Option<usize> {
-    let indexed = axial.enumerate();
-    indexed
+/// additional bolt load; none without loads. Loads that reverse pull a
+/// bolt that they press in the other state, so there the amount counts.
+pub fn deciding(axial: &[f64], load_ratio: f64) -> Option<usize> {
+    let size = |load: f64| match reverses(load_ratio) {
+        true => load.abs(),
+        false => load,
+    };
+    let sizes = axial.iter().map(|load| size(*load)).enumerate();
+    sizes
         .max_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(index, _)| index)
 }

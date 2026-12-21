@@ -152,7 +152,9 @@ pub struct Assembly {
     /// above 1 (R12/4) and warns below this value.
     #[serde(default = "slip_required_default")]
     pub slip_required: f64,
-    /// Lower axial working load divided by the upper one.
+    /// Lower working loads divided by the upper ones, from -1 to 1: 1 for
+    /// loads at rest, 0 for loads that swell from zero, below 0 for loads
+    /// that reverse their direction, see `calc::single::reversal`.
     pub load_ratio: f64,
     /// Height h_F of the parts that act as elastic bedding of a bolt row.
     pub bedding_height: f64,

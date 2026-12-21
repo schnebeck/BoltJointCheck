@@ -16,7 +16,7 @@
 //! step 2 (see `solid_cut`).
 //!
 //! A joint whose lower working load is a share of the upper one, the load
-//! ratio of the assembly above zero, runs a further load step from the
+//! ratio of the assembly other than zero, runs a further load step from the
 //! state after step 1 with the loads times that ratio. It gives the lower
 //! state of the alternating stress, VDI 2230 Blatt 2:2014-12, Eq. (93).
 
@@ -60,6 +60,21 @@ pub struct Steps {
     pub closed: [Vec<bool>; 2],
     pub slides: [Slide; 2],
     pub seals: [Vec<(usize, f64)>; 2],
+}
+
+impl Steps {
+    /// The preload and the lower working loads as the two load steps; none
+    /// without the step of the lower loads.
+    pub fn lower_view(&self) -> Option<Steps> {
+        let lower = self.lower.as_ref()?;
+        Some(Steps {
+            settled: [self.settled[0].clone(), lower.settled.clone()],
+            lower: None,
+            closed: [self.closed[0].clone(), lower.closed.clone()],
+            slides: [self.slides[0].clone(), lower.slide.clone()],
+            seals: [self.seals[0].clone(), lower.seal.clone()],
+        })
+    }
 }
 
 fn reference(coupling: usize, component: usize) -> Dof {
@@ -184,7 +199,7 @@ pub fn two_steps(
     gauge.before = Some((0..count).map(|index| ends(&first.run, index)).collect());
     gauge.sections = Some(gauge.solid_start(&first.run)?);
     let ratio = stage.joint.assembly.load_ratio;
-    let lower_state = (ratio > 0.0 && stage.ends.is_none()).then(|| state.clone());
+    let lower_state = (ratio != 0.0 && stage.ends.is_none()).then(|| state.clone());
     watch.step(Step::Load);
     let loading = Loading {
         contact,

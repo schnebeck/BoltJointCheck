@@ -8,7 +8,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Every load step starts from the settled state after the preload: the
-//! working loads and the lower working loads of a load ratio above zero.
+//! working loads and the lower working loads of a load ratio other than zero.
 
 use fem_contact::friction::Slide;
 use fem_contact::kernel::{Contact, Settled, State};

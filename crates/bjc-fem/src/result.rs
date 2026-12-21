@@ -175,14 +175,13 @@ pub struct Sizes {
     pub refined: bool,
 }
 
-/// Additional bolt loads under the lower working loads, in the order of
-/// the bolts of the joint (VDI 2230 Blatt 2:2014-12, Eq. (93)).
+/// Results under the lower working loads (VDI 2230 Blatt 2:2014-12,
+/// Eq. (93)).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct LowerLoads {
-    /// Additional bolt force F_SAu in N.
-    pub added: Vec<f64>,
-    /// Additional bending moment M_SAu in N mm, the largest along the bolt.
-    pub bending: Vec<f64>,
+    /// The bolts in the order of the joint, with F_SAu and M_SAu.
+    pub bolts: Vec<BoltResult>,
+    pub interfaces: Vec<InterfaceResult>,
 }
 
 /// Forces of a countersunk head on the cone of its countersink in N.

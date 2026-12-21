@@ -53,7 +53,7 @@ die Tabellen von VDI 2230 Blatt 1.
 | Setzbetrag f_Z | Schraube, „Weitere Angaben“, mit dem Richtwert nach Tabelle 5 | Der Vorspannkraftverlust durch Setzen F_Z hängt an jeder Fuge und Auflage. Eine Scheibe zählt als weitere Fuge. |
 | Reibungszahl in der Trennfuge μ_Tmin | Verbindung | Sie allein entscheidet, wie viel Querkraft und Torsionsmoment die Fuge durch Reibung trägt. Den kleinsten zu erwartenden Wert eintragen, nicht den mittleren. |
 | Erforderliche Sicherheit gegen Gleiten S_G,erf | Verbindung | Üblich ist 1,2 bei ruhender und 1,8 bei wechselnder Querkraft. Darunter erscheint eine Warnung. |
-| Lastverhältnis Unterlast zu Oberlast | Verbindung | 0 heißt: die Last schwingt zwischen null und dem Höchstwert. Das bestimmt die Dauerhaltbarkeit (R9). |
+| Lastverhältnis Unterlast zu Oberlast | Verbindung | 1: ruhend; 0: die Last schwillt von null bis zum Höchstwert; −1: sie wechselt die Richtung bei gleicher Größe. Das bestimmt die Dauerhaltbarkeit (R9). Bei negativem Verhältnis zählt für jede Schraube der ungünstigere Lastzustand. |
 | Geforderte Klemmkraft F_KP | Krafteinleitung und Klemmkraft | Was die Verbindung zusätzlich halten muss, etwa zum Dichten. |
 | Krafteinleitungsfaktor n | Krafteinleitung und Klemmkraft | Wo die Last in die Platten eintritt. Ohne Vorgabe rechnet der Nachweis die Schraubenzusatzkraft mit n = 1 und die Klemmkraft mit n = 0: beides liegt auf der sicheren Seite, oft weit. Tabelle 2 von Blatt 1 ist genauer, braucht aber den Verbindungstyp. |
 | Angriffspunkt der Lasten | Lasten | Die Höhe y über der Trennfuge macht aus einer Querkraft ein Biegemoment. Ein falsch gesetzter Punkt verschiebt die Kräfte aller Schrauben. |

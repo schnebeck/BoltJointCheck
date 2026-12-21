@@ -147,7 +147,6 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
     let clamps = bolt_clamps(&mesh.nodes, &bolts, &pairs, &steps, bodies.len());
     let mut bolt_values = bolt_results(&bolts, &first.run, &second.run, &clamps);
     let mut types = type_results(joint, &points, &bolts, free.as_ref().unwrap_or(&first.run));
-    let lower = lower_loads(&setup.model, &bolts, &steps, &types)?;
     let wedges = wedges(
         &pairs[cone_start..],
         &setup.cone_pairs,
@@ -177,6 +176,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         Some(_) => None,
         None => balance(&cut, &bodies)?,
     };
+    let lower = lower_loads(&cut, &bodies, friction.unwrap_or(given), &types)?;
     Ok(Analysis {
         mode: options.mode,
         sliding,
