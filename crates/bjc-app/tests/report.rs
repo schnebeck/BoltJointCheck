@@ -274,7 +274,9 @@ fn failed_verdict_names_the_failing_rows() {
     let found = verdict_of(&session);
     assert_eq!(found.outcome, Outcome::Failed, "{}", found.headline);
     assert!(!found.lines.is_empty());
+    // One fastener type: each line names its check without the table.
     for line in &found.lines {
-        assert!(line.contains(" \u{2013} "), "{line}");
+        assert!(line.starts_with('R'), "{line}");
+        assert!(!line.contains(" \u{2013} "), "{line}");
     }
 }
