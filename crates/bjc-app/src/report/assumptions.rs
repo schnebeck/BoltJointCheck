@@ -18,40 +18,22 @@ use bjc_core::fastener::Fastener;
 use bjc_core::model::Joint;
 
 use super::content::{Block, TextTable};
+use super::presets::{self, Preset, OF_JOINT, OF_TYPE};
 use crate::basis;
-use crate::i18n::{fill, tr};
+use crate::i18n::tr;
 use crate::markup;
 use crate::session::{Checked, Session};
 use crate::texts::{plain_number as number, with_unit};
 
-/// Largest difference at which two values count as the same.
-const SAME: f64 = 1e-9;
 /// Largest difference in mm to a guide value of the embedding, which the
 /// guideline gives in half micrometres.
 const SAME_EMBEDDING: f64 = 1e-6;
 const MM_PER_MICROMETRE: f64 = 0.001;
 
-/// Name of a value and how to read it.
-type Value<T> = (&'static str, fn(&T) -> f64);
-
-const OF_TYPE: [Value<Fastener>; 4] = [
-    ("assembly.friction_thread", |kind| kind.friction_thread),
-    ("assembly.friction_head", |kind| kind.friction_head),
-    ("assembly.tightening_factor", |kind| kind.tightening_factor),
-    ("assembly.utilization", |kind| kind.utilization),
-];
-const OF_JOINT: [Value<Assembly>; 3] = [
-    ("assembly.friction_interface", |joint| {
-        joint.friction_interface
-    }),
-    ("assembly.slip_required", |joint| joint.slip_required),
-    ("assembly.load_ratio", |joint| joint.load_ratio),
-];
-
 /// The row of one value beside the one that the program proposes.
-fn row<T>(subject: &str, (key, read): Value<T>, own: &T, proposed: &T) -> Vec<String> {
+fn row<T>(subject: &str, (key, _, read): Preset<T>, own: &T, proposed: &T) -> Vec<String> {
     let [value, usual] = [read(own), read(proposed)];
-    let origin = if (value - usual).abs() <= SAME {
+    let origin = if presets::kept(value, usual) {
         "origin.proposed"
     } else {
         "origin.own"
@@ -133,7 +115,7 @@ pub(super) fn blocks(session: &Session, checked: &Checked) -> Vec<Block> {
         let omitted = basis::omitted(joint, session.fem.enabled);
         points(&mut blocks, "basis.omitted", omitted);
         blocks.push(Block::Table(values(joint)));
-        blocks.push(Block::Text(fill("origin.note", &[tr("origin.proposed")])));
+        blocks.extend(presets::sources(joint));
     }
     blocks
 }

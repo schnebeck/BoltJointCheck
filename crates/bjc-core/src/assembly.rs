@@ -132,6 +132,10 @@ pub struct Counterbore {
 /// Blatt 1, R12; 1.8 is usual under an alternating one.
 pub const SLIP_REQUIRED: f64 = 1.2;
 
+/// Preset of the smallest friction in the interface: the lower end for
+/// steel on steel, dry, VDI 2230 Blatt 1, Table A6.
+pub const FRICTION_INTERFACE: f64 = 0.1;
+
 pub fn slip_required_default() -> f64 {
     SLIP_REQUIRED
 }
@@ -197,7 +201,11 @@ impl Assembly {
 }
 
 impl Default for Assembly {
+    /// The presets of a new joint.
     fn default() -> Assembly {
-        Assembly::example()
+        Assembly {
+            friction_interface: FRICTION_INTERFACE,
+            ..Assembly::example()
+        }
     }
 }
