@@ -122,7 +122,7 @@ impl Default for Joint {
             fasteners: vec![Fastener::example()],
             patterns: Vec::new(),
             loads: Vec::new(),
-            assembly: Assembly::example(),
+            assembly: Assembly::default(),
             fem: FemSetup::default(),
         }
     }

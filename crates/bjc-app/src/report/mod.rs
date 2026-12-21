@@ -32,6 +32,7 @@ mod loading;
 mod margins;
 mod patterns;
 pub mod pictures;
+mod presets;
 pub mod raster;
 mod safeties;
 mod sheet;
