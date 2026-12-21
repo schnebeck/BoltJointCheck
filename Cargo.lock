@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-app"
-version = "2.2.5"
+version = "2.2.6"
 dependencies = [
  "bjc-core",
  "bjc-fem",
@@ -532,7 +532,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-core"
-version = "2.2.5"
+version = "2.2.6"
 dependencies = [
  "serde",
  "toml",
@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-fem"
-version = "2.2.5"
+version = "2.2.6"
 dependencies = [
  "bjc-core",
  "fem-contact",
@@ -559,7 +559,7 @@ dependencies = [
 
 [[package]]
 name = "bjc-setup"
-version = "2.2.5"
+version = "2.2.6"
 dependencies = [
  "bjc-l10n",
  "dirs",

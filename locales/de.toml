@@ -227,7 +227,7 @@ proposal = "Vorgabe"
 proposed = "Vorgabe des Programms"
 guide = "Richtwert nach Tabelle 5"
 own = "eigene Eingabe"
-note = "„{0}“ heißt: Der Wert gleicht dem, den das Programm vorschlägt. Das ist ein üblicher Wert und kein Messwert. Ob er zu dieser Verbindung passt, entscheidet der Bearbeiter."
+note = "„{0}“: Der Wert ist die Voreinstellung des Programms, ein üblicher Wert und kein Messwert. Ob er zu dieser Verbindung passt, entscheidet der Bearbeiter."
 
 [standing]
 guideline = "VDI 2230"
