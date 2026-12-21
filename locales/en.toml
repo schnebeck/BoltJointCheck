@@ -855,6 +855,23 @@ title = "Results"
 pending = "The calculations run once “Check and calculate the joint” is pressed."
 blocked = "The input has errors. The calculations run once they are corrected."
 
+[diagram]
+caption = "Joint diagram {0}: force over change in length in service"
+smallest = "Smallest preload: how much still clamps?"
+largest = "Largest preload: how much does the bolt carry?"
+preload_min = "F_Vmin = {0} kN"
+preload_max = "F_Mzul = {0} kN"
+preload_warm = "F_Mzul + heat = {0} kN"
+clamp = "F_KRmin = {0} kN"
+required = "F_Kerf = {0} kN"
+bolt_load = "F_Smax = {0} kN"
+stretch = "f_S = {0} µm"
+squeeze = "f_P = {0} µm"
+axial = "Bolt {0} under the axial load F_A = {1} kN:"
+additional = "F_SA = {0} kN added to the bolt"
+relieved = "F_PA = {0} kN taken off the interface"
+hint = "Tightening makes the bolt longer by f_S and the parts shorter by f_P; both lines meet at the preload. The bar beside the peak is the axial load: its blue part is added in the bolt, its orange part is missing in the interface. On the left stands the smallest preload, after embedding and the scatter of tightening: the residual clamp load F_KRmin must stay above the dashed line F_Kerf. On the right stands the largest preload: the bolt is checked with F_Smax. Without a given load introduction factor n each side splits the axial load in the way that is unfavourable for its check (VDI 2230 Part 1, Figures 5 and 24)."
+
 [calc]
 rigid = "Load distribution by rigid-body mechanics (VDI 2230 Part 2, 6.3.1)"
 single = "Single-bolt verification (VDI 2230 Part 1, R2 to R13)"

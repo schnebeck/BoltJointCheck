@@ -110,6 +110,6 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
         cells::number(ui, &mut fastener.bolt_length);
         ui.label("mm");
         standard_button(ui, fastener);
-        cells::formula(ui, &strengths(fastener));
+        cells::formula_line(ui, &strengths(fastener));
     });
 }

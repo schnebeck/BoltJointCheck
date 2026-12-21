@@ -24,9 +24,11 @@ pub mod bending_body;
 pub mod bolt_outer;
 pub mod bolt_pieces;
 pub mod checks;
+pub mod diagram;
 pub mod eccentric;
 pub mod eccentric_layout;
 pub mod engagement;
+mod entry;
 pub mod equations;
 pub mod equations_eccentric;
 pub mod fatigue;
@@ -61,12 +63,13 @@ use self::eccentric::Eccentricity;
 use self::preload::Preload;
 use self::resilience::Resilience;
 use self::supplied::{Supplied, Taken};
-use self::usable::{assembly_usable, fastener_usable};
-use super::rigid::{distribute, BoltLoad};
-use super::{fasteners_in_use, CalcError};
+use self::usable::fastener_usable;
+use super::rigid::BoltLoad;
+use super::CalcError;
 use crate::data::{strength, thread};
 use crate::model::Joint;
 
+pub use self::entry::{verify, verify_all, verify_supplied};
 pub use self::report::tables;
 pub use self::supplied_report::tables as supplied_tables;
 
@@ -217,48 +220,4 @@ fn verify_variant(
         eccentric,
         span: None,
     })
-}
-
-/// The verification of the fastener type `kind` with the bolt loads that a
-/// model delivers for its bolts.
-pub fn verify_supplied(
-    joint: &Joint,
-    kind: usize,
-    supplied: &Supplied,
-) -> Result<Verification, CalcError> {
-    let usable = joint.bodies.iter().all(|body| body.material.usable());
-    let known = kind < joint.fasteners.len();
-    if !assembly_usable(&joint.assembly) || !usable || !known {
-        return Err(CalcError::AssemblyValue);
-    }
-    verify_type(joint, kind, &[], Some(supplied))
-}
-
-/// One verification for every fastener type in use, in the order of the types.
-pub fn verify_all(joint: &Joint) -> Result<Vec<Verification>, CalcError> {
-    let kinds = fasteners_in_use(joint)?;
-    let (_, loads) = distribute(joint)?;
-    let usable = joint.bodies.iter().all(|body| body.material.usable());
-    if !assembly_usable(&joint.assembly) || !usable {
-        return Err(CalcError::AssemblyValue);
-    }
-    let bolts = joint.bolts();
-    let loads_of = |kind: usize| -> Vec<BoltLoad> {
-        let of_kind = bolts
-            .iter()
-            .zip(&loads)
-            .filter(|(bolt, _)| bolt.fastener == kind);
-        of_kind.map(|(_, load)| *load).collect()
-    };
-    kinds
-        .into_iter()
-        .map(|kind| verify_type(joint, kind, &loads_of(kind), None))
-        .collect()
-}
-
-/// The verification of the first fastener type in use; for a joint with one
-/// type that is the whole verification.
-pub fn verify(joint: &Joint) -> Result<Verification, CalcError> {
-    let found = verify_all(joint)?;
-    found.into_iter().next().ok_or(CalcError::NoBolts)
 }

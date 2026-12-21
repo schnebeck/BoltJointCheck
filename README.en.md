@@ -112,6 +112,10 @@ are hidden to show the holes and bearing faces.
   - It handles joints the rigid-body method rejects, such as bolt patterns
     of mixed sizes, adjoining tubes and O-ring seals.
 
+A joint diagram for every bolt type shows at a glance how much clamp load is
+left with the smallest preload, what the bolt carries with the largest one, and
+how the axial load splits between bolt and interface.
+
 Results come as tables in the program and as a PDF report. Page one of the
 report is made for signing: title block, verdict, each safety margin next to
 the value it has to reach and the bolt that governs it, and an assembly card
