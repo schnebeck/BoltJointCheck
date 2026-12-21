@@ -42,6 +42,14 @@ In the sample `bolt-pattern.bjc` an oblique force acts beside the bolt
 pattern. The view shows the load arrow; the table lists the axial and
 transverse force of every bolt and names the most loaded ones.
 
+![Joint diagram of the M12 bolt: the smallest preload with residual and required clamp load on the left, the largest with the bolt load on the right](docs/screenshots/en/joint-diagram.png)
+
+Each bolt type also gets a joint diagram; this one belongs to the same
+sample. Its left half asks whether the joint still holds when the preload
+turns out as small as it can get: the load takes 23.6 kN down to 17.3 kN, and
+11.7 kN would do to prevent slipping. Its right half asks what the bolt has to
+bear at the highest preload allowed: 44.4 kN, load included.
+
 After a finite element run the switch “FE mesh” replaces the model by the
 mesh the run used, with the edges of its elements. It can be coloured by
 part, by the displacement, by the von Mises stress, or by the pressure or
@@ -101,6 +109,11 @@ are hidden to show the holes and bearing faces.
   R13. Concentric and eccentric clamping and loading are covered, for
   tapped and through-bolt joints. Loads may rest, pulsate or reverse; where
   they reverse, every bolt is checked in the worse of both states.
+- **Bolt materials with their data:** pick a property class (4.6 to 12.9,
+  stainless A2 and A4) or a material: eight steels and the nickel
+  alloy NiCr20TiAl of DIN EN 10269, or the titanium alloy TiAl6V4.
+  Strengths, Young's modulus and thermal expansion come along, so nothing has
+  to be looked up.
 - **Bolt row on an elastic foundation:** VDI 2230 Part 2, section 6.4.5.
   The flange over a row of bolts is a beam carried by the bolts as springs.
 - **Finite elements:** an elastic model of the clamped bodies with contact
@@ -112,11 +125,10 @@ are hidden to show the holes and bearing faces.
   - It handles joints the rigid-body method rejects, such as bolt patterns
     of mixed sizes, adjoining tubes and O-ring seals.
 
-A joint diagram for every bolt type shows at a glance how much clamp load is
-left with the smallest preload, what the bolt carries with the largest one, and
-how the axial load splits between bolt and interface.
-
-Results come as tables in the program and as a PDF report. Page one of the
+Results come as tables and joint diagrams in the program and as a PDF
+report. A diagram also shows how the axial load splits between bolt and
+interface. It is left out for bolts tightened beyond the yield point, for a
+working moment M_B and for bolt loads from finite elements. Page one of the
 report is made for signing: title block, verdict, each safety margin next to
 the value it has to reach and the bolt that governs it, and an assembly card
 with the tightening torque. The assumptions follow, with a table that shows
@@ -174,7 +186,7 @@ program, so you can tell whether a report belongs to the file in front of you.
   with eight solid bolts, built separately and refined until converged. It
   agrees with BoltJointCheck within 1.5 % on the additional bolt forces and within
   6 % on the bending moments of the bolts.
-- **Tests:** about six hundred automated tests cover the formulas, the
+- **Tests:** more than seven hundred automated tests cover the formulas, the
   mesher, the solver and the user interface.
 
 ## Limits
@@ -185,6 +197,11 @@ program, so you can tell whether a report belongs to the file in front of you.
 - **Elastic and linear:** the bodies stay elastic and deformations stay
   small. Plasticity, yielding of the bolts and dynamic loads are outside the
   model.
+- **Bolt strength at room temperature:** heat-resistant bolt materials count
+  with the strength they have at 20 °C. Above 150 °C the input check warns,
+  because loss of strength, creep and relaxation are not included.
+- **Fatigue:** VDI 2230 gives fatigue limits for the classes 8.8, 10.9 and
+  12.9 only. For every other bolt the report says “not checked”.
 - **Simplified bolts:** the FE kernel does not model thread flanks, and
   the solid bolt is a smooth body of revolution. Its engaged thread takes
   the resilience δ_G + δ_M from Part 1, as Part 2, 7.3.1.3, asks, so δ_S of
