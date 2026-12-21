@@ -10,6 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::introduction::Introduction;
+pub use crate::strength_class::StrengthClass;
 
 /// How the bolt is held in the joint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -49,74 +50,6 @@ pub enum HeadKind {
 
 impl HeadKind {
     pub const ALL: [HeadKind; 3] = [HeadKind::Hexagon, HeadKind::Socket, HeadKind::Countersunk];
-}
-
-/// Property class of the bolt: steel according to DIN EN ISO 898-1 or
-/// austenitic stainless steel according to DIN EN ISO 3506-1:2020-08,
-/// Table 2. The grades A1, A2 and A3 have the values of A2, A5 those of
-/// A4; the classes 50, 70 and 80 are those of VDI 2230 Blatt 1:2015-11,
-/// Table 7.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum StrengthClass {
-    #[serde(rename = "8.8")]
-    Class88,
-    #[serde(rename = "10.9")]
-    Class109,
-    #[serde(rename = "12.9")]
-    Class129,
-    #[serde(rename = "A2-50")]
-    A2Class50,
-    #[serde(rename = "A2-70")]
-    A2Class70,
-    #[serde(rename = "A2-80")]
-    A2Class80,
-    #[serde(rename = "A4-50")]
-    A4Class50,
-    #[serde(rename = "A4-70")]
-    A4Class70,
-    #[serde(rename = "A4-80")]
-    A4Class80,
-}
-
-impl StrengthClass {
-    pub const ALL: [StrengthClass; 9] = [
-        StrengthClass::Class88,
-        StrengthClass::Class109,
-        StrengthClass::Class129,
-        StrengthClass::A2Class50,
-        StrengthClass::A2Class70,
-        StrengthClass::A2Class80,
-        StrengthClass::A4Class50,
-        StrengthClass::A4Class70,
-        StrengthClass::A4Class80,
-    ];
-
-    /// Designation of the class as written in the standard.
-    pub fn designation(self) -> &'static str {
-        match self {
-            StrengthClass::Class88 => "8.8",
-            StrengthClass::Class109 => "10.9",
-            StrengthClass::Class129 => "12.9",
-            StrengthClass::A2Class50 => "A2-50",
-            StrengthClass::A2Class70 => "A2-70",
-            StrengthClass::A2Class80 => "A2-80",
-            StrengthClass::A4Class50 => "A4-50",
-            StrengthClass::A4Class70 => "A4-70",
-            StrengthClass::A4Class80 => "A4-80",
-        }
-    }
-
-    /// Property class number of a stainless steel bolt, 50, 70 or 80; none
-    /// for steel bolts of DIN EN ISO 898-1.
-    pub fn stainless(self) -> Option<u8> {
-        match self {
-            StrengthClass::Class88 | StrengthClass::Class109 | StrengthClass::Class129 => None,
-            StrengthClass::A2Class50 | StrengthClass::A4Class50 => Some(50),
-            StrengthClass::A2Class70 | StrengthClass::A4Class70 => Some(70),
-            StrengthClass::A2Class80 | StrengthClass::A4Class80 => Some(80),
-        }
-    }
 }
 
 /// Cylindrical counterbore for the head. The head bears on its floor, so the

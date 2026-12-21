@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use crate::assembly::{Counterbore, HeadKind, JointKind, StrengthClass};
 use crate::countersunk::Countersunk;
 use crate::data::fastener as sizes;
-use crate::data::hot_moduli;
 use crate::data::parts;
+use crate::data::strength;
 use crate::eccentric::Eccentric;
 use crate::endurance::Endurance;
 use crate::fittings::{Nut, NutClass, Turned, Washer};
@@ -142,16 +142,11 @@ impl Fastener {
             .unwrap_or_else(|| self.derived_hot_modulus())
     }
 
-    /// E_S with the decrease that Table A10 gives for the heat-resistant
-    /// tempering steels 1.5511 to 1.7711, for a stainless steel bolt that
-    /// of X5CrNi18-10. Table A10 lists the materials of DIN EN 10269, not
-    /// the ones of DIN EN ISO 898-1; their decrease is an assumption.
+    /// E_S with the decrease that Table A10 gives for the bolt material or
+    /// its kind; E_S itself for a material without one.
     pub fn derived_hot_modulus(&self) -> f64 {
-        let row = match self.strength.stainless() {
-            Some(_) => &hot_moduli::AUSTENITIC,
-            None => &hot_moduli::FERRITIC,
-        };
-        self.modulus_bolt * row.ratio(self.temperature)
+        let row = strength::hot_row(self.strength);
+        self.modulus_bolt * row.map_or(1.0, |row| row.ratio(self.temperature))
     }
 }
 
