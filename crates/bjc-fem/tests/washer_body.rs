@@ -22,10 +22,10 @@
 //! A solid bolt takes the plates from the held model; there the washer
 //! spreads the bearing pressure from d_W towards its outer diameter (Blatt
 //! 1, Eq. (194)), head and nut press less deeply into the plates, and the
-//! plates grow stiffer. The solid bolt lies about 6 % under Blatt 1 with
-//! and without the washers, as in the reference of `check_solid.py` on an
-//! M12 between two plates, 7 % under Blatt 1 without and 5 % with washers
-//! (see `solid_reference`).
+//! plates grow stiffer. With the resilience of the thread turns after
+//! Blatt 1 (Blatt 2, 7.3.1.3) the solid bolt meets delta_S of Blatt 1 within
+//! a few percent, with and without the washers. Measured: +2.2 % with and
+//! +1.4 % without them.
 
 use std::path::PathBuf;
 
@@ -35,7 +35,7 @@ use bjc_core::project::Project;
 use bjc_fem::{analyse, Analysis, Options};
 
 /// Range of the deviation of the solid bolt from Blatt 1.
-const SOLID: [f64; 2] = [-0.09, -0.02];
+const SOLID: [f64; 2] = [-0.03, 0.04];
 
 /// Largest growth of the plate resilience of the model by the washers.
 const PLATES: f64 = 1.4;

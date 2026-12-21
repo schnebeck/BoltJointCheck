@@ -74,7 +74,7 @@ fn the_title_block_and_the_signatures_name_project_and_people() {
         .iter()
         .map(|line| line.name.as_str())
         .collect();
-    assert_eq!(names, ["First Person", "Second Person"]);
+    assert_eq!(names, ["First Person", "Second Person", ""]);
 }
 
 /// The signatures stand right below the verdict, so that they stay on the

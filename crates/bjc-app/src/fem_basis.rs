@@ -71,7 +71,7 @@ pub fn paragraphs(joint: &Joint) -> Vec<String> {
             let model = fill("basis.fem_solid", &[thread_name(thread)]);
             found.push(format!("{model} {}", thread_deviation(thread)));
             found.push(bearing(setup.solid.bearing).to_string());
-            found.push(tr("basis.fem_solid_missing").to_string());
+            found.push(tr("basis.fem_solid_thread").to_string());
         }
     }
     if covered(joint) {

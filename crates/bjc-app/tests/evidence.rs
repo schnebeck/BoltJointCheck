@@ -97,6 +97,11 @@ fn a_cancelled_run_does_not_start_again() {
         found(&session),
         [Found::Holds, Found::Missing, Found::Missing]
     );
+    let values: Vec<String> = proofs::of(&session)
+        .into_iter()
+        .map(|proof| proof.value)
+        .collect();
+    assert_eq!(values[1..], [tr("proof.cancelled"), tr("proof.cancelled")]);
 }
 
 #[test]

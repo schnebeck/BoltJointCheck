@@ -52,15 +52,29 @@ fn layout_cells(layout: &Layout) -> [String; 5] {
     }
 }
 
-/// The bolts that the patterns yield, as the calculations take them.
+/// Columns of name and place; type and thread follow them.
+const PLACE_COLUMNS: usize = 3;
+
+/// The bolts that the patterns yield, as the calculations take them. With
+/// a single fastener type in use its name and thread stand in the table
+/// of the patterns, and every row would repeat them.
 pub fn places(joint: &Joint) -> TextTable {
-    let head = bolt_places::head();
+    let mut head = bolt_places::head();
     let row = |bolt| bolt_places::row(bolt, &joint.fasteners);
+    let mut rows: Vec<Vec<String>> = joint.bolts().iter().map(row).collect();
+    let mut numeric = vec![false, true, true, false, false];
+    if joint.used_fasteners().len() <= 1 {
+        head.truncate(PLACE_COLUMNS);
+        numeric.truncate(PLACE_COLUMNS);
+        for row in &mut rows {
+            row.truncate(PLACE_COLUMNS);
+        }
+    }
     TextTable {
         caption: tr("input.bolt_places").to_string(),
-        numeric: vec![false, true, true, false, false],
+        numeric,
         head,
-        rows: joint.bolts().iter().map(row).collect(),
+        rows,
     }
 }
 

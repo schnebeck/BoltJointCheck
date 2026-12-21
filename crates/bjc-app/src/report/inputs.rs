@@ -8,7 +8,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use bjc_core::assembly::JointKind;
-use bjc_core::model::{Body, Joint, Load, ROOM_TEMPERATURE};
+use bjc_core::model::{Body, Joint, Layout, Load, ROOM_TEMPERATURE};
 
 use super::content::TextTable;
 use super::fasteners;
@@ -198,11 +198,15 @@ pub fn tables(joint: &Joint) -> Vec<TextTable> {
     tables.push(materials(&joint.bodies));
     tables.extend(hot_moduli(&joint.bodies));
     tables.extend(fasteners::tables(joint));
-    tables.extend([
-        patterns::table(joint),
-        patterns::places(joint),
-        loads(&joint.loads),
-        assembly(joint),
-    ]);
+    tables.extend([patterns::table(joint)]);
+    // Single bolts are listed with their places in the table of the patterns.
+    if !joint
+        .patterns
+        .iter()
+        .all(|pattern| pattern.layout == Layout::Single)
+    {
+        tables.push(patterns::places(joint));
+    }
+    tables.extend([loads(&joint.loads), assembly(joint)]);
     tables
 }

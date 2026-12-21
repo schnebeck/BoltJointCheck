@@ -20,7 +20,8 @@ use super::pictures::Picture;
 use super::sketch::{self, Sketch};
 use crate::basis;
 use crate::i18n::{fill, tr};
-use crate::messages::{failure_text, issue_text};
+use crate::issue_groups::grouped;
+use crate::messages::failure_text;
 use crate::session::{CalcRun, Session};
 use crate::texts::{cell_text, column_head, table_title};
 use crate::verdict::Verdict;
@@ -112,8 +113,8 @@ pub fn blocks(session: &Session, meta: &Meta) -> Option<Vec<Block>> {
     if checked.issues.is_empty() {
         blocks.push(Block::Text(tr("check.clean").to_string()));
     }
-    for issue in &checked.issues {
-        let text = fill("check.finding", &[tr("check.warning"), &issue_text(issue)]);
+    for group in grouped(&checked.issues) {
+        let text = fill("check.finding", &[tr("check.warning"), &group.text()]);
         blocks.push(Block::Text(text));
     }
     blocks.extend(fem::blocks(session));

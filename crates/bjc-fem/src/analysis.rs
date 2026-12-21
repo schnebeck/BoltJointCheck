@@ -54,7 +54,10 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         _ => Vec::new(),
     };
     let mut bolts = fem_bolts(joint, &mesh, &points, options.mode)?;
-    for (bolt, part) in bolts.iter_mut().zip(solids) {
+    for (bolt, mut part) in bolts.iter_mut().zip(solids) {
+        if options.bare_thread {
+            part.engaged_resilience = 0.0;
+        }
         bolt.solid = Some(Box::new(part));
     }
     let hold = if options.ends.is_some() {

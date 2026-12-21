@@ -69,9 +69,11 @@ fn signatures(session: &Session) -> Vec<Signature> {
         role: tr(key).to_string(),
         name: markup::literal(name.trim()),
     };
+    // The release is signed by hand; its name is not known beforehand.
     vec![
         line("report.made_by", &session.author.name),
         line("report.checked_by", &session.document.checker),
+        line("report.released_by", ""),
     ]
 }
 
@@ -104,7 +106,10 @@ pub(super) fn blocks(session: &Session, checked: &Checked, meta: &Meta) -> Vec<B
         blocks.extend(open.map(Block::Text));
     }
     if !checked.issues.is_empty() {
-        let count = checked.issues.len().to_string();
+        // As many as the chapter shows: alike findings count once.
+        let count = crate::issue_groups::grouped(&checked.issues)
+            .len()
+            .to_string();
         blocks.push(Block::Text(fill("report.findings", &[&count])));
     }
     blocks.extend(card::blocks(session));

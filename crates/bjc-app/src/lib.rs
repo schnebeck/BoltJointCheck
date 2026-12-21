@@ -33,6 +33,7 @@ pub mod glossary;
 mod glossary_keys;
 pub mod history;
 pub mod i18n;
+pub mod issue_groups;
 pub mod markup;
 pub mod messages;
 pub mod opening;

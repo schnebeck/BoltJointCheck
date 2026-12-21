@@ -40,6 +40,9 @@ pub struct Options {
     /// Factor on the stiffness of the springs that tie solid bolts to the
     /// plates; without a value 1.
     pub solid_tie: Option<f64>,
+    /// Leaves the resilience of the thread turns of Blatt 1 out of solid
+    /// bolts, for comparisons with models whose thread is merged.
+    pub bare_thread: bool,
     /// Mesh of the bodies built beforehand, for comparisons of meshers;
     /// without one the free tetrahedral mesher meshes the bodies.
     pub mesh: Option<Mesh>,

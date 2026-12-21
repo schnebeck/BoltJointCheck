@@ -29,9 +29,11 @@ fn issues(ui: &mut Ui, issues: &[Issue]) {
     if issues.is_empty() {
         ui.label(tr("check.clean"));
     }
-    for issue in issues {
-        input_issues::line(ui, issue);
-    }
+    // Running text wraps at the visible edge; the tables keep their width.
+    ui.scope(|ui| {
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+        input_issues::lines(ui, issues);
+    });
 }
 
 /// Texts of one column; numbers are padded on the left to a common width.
