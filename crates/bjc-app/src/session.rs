@@ -179,10 +179,7 @@ impl Session {
             self.selections
                 .iter()
                 .filter(|selection| self.runs(selection))
-                .map(|selection| CalcRun {
-                    kind: selection.kind,
-                    outcome: selection.kind.run(&self.joint),
-                })
+                .map(|selection| CalcRun::of(selection.kind, &self.joint))
                 .collect()
         };
         self.evidence.clear();

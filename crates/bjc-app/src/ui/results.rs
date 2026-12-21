@@ -9,7 +9,7 @@
 
 use eframe::egui::{self, Ui};
 
-use super::{cells, input_issues, result_fem, result_verdict};
+use super::{cells, input_issues, result_diagram, result_fem, result_verdict};
 use bjc_core::calc::CalcKind;
 use bjc_core::model::Joint;
 use bjc_core::table::{Cell, ResultTable};
@@ -18,6 +18,7 @@ use bjc_core::validate::Issue;
 use crate::basis;
 use crate::glossary;
 use crate::i18n::{fill, tr};
+use crate::joint_diagram;
 use crate::messages::failure_text;
 use crate::session::{CalcRun, Session};
 use crate::texts::{cell_text, column_head, table_title};
@@ -111,6 +112,10 @@ fn run(ui: &mut Ui, joint: &Joint, run_index: usize, run: &CalcRun) {
             for (table_index, item) in tables.iter().enumerate() {
                 ui.add_space(TABLE_GAP);
                 table(ui, (run_index, table_index), item);
+            }
+            for drawing in run.diagrams.iter().filter_map(joint_diagram::drawing) {
+                ui.add_space(TABLE_GAP);
+                result_diagram::show(ui, &drawing);
             }
             if let Some(text) = crate::messages::thread_span_note(tables) {
                 ui.add_space(TABLE_GAP);

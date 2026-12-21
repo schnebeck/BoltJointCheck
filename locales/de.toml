@@ -871,6 +871,23 @@ title = "Ergebnisse"
 pending = "Die Berechnungen laufen, sobald „Verbindung prüfen und berechnen“ gedrückt ist."
 blocked = "Die Eingaben haben Fehler. Die Berechnungen laufen erst, wenn sie behoben sind."
 
+[diagram]
+caption = "Verspannungsschaubild {0}: Kraft über Längenänderung im Betrieb"
+smallest = "Kleinste Vorspannkraft: Was klemmt noch?"
+largest = "Größte Vorspannkraft: Was trägt die Schraube?"
+preload_min = "F_Vmin = {0} kN"
+preload_max = "F_Mzul = {0} kN"
+preload_warm = "F_Mzul + Wärme = {0} kN"
+clamp = "F_KRmin = {0} kN"
+required = "F_Kerf = {0} kN"
+bolt_load = "F_Smax = {0} kN"
+stretch = "f_S = {0} µm"
+squeeze = "f_P = {0} µm"
+axial = "Schraube {0} mit der Axialkraft F_A = {1} kN:"
+additional = "F_SA = {0} kN trägt die Schraube zusätzlich"
+relieved = "F_PA = {0} kN entlasten die Trennfuge"
+hint = "Beim Anziehen wird die Schraube um f_S länger, die Teile werden um f_P kürzer; beide Linien treffen sich bei der Vorspannkraft. Der Balken daneben ist die Axialkraft: Der blaue Teil kommt in der Schraube hinzu, der orange Teil fehlt der Trennfuge. Links gilt die kleinste Vorspannkraft nach Setzen und Streuung beim Anziehen: Die Restklemmkraft F_KRmin muss über der gestrichelten Linie F_Kerf bleiben. Rechts gilt die größte Vorspannkraft: Mit F_Smax wird die Schraube nachgewiesen. Ist kein Krafteinleitungsfaktor n vorgegeben, teilt jede Seite die Axialkraft so auf, wie es für ihren Nachweis ungünstig ist (VDI 2230 Blatt 1, Bilder 5 und 24)."
+
 [calc]
 rigid = "Lastverteilung nach Starrkörpermechanik (VDI 2230 Blatt 2, 6.3.1)"
 single = "Einschraubennachweis (VDI 2230 Blatt 1, R2 bis R13)"

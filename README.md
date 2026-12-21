@@ -624,6 +624,14 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   ganzen Verbindung und die Pressung der Trennfuge in der Draufsicht, beide
   unter Betriebslast und mit den Farben der 3D-Ansicht. Offene Stellen der
   Trennfuge sind grau.
+- **Verspannungsschaubild**: Ergebnisfenster und Protokoll zeigen für jeden
+  Schraubentyp, was in der Verbindung steckt, wie in VDI 2230 Blatt 1, Bilder
+  5 und 24. Links steht die kleinste Vorspannkraft im Betrieb F_Vmin mit der
+  Restklemmkraft F_KRmin und der erforderlichen Klemmkraft F_Kerf, rechts die
+  größte mit F_Mzul und F_Smax, beide im selben Maßstab. Ein Balken teilt die
+  Axialkraft in F_SA und F_PA. Kein Schaubild gibt es für Schrauben, die über
+  die Streckgrenze angezogen werden, für ein Betriebsmoment M_B und für die
+  Schraubenkräfte der FE-Rechnung.
 - **Prüfsumme der Eingaben**: Sie steht im Schriftfeld des Protokolls und
   im Programm unter **Angaben zum Projekt**. Stimmen beide überein, gehört
   das Protokoll zu genau diesen Eingaben.

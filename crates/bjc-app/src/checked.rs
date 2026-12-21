@@ -7,6 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use bjc_core::calc::single::diagram::{diagrams, JointDiagram};
 use bjc_core::calc::{CalcError, CalcKind};
 use bjc_core::model::Joint;
 use bjc_core::table::ResultTable;
@@ -22,6 +23,21 @@ pub struct Selection {
 pub struct CalcRun {
     pub kind: CalcKind,
     pub outcome: Result<Vec<ResultTable>, CalcError>,
+    /// Joint diagrams of the single-bolt verification.
+    pub diagrams: Vec<JointDiagram>,
+}
+
+impl CalcRun {
+    pub fn of(kind: CalcKind, joint: &Joint) -> CalcRun {
+        CalcRun {
+            kind,
+            outcome: kind.run(joint),
+            diagrams: match kind {
+                CalcKind::SingleBolt => diagrams(joint),
+                _ => Vec::new(),
+            },
+        }
+    }
 }
 
 /// Outcome of one confirmation. It belongs to the input it was made from.

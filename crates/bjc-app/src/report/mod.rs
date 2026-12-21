@@ -23,6 +23,7 @@ mod inputs;
 pub mod labels;
 mod layout;
 mod layout_cover;
+mod layout_diagram;
 mod layout_pictures;
 mod layout_sketch;
 mod layout_table;

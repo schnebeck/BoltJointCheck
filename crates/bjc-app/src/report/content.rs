@@ -21,6 +21,7 @@ use super::sketch::{self, Sketch};
 use crate::basis;
 use crate::i18n::{fill, tr};
 use crate::issue_groups::grouped;
+use crate::joint_diagram::{self, Drawing};
 use crate::messages::failure_text;
 use crate::session::{CalcRun, Session};
 use crate::texts::{cell_text, column_head, table_title};
@@ -50,6 +51,7 @@ pub enum Block {
     /// Pictures side by side.
     Pictures(Vec<Picture>),
     Sketch(Sketch),
+    Diagram(Drawing),
     /// The overall verdict in a frame.
     Verdict(Verdict),
     /// The title block of the first page.
@@ -94,6 +96,8 @@ fn run(blocks: &mut Vec<Block>, joint: &Joint, run: &CalcRun) {
                 blocks.extend(basis.map(|text| Block::Text(text.to_string())));
             }
             blocks.extend(tables.iter().map(|table| Block::Table(result_table(table))));
+            let drawings = run.diagrams.iter().filter_map(joint_diagram::drawing);
+            blocks.extend(drawings.map(Block::Diagram));
             let note = crate::messages::thread_span_note(tables);
             blocks.extend(note.map(|text| Block::Text(text.to_string())));
         }

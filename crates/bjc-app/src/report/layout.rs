@@ -122,6 +122,7 @@ impl Flow<'_> {
             Some(Block::Point(text)) => start(text, Self::POINT_INDENT, POINT_GAP),
             Some(Block::Table(table)) => self.table_start(table, None),
             Some(Block::Sketch(_)) => Self::SKETCH_ROOM,
+            Some(Block::Diagram(_)) => Self::DIAGRAM_ROOM,
             Some(Block::Pictures(pictures)) => Self::pictures_start(pictures),
             _ => 0.0,
         }
@@ -176,6 +177,7 @@ pub fn flow(sheet: &mut Sheet, blocks: &[Block]) -> Vec<Placed> {
             }
             Block::Table(table) => flow.table(table),
             Block::Sketch(sketch) => flow.sketch(sketch),
+            Block::Diagram(drawing) => flow.diagram(drawing),
             Block::Pictures(pictures) => flow.pictures(pictures),
             Block::Verdict(found) => flow.verdict(found),
             Block::Fields(fields) => flow.fields(fields),

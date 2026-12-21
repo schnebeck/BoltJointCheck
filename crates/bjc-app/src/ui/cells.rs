@@ -51,6 +51,12 @@ pub fn formula(ui: &mut Ui, text: &str) -> Response {
     ui.label(job)
 }
 
+/// A formula that stays on one line; in a wrapped row it moves on as a whole.
+pub fn formula_line(ui: &mut Ui, text: &str) -> Response {
+    let job = formula_job(ui, text, ui.visuals().text_color());
+    ui.add(egui::Label::new(job).extend())
+}
+
 /// Running text that wraps at the visible edge, also where a table beside
 /// it is wider than the view.
 pub fn formula_text(ui: &mut Ui, text: &str, color: Color32) -> Response {
