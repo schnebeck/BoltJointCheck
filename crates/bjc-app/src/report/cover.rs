@@ -69,9 +69,11 @@ fn signatures(session: &Session) -> Vec<Signature> {
         role: tr(key).to_string(),
         name: markup::literal(name.trim()),
     };
+    // The release is signed by hand; its name is not known beforehand.
     vec![
         line("report.made_by", &session.author.name),
         line("report.checked_by", &session.document.checker),
+        line("report.released_by", ""),
     ]
 }
 

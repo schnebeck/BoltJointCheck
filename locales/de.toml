@@ -178,6 +178,7 @@ no_checks = "Dieses Protokoll enthält kein Ergebnis eines Einschraubennachweise
 findings = "Hinweise der Eingabeprüfung: {0}. Sie stehen im Kapitel Eingabeprüfung."
 made_by = "Bearbeitet"
 checked_by = "Geprüft"
+released_by = "Freigegeben"
 name = "Name"
 day = "Datum"
 signature = "Unterschrift"
