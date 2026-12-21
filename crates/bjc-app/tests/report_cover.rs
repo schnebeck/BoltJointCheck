@@ -108,6 +108,24 @@ fn the_verdict_counts_the_checks_of_the_cover() {
     }
 }
 
+/// The sentence below the safeties counts their rows and points to a step
+/// of the table by its name.
+#[test]
+fn the_smallest_margin_points_to_a_step_of_the_table() {
+    for sample in [&samples::CYLINDER_COVER, &samples::CONNECTING_ROD] {
+        let found = blocks(&confirmed(sample));
+        let table = cover_tables(&found)[0];
+        let count = table.rows.len().to_string();
+        let sentence = found.iter().find_map(|block| match block {
+            Block::Text(text) if text.contains(&count) && text.contains('%') => Some(text),
+            _ => None,
+        });
+        let sentence = sentence.expect("sentence");
+        let named = table.rows.iter().any(|row| sentence.contains(&row[0]));
+        assert!(named, "{}: {sentence}", sample.key);
+    }
+}
+
 #[test]
 fn every_safety_of_the_cover_names_its_bound_and_its_bolt() {
     let found = blocks(&confirmed(&samples::CYLINDER_COVER));

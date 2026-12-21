@@ -99,8 +99,9 @@ pub(super) fn blocks(session: &Session, checked: &Checked, meta: &Meta) -> Vec<B
         blocks.push(Block::Text(tr("report.no_checks").to_string()));
     } else {
         blocks.push(Block::Heading(tr("report.safeties").to_string()));
-        blocks.push(Block::Table(safeties::table(session, checked, &tables)));
-        let sentence = safeties::tightest(&tables).filter(|_| passed);
+        let shown = safeties::table(session, checked, &tables);
+        let sentence = safeties::tightest(&tables, &shown).filter(|_| passed);
+        blocks.push(Block::Table(shown));
         blocks.extend(sentence.map(Block::Text));
         let open = safeties::unchecked(&tables).into_iter();
         blocks.extend(open.map(Block::Text));
