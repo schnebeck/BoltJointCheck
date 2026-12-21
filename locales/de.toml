@@ -1203,6 +1203,7 @@ fem_slip = "S_G"
 fem_highest = "Nachweis"
 required = "gefordert"
 governing = "maßgebend"
+reserve = "Reserve"
 
 [fem]
 hint = "Die FE-Rechnung läuft im Hintergrund, sobald sie unter Berechnungen eingeschaltet und die Verbindung geprüft ist. Die gehaltene Fläche ist unverschieblich oder, ohne Unterbinden der Querschnittsänderung, nur entlang ihrer Oberfläche gehalten; die Lasten greifen über eine starre Kopplung an der Fläche der Lasteinleitung an."

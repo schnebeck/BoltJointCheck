@@ -29,6 +29,7 @@ mod layout_table;
 mod layout_text;
 mod layout_verdict;
 mod loading;
+mod margins;
 mod patterns;
 pub mod pictures;
 pub mod raster;

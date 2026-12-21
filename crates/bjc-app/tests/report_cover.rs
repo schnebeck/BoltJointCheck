@@ -126,12 +126,46 @@ fn the_smallest_margin_points_to_a_step_of_the_table() {
     }
 }
 
+/// The number of a reserve such as "+1,4 %" or "-1,0 %".
+fn reserve_number(text: &str) -> Option<f64> {
+    let digits: String = text
+        .chars()
+        .filter(|c| c.is_ascii_digit() || matches!(c, ',' | '.'))
+        .collect();
+    let number: f64 = digits.replace(',', ".").parse().ok()?;
+    let negative = !text.starts_with('+');
+    Some(if negative { -number } else { number })
+}
+
+/// The reserve follows the required value, and the sentence below names
+/// the smallest one of that column.
+#[test]
+fn the_reserve_follows_the_requirement_and_the_sentence_names_the_smallest() {
+    for sample in [&samples::CYLINDER_COVER, &samples::CONNECTING_ROD] {
+        let found = blocks(&confirmed(sample));
+        let table = cover_tables(&found)[0];
+        let column = 4;
+        let shares = table
+            .rows
+            .iter()
+            .filter_map(|row| reserve_number(&row[column]));
+        let smallest = shares.min_by(f64::total_cmp).expect("a reserve");
+        let text = format!("{:.1}", smallest);
+        let forms = [text.clone(), text.replace('.', ",")];
+        let sentence = found.iter().any(|block| match block {
+            Block::Text(line) => forms.iter().any(|form| line.contains(form)) && line.contains('%'),
+            _ => false,
+        });
+        assert!(sentence, "{}: no sentence with {text}", sample.key);
+    }
+}
+
 #[test]
 fn every_safety_of_the_cover_names_its_bound_and_its_bolt() {
     let found = blocks(&confirmed(&samples::CYLINDER_COVER));
     for row in &cover_tables(&found)[0].rows {
         assert!(!row[3].is_empty(), "no bound: {row:?}");
-        assert!(!row[4].is_empty(), "no bolt: {row:?}");
+        assert!(!row[5].is_empty(), "no bolt: {row:?}");
     }
 }
 
