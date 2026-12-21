@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::assembly::StrengthClass;
 use crate::data::parts;
+use crate::data::strength::nominal_tensile_strength;
 
 /// Proportions of a washer whose size the standard does not list, over d.
 const PLAIN_INNER: f64 = 1.1;
@@ -87,13 +88,18 @@ impl NutClass {
     }
 
     /// The lowest class that carries the full load of a bolt of `strength`.
-    /// A nut of class 8 is made for bolts up to R_m = 800 N/mm^2, the
-    /// class 8.8, and so carries the stainless classes 50 to 80 as well.
+    /// Nuts of the classes 8, 10 and 12 are made for bolts 8.8, 10.9 and
+    /// 12.9, so each carries every bolt with a tensile strength up to that
+    /// of its class.
     pub fn matching(strength: StrengthClass) -> NutClass {
-        match strength {
-            StrengthClass::Class109 => NutClass::Class10,
-            StrengthClass::Class129 => NutClass::Class12,
-            _ => NutClass::Class8,
+        let tensile = nominal_tensile_strength(strength);
+        let enough = |class: StrengthClass| tensile <= nominal_tensile_strength(class);
+        if enough(StrengthClass::Class88) {
+            NutClass::Class8
+        } else if enough(StrengthClass::Class109) {
+            NutClass::Class10
+        } else {
+            NutClass::Class12
         }
     }
 }

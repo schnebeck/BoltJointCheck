@@ -166,13 +166,19 @@ fn thermal(ui: &mut Ui, fastener: &mut Fastener) {
     }
 }
 
-/// Sets the property class; a change between steel and stainless steel
-/// sets modulus and expansion coefficient of the bolt to those of its
-/// material.
+/// Sets the property class or the material. Where the elastic data differ
+/// from those of the class before, modulus and expansion coefficient of the
+/// bolt become those of its material.
 pub(super) fn set_strength(fastener: &mut Fastener, class: StrengthClass) {
-    let before = fastener.strength.stainless().is_some();
+    let elastic = |class| {
+        [
+            strength::bolt_modulus(class),
+            strength::bolt_expansion(class),
+        ]
+    };
+    let before = elastic(fastener.strength);
     fastener.strength = class;
-    if class.stainless().is_some() != before {
+    if elastic(class) != before {
         fastener.modulus_bolt = strength::bolt_modulus(class);
         fastener.expansion = strength::bolt_expansion(class);
     }

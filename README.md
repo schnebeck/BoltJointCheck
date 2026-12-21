@@ -266,7 +266,19 @@ sehen sind.
      A2, A5 wie A4; die Klasse 100 fehlt in Tabelle 7 von VDI 2230 Blatt 1
      und ist nicht enthalten). Der Wechsel zwischen Stahl und
      nichtrostendem Stahl setzt E_S und α_S auf 205 000 MPa und 11,5 oder
-     auf 200 000 MPa und 16,0 (X5 CrNi 18-10, Tabelle A9). Für die
+     auf 200 000 MPa und 16,0 (X5 CrNi 18-10, Tabelle A9). Dazu kommen
+     4.6 und 5.6 (Dehngrenze ist die untere Streckgrenze R_eL, τ_B/R_m =
+     0,70) und Schrauben, die nach ihrem Werkstoff bestellt werden:
+     25CrMo4, 42CrMo4, 21CrMoV5-7, 40CrMoV4-6, X22CrMoV12-1, X5CrNi18-10,
+     X5CrNiMo17-12-2, X6NiCrTiMoVB25-15-2 und NiCr20TiAl mit R_m, R_p0,2,
+     E und α_T nach DIN EN 10269:2014-02, Tabellen 4, 5, A.1 und A.2, und
+     TiAl6V4 nach Tabelle A9. Die Wahl setzt alle Kennwerte der Schraube;
+     die Zeile zeigt R_m und R_p0,2. Das Scherfestigkeitsverhältnis der
+     Werkstoffe ist der kleinste Wert ihrer Art in Tabelle 6: 0,65 für
+     Vergütungsstahl, 0,80 für lösungsgeglühten Austenit, 0,60 für Titan.
+     Eine Dauerhaltbarkeit nennt VDI 2230 nur für 8.8, 10.9 und 12.9. Die
+     Festigkeiten gelten bei Raumtemperatur; oberhalb von 150 °C warnt die
+     Eingabeprüfung auch bei den warmfesten Werkstoffen. Für die
      A-Klassen gilt: τ_B/R_m = 0,80, 0,72, 0,68 nach Tabelle 7; Abscheren
      immer über den Spannungsquerschnitt A_S (Abschnitt 5.5.6.3, die
      Festigkeit im Schaft ist nicht bekannt); keine Dauerhaltbarkeit

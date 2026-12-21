@@ -42,6 +42,7 @@ pub mod reference_case;
 pub mod seat;
 pub mod shank;
 pub mod shearing;
+pub mod strength_class;
 pub mod table;
 pub mod validate;
 pub mod yielding;

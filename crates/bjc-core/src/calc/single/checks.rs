@@ -214,8 +214,7 @@ pub fn checks(
     let working_stress = comparative_stress(tension, torsion, TORSION_SHARE);
 
     let amplitude = loading.amplitude;
-    let steel = fastener.strength.stainless().is_none();
-    let fatigue = steel.then(|| {
+    let fatigue = fastener.strength.high_strength().then(|| {
         let loads = [loading.mean, preload.permitted];
         fatigue::fatigue(fastener, thread, proof_stress, loads)
     });
