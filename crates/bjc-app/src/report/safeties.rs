@@ -202,16 +202,24 @@ fn reserve(row: &[Cell]) -> Option<f64> {
     }
 }
 
-/// The check with the smallest reserve in one sentence.
-pub(super) fn tightest(tables: &[ResultTable]) -> Option<String> {
+/// The passed checks of the table above and the one with the smallest
+/// reserve. The step names the check as the table shows it; a step with
+/// several rows there adds its quantity.
+pub(super) fn tightest(tables: &[ResultTable], shown: &TextTable) -> Option<String> {
     let rows = tables.iter().flat_map(|table| &table.rows);
     let reserves = rows
         .filter(|row| judged(row))
         .filter_map(|row| reserve(row).map(|share| (row, share)));
     let (row, share) = reserves.min_by(|a, b| a.1.total_cmp(&b.1))?;
     let percent = format_number(share * PERCENT, 1);
-    let name = [cell_text(&row[STEP], 0), cell_text(&row[QUANTITY], 0)];
-    Some(fill("report.tightest", &[&name[0], &name[1], &percent]))
+    let step = cell_text(&row[STEP], 0);
+    let alike = shown.rows.iter().filter(|line| line[0] == step).count();
+    let name = match alike {
+        0 | 1 => step,
+        _ => format!("{step} {}", cell_text(&row[QUANTITY], 0)),
+    };
+    let count = shown.rows.len().to_string();
+    Some(fill("report.tightest", &[&count, &name, &percent]))
 }
 
 /// Steps that have no value to check, each with its reason.
