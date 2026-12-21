@@ -228,7 +228,7 @@ proposal = "Default"
 proposed = "program default"
 guide = "guide value of Table 5"
 own = "own entry"
-note = "\"{0}\" means that the value equals the one the program proposes. That is a usual value, not a measured one. Whether it suits this joint is for the engineer to decide."
+note = "\"{0}\": the value is the preset of the program, a usual value and not a measured one. Whether it suits this joint is for the engineer to decide."
 
 [standing]
 guideline = "VDI 2230"
