@@ -86,7 +86,7 @@ fn layout_rows(found: &Eccentricity) -> Vec<Vec<Cell>> {
 /// `load_ratio` is F_Amin / F_Amax.
 pub(super) fn table(result: &Verification, load_ratio: f64) -> Option<ResultTable> {
     let found = result.eccentric?;
-    let axial = largest_axial(result);
+    let [axial, stress] = [result.checks.swing_axial, result.checks.swing_stress];
     let mut rows = layout_rows(&found);
     let governing = result.preload.demands.get(result.preload.governing);
     let opening = governing.map_or(0.0, |demand| demand.clamp_opening);
@@ -122,12 +122,8 @@ pub(super) fn table(result: &Verification, load_ratio: f64) -> Option<ResultTabl
             found.bolt_moment(axial) / NMM_PER_NM,
             "Nm",
         ),
-        quantity("sym.bending_upper", found.stress(axial), UNIT_STRESS),
-        quantity(
-            "sym.bending_lower",
-            found.stress(axial) * load_ratio,
-            UNIT_STRESS,
-        ),
+        quantity("sym.bending_upper", stress, UNIT_STRESS),
+        quantity("sym.bending_lower", stress * load_ratio, UNIT_STRESS),
     ]);
     Some(ResultTable {
         title: "table.eccentric",

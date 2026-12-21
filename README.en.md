@@ -99,7 +99,8 @@ are hidden to show the holes and bearing faces.
   bending moments, shear forces and torsion are handled.
 - **Single-bolt verification:** VDI 2230 Part 1, calculation steps R2 to
   R13. Concentric and eccentric clamping and loading are covered, for
-  tapped and through-bolt joints.
+  tapped and through-bolt joints. Loads may rest, pulsate or reverse; where
+  they reverse, every bolt is checked in the worse of both states.
 - **Bolt row on an elastic foundation:** VDI 2230 Part 2, section 6.4.5.
   The flange over a row of bolts is a beam carried by the bolts as springs.
 - **Finite elements:** an elastic model of the clamped bodies with contact

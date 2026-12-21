@@ -11,24 +11,35 @@
 //! result (VDI 2230 Blatt 2:2014-12, 7.3.3.2). Per fastener type the bolt
 //! with the largest nominal stress of the additional loads is verified.
 
+use bjc_core::calc::single::reversal::reverses;
 use bjc_core::calc::single::supplied::{ClampAt, Supplied};
 use bjc_core::calc::single::{supplied_tables, verify_supplied};
 use bjc_core::calc::CalcError;
 use bjc_core::model::Joint;
 use bjc_core::table::ResultTable;
-use bjc_fem::result::Analysis;
+use bjc_fem::result::{Analysis, InterfaceResult};
 
 /// The loads of the model per fastener type in the result, each with the
 /// index of its type. Bolts of the result stand in the order of the joint.
 pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
     let bolts = joint.bolts();
-    let clamps = analysis.interfaces.iter().map(|face| face.clamp);
-    let clamp = clamps.fold(f64::INFINITY, f64::min);
-    let opened = analysis.interfaces.iter().map(|face| {
-        let more = face.open_share - face.open_share_preload;
-        more.max(0.0)
-    });
-    let opened = opened.reduce(f64::max);
+    let ratio = joint.assembly.load_ratio;
+    let reversed = analysis.lower.as_ref().filter(|_| reverses(ratio));
+    let mut clamp = smallest_clamp(&analysis.interfaces);
+    let mut opened = largest_opening(&analysis.interfaces);
+    if let Some(lower) = reversed {
+        clamp = clamp.min(smallest_clamp(&lower.interfaces) / ratio.abs());
+        let other = largest_opening(&lower.interfaces);
+        opened = opened.into_iter().chain(other).reduce(f64::max);
+    }
+    let clamps: Vec<ClampAt> = match reversed {
+        Some(lower) => {
+            let states = analysis.bolts.iter().zip(&lower.bolts);
+            let worse = states.map(|(upper, lower)| clamp_at(upper).worse(clamp_at(lower)));
+            worse.collect()
+        }
+        None => analysis.bolts.iter().map(clamp_at).collect(),
+    };
     let of_type = |kind: usize| {
         let pairs = bolts.iter().zip(&analysis.bolts);
         pairs.filter(move |(bolt, _)| bolt.fastener == kind)
@@ -51,18 +62,22 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
                 .span
                 .as_ref()
                 .map(|span| [pick(&span.added), pick(&span.bending)]),
-            lower: analysis
-                .lower
-                .as_ref()
-                .map(|lower| [pick(&lower.added), pick(&lower.bending)]),
+            lower: analysis.lower.as_ref().map(|lower| {
+                let added: Vec<f64> = lower.bolts.iter().map(|bolt| bolt.added).collect();
+                let bending: Vec<f64> = lower.bolts.iter().map(|bolt| bolt.bending).collect();
+                [pick(&added), pick(&bending)]
+            }),
             lower_thread: analysis
                 .span
                 .as_ref()
                 .and_then(|span| span.lower.as_ref())
                 .map(|[added, bending]| [pick(added), pick(bending)]),
             clamps: Some(
-                of_type(kind.fastener)
-                    .map(|(_, bolt)| clamp_at(bolt))
+                bolts
+                    .iter()
+                    .zip(&clamps)
+                    .filter(|(bolt, _)| bolt.fastener == kind.fastener)
+                    .map(|(_, clamp)| *clamp)
                     .collect(),
             ),
             opened,
@@ -98,6 +113,21 @@ pub fn highest(joint: &Joint, analysis: &Analysis) -> Vec<usize> {
 /// The tables of the single-bolt verification with the loads of the model.
 pub fn tables(joint: &Joint, analysis: &Analysis) -> Result<Vec<ResultTable>, CalcError> {
     supplied_tables(joint, &supplied(joint, analysis))
+}
+
+/// Smallest clamp load of the interfaces.
+fn smallest_clamp(faces: &[InterfaceResult]) -> f64 {
+    let clamps = faces.iter().map(|face| face.clamp);
+    clamps.fold(f64::INFINITY, f64::min)
+}
+
+/// Largest share of an interface that opens beyond the preload; none
+/// without an interface.
+fn largest_opening(faces: &[InterfaceResult]) -> Option<f64> {
+    let more = faces
+        .iter()
+        .map(|face| (face.open_share - face.open_share_preload).max(0.0));
+    more.reduce(f64::max)
 }
 
 /// The clamp loads of the model at one bolt.

@@ -11,34 +11,37 @@
 //! as the main step gives F_SA and M_SA (VDI 2230 Blatt 2:2014-12, Eq.
 //! (90) and (93)).
 
-use fem_contact::{Model, Pair};
+use fem_contact::Pair;
 
-use crate::fem_bolts::FemBolt;
+use crate::balance::Cut;
+use crate::bolt_clamp::bolt_clamps;
 use crate::finding::Finding;
-use crate::outcome::bolt_results;
+use crate::outcome::{bolt_results, interface_results};
 use crate::result::{LowerLoads, TypeResult, Wedge};
 use crate::solid_section::solid_results;
-use crate::steps::Steps;
 
-/// F_SAu and M_SAu of every bolt; none without the step of the lower loads.
+/// Bolts and interfaces under the lower working loads; none without the
+/// step of these loads.
 pub fn lower_loads(
-    model: &Model,
-    bolts: &[FemBolt],
-    steps: &Steps,
+    cut: &Cut,
+    bodies: &[[usize; 2]],
+    friction: f64,
     types: &[TypeResult],
 ) -> Result<Option<LowerLoads>, Finding> {
-    let Some(lower) = &steps.lower else {
+    let Some(steps) = cut.steps.lower_view() else {
         return Ok(None);
     };
-    let settled = &lower.settled;
-    let first = &steps.settled[0].run;
-    let mut values = bolt_results(bolts, first, &settled.run, &[]);
+    let (model, bolts, pairs) = (cut.model, cut.bolts, cut.pairs);
+    let [first, second] = [&steps.settled[0].run, &steps.settled[1].run];
+    let clamps = bolt_clamps(&model.nodes, bolts, pairs, &steps, bodies.len());
+    let mut values = bolt_results(bolts, first, second, &clamps);
     // The types only serve the solid bolts here; their values stay unused.
     let mut scratch = types.to_vec();
-    solid_results(model, bolts, first, &settled.run, &mut values, &mut scratch)?;
+    solid_results(model, bolts, first, second, &mut values, &mut scratch)?;
+    crate::slip_safety::fill(cut.joint, &mut values, &clamps);
     Ok(Some(LowerLoads {
-        added: values.iter().map(|bolt| bolt.added).collect(),
-        bending: values.iter().map(|bolt| bolt.bending).collect(),
+        bolts: values,
+        interfaces: interface_results(bodies, pairs, &steps, friction),
     }))
 }
 

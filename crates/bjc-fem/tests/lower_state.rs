@@ -34,10 +34,10 @@ fn a_load_ratio_adds_the_lower_state() {
     let analysis = analyse(&plates(RATIO), &Options::default()).expect("result");
     let lower = analysis.lower.as_ref().expect("lower state");
     let upper = analysis.bolts[0].added;
-    let found = lower.added[0];
+    let found = lower.bolts[0].added;
     println!(
         "F_SAo {upper:.1} N, F_SAu {found:.1} N, M_SAo {:.1} N mm, M_SAu {:.1} N mm, {:.2} s",
-        analysis.bolts[0].bending, lower.bending[0], analysis.sizes.total_seconds
+        analysis.bolts[0].bending, lower.bolts[0].bending, analysis.sizes.total_seconds
     );
     assert!(upper.abs() > 1.0, "{upper}");
     let share = found / upper;
@@ -58,4 +58,19 @@ fn without_a_load_ratio_the_preload_is_the_lower_state() {
     assert!(analysis.lower.is_none());
     let span = analysis.span.as_ref().expect("values with d_S");
     assert!(span.lower.is_none());
+}
+
+/// Loads that reverse: the lower state pulls where the upper one presses,
+/// and its interfaces come with it.
+#[test]
+fn a_negative_ratio_turns_the_loads_around() {
+    let analysis = analyse(&plates(-1.0), &Options::default()).expect("result");
+    let lower = analysis.lower.as_ref().expect("lower state");
+    let [upper, found] = [analysis.bolts[0].added, lower.bolts[0].added];
+    println!("F_SAo {upper:.1} N, F_SAu {found:.1} N");
+    assert!(found * upper < 0.0, "{found} against {upper}");
+    let clamp = |bolt: &bjc_fem::result::BoltResult| bolt.residual_clamp + bolt.plate_relief;
+    let [before, after] = [clamp(&analysis.bolts[0]), clamp(&lower.bolts[0])];
+    assert!((before - after).abs() < 1e-6 * before, "{before}, {after}");
+    assert_eq!(lower.interfaces.len(), analysis.interfaces.len());
 }

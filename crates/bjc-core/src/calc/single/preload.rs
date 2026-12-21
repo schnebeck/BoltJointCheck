@@ -21,10 +21,13 @@
 //! Friction grip, (R2/1): F_KQerf = (F_q + M_Y / r_a) / (q mu_T), with the
 //! torque M_Y about the bolt axis and the mean friction radius r_a of the
 //! interface.
+//!
+//! Loads that reverse count in the worse one of both states, see `reversal`.
 
 use super::eccentric::Opening;
 use super::equations;
 use super::resilience::Resilience;
+use super::reversal::larger;
 use super::thermal::Thermal;
 use crate::assembly::{Assembly, JointKind};
 use crate::calc::rigid::BoltLoad;
@@ -35,7 +38,8 @@ use crate::fittings::Turned;
 /// Loads and clamp loads at one bolting point.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Demand {
-    /// Axial working load F_A.
+    /// Axial working load F_A; the larger one of both states where the
+    /// loads reverse.
     pub axial: f64,
     /// Transverse load F_q.
     pub shear: f64,
@@ -201,19 +205,21 @@ fn demand(assembly: &Assembly, load: &BoltLoad, common: &Common, opening: Openin
     let torque = load.torque;
     let grip = shear + torque.abs() / common.friction_radius;
     let clamp_friction = grip / (assembly.interfaces * assembly.friction_interface);
-    let clamp_opening = (opening.per_axial * load.axial + opening.moment).max(0.0);
+    let ratio = assembly.load_ratio;
+    let opening_load = opening.per_axial * load.axial + opening.moment;
+    let clamp_opening = larger(opening_load, ratio).max(0.0);
     let clamp_required = clamp_friction.max(assembly.clamp_load + clamp_opening);
     // A compressive axial load raises the clamp load at the interface (VDI
     // 2230 Blatt 1, 3.2, at Eq. (7)). (R5/1) asks for the largest relief of
     // the joint; under such a load that is the state without the load.
-    let relieved = common.relief * load.axial + opening.relief;
+    let relieved = larger(common.relief * load.axial + opening.relief, ratio);
     // (R12/1) with Delta F_Vth of Eq. (117) at the preload at room
     // temperature F_Mzul / alpha_A - F_Z.
     let room = common.permitted / common.tightening_factor - common.embedding_loss;
     let clamp_residual = room - relieved - common.thermal.at(room).max(0.0);
     let slip_safety = (clamp_friction > 0.0).then(|| clamp_residual / clamp_friction);
     Demand {
-        axial: load.axial,
+        axial: larger(load.axial, ratio),
         shear,
         torque,
         relieved,

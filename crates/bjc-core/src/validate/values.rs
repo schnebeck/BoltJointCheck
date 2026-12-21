@@ -40,6 +40,10 @@ fn share(value: f64) -> bool {
     (0.0..=1.0).contains(&value)
 }
 
+fn load_ratio(value: f64) -> bool {
+    (-1.0..=1.0).contains(&value)
+}
+
 /// The values that hold for the whole joint.
 fn check_assembly(joint: &Joint, issues: &mut Vec<Issue>) {
     let assembly = &joint.assembly;
@@ -53,7 +57,7 @@ fn check_assembly(joint: &Joint, issues: &mut Vec<Issue>) {
     if !at_least_one(assembly.interfaces) {
         report(IssueKind::InterfaceCount, [assembly.interfaces, 1.0]);
     }
-    if !share(assembly.load_ratio) {
+    if !load_ratio(assembly.load_ratio) {
         report(IssueKind::LoadRatio, [assembly.load_ratio, 1.0]);
     }
     if !not_negative(assembly.clamp_load) {

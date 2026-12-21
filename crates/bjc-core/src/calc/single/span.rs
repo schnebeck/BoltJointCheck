@@ -22,7 +22,7 @@
 //! M_SA that the model gives with d_S.
 
 use super::supplied::Supplied;
-use super::{report_eccentric, verify_variant, Verification};
+use super::{verify_variant, Verification};
 use crate::calc::rigid::BoltLoad;
 use crate::model::Joint;
 use crate::table::Cell;
@@ -100,8 +100,8 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
                 rows.push(fatigue());
             }
         }
-        (None, None, Some(eccentric)) => {
-            let stress = eccentric.stress(report_eccentric::largest_axial(variant));
+        (None, None, Some(_)) => {
+            let stress = variant.checks.swing_stress;
             rows.push(row("R9", "sym.added_thread", Some(stress), UNIT_STRESS));
             if variant.checks.fatigue_limit.is_some() {
                 rows.push(fatigue());

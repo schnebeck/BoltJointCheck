@@ -97,7 +97,10 @@ pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
         hinted_row(ui, keys[0], keys[1], "", |ui| {
             cells::number(ui, &mut assembly.slip_required);
         });
-        fine(ui, "assembly.load_ratio", &mut assembly.load_ratio);
+        let keys = ["assembly.load_ratio", "assembly.load_ratio_hint"];
+        hinted_row(ui, keys[0], keys[1], "", |ui| {
+            cells::number(ui, &mut assembly.load_ratio);
+        });
         coarse(
             ui,
             "assembly.bedding_height",

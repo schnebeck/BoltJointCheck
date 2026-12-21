@@ -45,6 +45,7 @@ mod report_outer;
 mod report_shear;
 mod report_yielding;
 pub mod resilience;
+pub mod reversal;
 pub mod shear;
 mod span;
 pub mod stack;
@@ -129,11 +130,12 @@ fn verify_variant(
         Some(_) => Vec::new(),
     };
     let own = bolt_outer::resiliences(joint, fastener, &thread, stress_thread, &diameters)?;
-    let axial = loads.iter().map(|load| load.axial);
-    let mut resilience = match bolt_outer::largest_axial(axial).and_then(|index| own.get(index)) {
-        Some(found) => *found,
-        None => resilience::resilience_with(joint, fastener, &thread, stress_thread)?,
-    };
+    let axial: Vec<f64> = loads.iter().map(|load| load.axial).collect();
+    let mut resilience =
+        match bolt_outer::deciding(&axial, assembly.load_ratio).and_then(|index| own.get(index)) {
+            Some(found) => *found,
+            None => resilience::resilience_with(joint, fastener, &thread, stress_thread)?,
+        };
     let eccentric = match (&fastener.eccentric, supplied) {
         (Some(values), None) => Some(eccentric::eccentric(
             joint,
@@ -181,7 +183,7 @@ fn verify_variant(
             let section = [thread.stress_area(), bending];
             let factor = resilience.factor_bolt;
             let ratio = assembly.load_ratio;
-            Loading::of_axial(factor, &preload, ratio, section, eccentric.as_ref())
+            Loading::of_axial(factor, &axial, ratio, section, eccentric.as_ref())
         }
     };
     // The smallest preload in service, F_Mzul / alpha_A - F_Z - Delta F_Vth
@@ -189,7 +191,8 @@ fn verify_variant(
     let additional = loading.additional;
     let beyond = yielding::yielding(fastener, &thread, proof_stress, &preload, additional);
     let smallest = yielding::smallest_preload(fastener, &mut preload, beyond.as_ref());
-    let eccentric = eccentric.map(|found| found.with_preload(smallest, resilience.factor_clamp));
+    let eccentric = eccentric
+        .map(|found| found.with_preload(smallest, resilience.factor_clamp, assembly.load_ratio));
     let mut checks = checks::checks(joint, fastener, &thread, proof_stress, &preload, loading)?;
     // The transverse loads of a model that delivers the axial bolt loads
     // come from the rigid body model.

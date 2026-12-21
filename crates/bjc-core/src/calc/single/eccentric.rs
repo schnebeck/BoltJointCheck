@@ -38,6 +38,7 @@ use super::equations_eccentric::{
     eccentric_resilience, moment_load_per_moment, opening_per_force, opening_per_moment,
 };
 use super::resilience::Resilience;
+use super::reversal::reverses;
 use super::stack::layers;
 use crate::assembly::JointKind;
 use crate::calc::CalcError;
@@ -101,8 +102,8 @@ pub struct Eccentricity {
 
 impl Eccentricity {
     /// F_Aab of Eq. (104) for the preload `preload` and the load factor of
-    /// the relief `factor`.
-    fn opening_limit(&self, preload: f64, factor: f64) -> Option<f64> {
+    /// the relief `factor`, with the working moment `working`.
+    fn opening_limit(&self, preload: f64, factor: f64, working: f64) -> Option<f64> {
         let Layout {
             offset,
             lever,
@@ -115,12 +116,21 @@ impl Eccentricity {
         let below = inertia * (1.0 - factor) + area * edge * (lever - factor * offset);
         let relief = self.moment_relief;
         let moment = area * edge * (1.0 - relief * offset) - relief * inertia;
-        (below > 0.0).then(|| (preload * above - self.moment * moment) / below)
+        (below > 0.0).then(|| (preload * above - working * moment) / below)
     }
 
-    /// Takes the smallest preload of the verification into account.
-    pub fn with_preload(mut self, preload: f64, factor: f64) -> Eccentricity {
-        self.opening_limit = self.opening_limit(preload, factor);
+    /// Takes the smallest preload of the verification into account. Loads
+    /// that reverse with the load ratio `ratio` turn M_B as well; the
+    /// smaller limit of both states counts.
+    pub fn with_preload(mut self, preload: f64, factor: f64, ratio: f64) -> Eccentricity {
+        let limit = |working: f64| self.opening_limit(preload, factor, working);
+        let upper = limit(self.moment);
+        self.opening_limit = if reverses(ratio) {
+            let lower = limit(ratio * self.moment);
+            upper.zip(lower).map(|(upper, lower)| upper.min(lower))
+        } else {
+            upper
+        };
         self
     }
 
@@ -134,8 +144,20 @@ impl Eccentricity {
     /// together with M_B, Eq. (186).
     pub fn stress(&self, axial: f64) -> f64 {
         let [area, modulus] = self.section;
-        let load = self.additional_factor * axial + self.moment_load;
-        load / area + self.bolt_moment(axial) / modulus
+        self.added_load(axial) / area + self.bolt_moment(axial) / modulus
+    }
+
+    /// Additional bolt load F_SA in N at the axial load `axial` together
+    /// with M_B, Eq. (96).
+    pub fn added_load(&self, axial: f64) -> f64 {
+        self.additional_factor * axial + self.moment_load
+    }
+
+    /// Amount of the additional stress at the axial load `axial`, also
+    /// where the load relieves the bolt.
+    pub fn stress_amount(&self, axial: f64) -> f64 {
+        let [area, modulus] = self.section;
+        self.added_load(axial).abs() / area + self.bolt_moment(axial) / modulus
     }
 }
 

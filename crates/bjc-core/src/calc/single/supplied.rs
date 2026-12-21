@@ -21,6 +21,10 @@
 //! preload alone; for a ratio above zero the model gives F_SAu and M_SAu
 //! under the loads times the ratio, and without them R9 is not evaluated.
 //!
+//! A ratio below zero reverses the loads, see `reversal`: the state with
+//! the larger stress of a bolt counts as the upper one, and the clamp loads
+//! are the worse ones of both states.
+//!
 //! R12 follows Blatt 1 with values of the model (Blatt 2, 7.4, R12): at
 //! every bolt the model gives the clamp load F_KQ that would just hold the
 //! loads passed on there by friction, and S_G = F_KR / F_KQ. The smallest
@@ -39,6 +43,7 @@
 use std::f64::consts::PI;
 
 use super::checks::Loading;
+use super::reversal::{self, reverses};
 use crate::calc::rigid::resultant;
 use crate::calc::CalcError;
 use crate::data::thread::Thread;
@@ -62,6 +67,9 @@ pub struct Supplied {
     /// Additional bending moments M_SA = M_S - M_V in N mm, Eq. (90).
     pub moments: Vec<f64>,
     /// Residual clamp load of the interface under the working loads in N.
+    /// For loads that reverse it is the smaller one of the upper state and
+    /// of the lower state divided by the amount of the load ratio, so the
+    /// safety with the upper loads holds for both.
     pub clamp: f64,
     /// F_SA and M_SA of the same model with the free loaded thread of the
     /// bolts at the stress diameter d_S, where the model gives them.
@@ -71,7 +79,8 @@ pub struct Supplied {
     pub lower: Option<[Vec<f64>; 2]>,
     /// The same with the stress diameter d_S in the free loaded thread.
     pub lower_thread: Option<[Vec<f64>; 2]>,
-    /// Clamp loads at every bolt, where the model gives them.
+    /// Clamp loads at every bolt, where the model gives them; the worse
+    /// ones of both states for loads that reverse.
     pub clamps: Option<Vec<ClampAt>>,
     /// Share of the interface area that the working loads open beyond the
     /// state under preload alone, the largest one of all interfaces.
@@ -92,6 +101,18 @@ pub struct ClampAt {
     /// Safety against slipping S_G = F_KR / F_KQ at the bolt, at the
     /// interface where it is smallest; infinite without a transverse load.
     pub slip: f64,
+}
+
+impl ClampAt {
+    /// The worse value of two load states, each on its own.
+    pub fn worse(self, other: ClampAt) -> ClampAt {
+        ClampAt {
+            residual: self.residual.min(other.residual),
+            relief: self.relief.max(other.relief),
+            friction: self.friction.max(other.friction),
+            slip: self.slip.min(other.slip),
+        }
+    }
 }
 
 /// Global safety against slipping.
@@ -125,6 +146,9 @@ pub struct Taken {
     /// F_SAu and the nominal stress sigma_SAbu of that bolt under the
     /// lower working loads; none where the lower state is the preload.
     pub lower: Option<[f64; 2]>,
+    /// The bolt with the largest alternating stress under loads that
+    /// reverse and that stress; none for other loads.
+    pub swing: Option<(usize, f64)>,
     pub slip: Slip,
     /// The bolt with the smallest safety against slipping S_G of the model
     /// and that safety.
@@ -148,7 +172,8 @@ impl Taken {
         let [lower_force, lower_stress] = self.lower.unwrap_or([0.0, 0.0]);
         let (amplitude, mean) = if self.fatigue {
             let mean = (additional + lower_force.max(0.0)) / 2.0;
-            ((self.stress - lower_stress).abs() / 2.0, mean)
+            let half = (self.stress - lower_stress).abs() / 2.0;
+            (self.swing.map_or(half, |(_, stress)| stress), mean)
         } else {
             (0.0, additional)
         };
@@ -157,7 +182,40 @@ impl Taken {
             amplitude,
             mean,
             bending: self.bending_stress,
+            axial: 0.0,
+            stress: self.stress,
+            swing_bolt: self.swing.map(|(bolt, _)| bolt),
         }
+    }
+}
+
+impl Taken {
+    /// Takes the governing bolts of loads that reverse; unchanged without
+    /// the lower state. The bending of the other state has the opposite
+    /// sign, so its stress is that of the same fibre.
+    fn reversed(mut self, supplied: &Supplied, section: [f64; 2]) -> Taken {
+        let Some([forces, moments]) = &supplied.lower else {
+            return self;
+        };
+        let upper = supplied.forces.iter().zip(&supplied.moments);
+        let lower = forces.iter().zip(moments);
+        let states: Vec<_> = upper
+            .zip(lower)
+            .map(|(upper, lower)| [[*upper.0, *upper.1], [*lower.0, *lower.1]])
+            .collect();
+        let Some(found) = reversal::governing(&states, section) else {
+            return self;
+        };
+        let [area, modulus] = section;
+        let [force, moment] = found.other;
+        self.bolt = found.bolt;
+        self.force = found.upper[0];
+        self.moment = found.upper[1].abs();
+        self.stress = reversal::nominal(found.upper, section);
+        self.bending_stress = self.moment / modulus;
+        self.lower = Some([force, force / area - moment.abs() / modulus]);
+        self.swing = Some(found.swing);
+        self
     }
 }
 
@@ -187,7 +245,7 @@ pub(super) fn take(
     }
     let area = thread.stress_area();
     let modulus = PI / 32.0 * thread.stress_diameter().powi(3);
-    let nominal = |force: f64, moment: f64| force / area + moment.abs() / modulus;
+    let nominal = |force: f64, moment: f64| reversal::nominal([force, moment], [area, modulus]);
     let stress = |index: usize| nominal(supplied.forces[index], supplied.moments[index]);
     let mut bolt = 0;
     for index in 1..supplied.forces.len() {
@@ -200,7 +258,7 @@ pub(super) fn take(
         Some([force, nominal(force, *moments.get(bolt)?)])
     });
     let ratio = joint.assembly.load_ratio;
-    Ok(Taken {
+    let found = Taken {
         bolt,
         preload: supplied.preload,
         force: supplied.forces[bolt],
@@ -208,7 +266,8 @@ pub(super) fn take(
         stress: stress(bolt),
         bending_stress: supplied.moments[bolt].abs() / modulus,
         fatigue: ratio == 0.0 || lower.is_some(),
-        lower: lower.filter(|_| ratio > 0.0),
+        lower: lower.filter(|_| ratio != 0.0),
+        swing: None,
         slip: slip(joint, supplied.clamp),
         opened: supplied.opened,
         slip_model: supplied.clamps.as_deref().and_then(|clamps| {
@@ -221,6 +280,10 @@ pub(super) fn take(
             let residuals: Vec<f64> = clamps.iter().map(|clamp| clamp.residual).collect();
             smallest(&residuals)
         }),
+    };
+    Ok(match reverses(ratio) {
+        true => found.reversed(supplied, [area, modulus]),
+        false => found,
     })
 }
 

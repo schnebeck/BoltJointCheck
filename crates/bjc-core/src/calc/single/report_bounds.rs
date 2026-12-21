@@ -55,6 +55,15 @@ fn highest_loaded(result: &Verification) -> Governing {
     largest(&axial)
 }
 
+/// The bolt with the largest alternating stress. Loads that reverse can
+/// swing another bolt further than the one with the largest load.
+fn swinging(result: &Verification) -> Governing {
+    match (highest_loaded(result), result.checks.swing_bolt) {
+        (Governing::Every, _) | (_, None) => highest_loaded(result),
+        (_, Some(bolt)) => Governing::One(bolt),
+    }
+}
+
 fn preload_bolt(result: &Verification) -> Governing {
     if let Some(taken) = &result.taken {
         let required = taken.required.map(|required| required.bolt);
@@ -90,11 +99,10 @@ fn shear_bolt(result: &Verification) -> Governing {
 fn governing(result: &Verification, key: &str) -> Governing {
     match key {
         "sym.preload_ratio" | "sym.after_yield_ratio" => preload_bolt(result),
-        "sym.opening_ratio"
-        | "sym.yield_safety"
-        | "sym.fatigue_safety"
-        | "sym.pressure_safety"
-        | "sym.head_safety" => highest_loaded(result),
+        "sym.opening_ratio" | "sym.yield_safety" | "sym.pressure_safety" | "sym.head_safety" => {
+            highest_loaded(result)
+        }
+        "sym.fatigue_safety" => swinging(result),
         "sym.nut_class" | "sym.engagement_ratio" | "sym.slip_global" => Governing::Every,
         "sym.slip_safety" => slip_bolt(result),
         "sym.shear_safety" | "sym.shear_interaction" | "sym.hole_safety" => shear_bolt(result),
