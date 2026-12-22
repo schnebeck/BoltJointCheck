@@ -58,7 +58,10 @@ fn line(ui: &mut Ui, queue: &Queue, entry: &Entry, chosen: &mut Option<PathBuf>)
     if name.clicked() {
         *chosen = Some(path.clone());
     }
-    ui.label(words::method(entry));
+    let method = ui.label(words::method(entry));
+    if entry.look.both_meshes {
+        method.on_hover_text(tr("queue.method_both_hint"));
+    }
     let status = queue.status(entry);
     ui.horizontal(|ui| {
         if matches!(status, Status::Running(_)) {

@@ -35,7 +35,7 @@ fn folder(ui: &mut Ui, queue: &mut Queue) {
         if change.clicked() {
             let near = path.parent().unwrap_or(&path);
             let dialog = rfd::FileDialog::new().set_directory(near);
-            if let Some(found) = dialog.set_title(tr("queue.results_in")).pick_folder() {
+            if let Some(found) = dialog.set_title(tr("queue.folder_title")).pick_folder() {
                 queue.set_folder(found);
             }
         }

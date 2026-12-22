@@ -53,7 +53,7 @@ pub enum Ending {
     Broken,
 }
 
-/// The check with the smallest reserve.
+/// A check and its reserve.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Tightest {
     /// Name of the check with the marks of `markup`.
@@ -80,6 +80,9 @@ pub struct Record {
     pub results: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tightest: Option<Tightest>,
+    /// The reserve of every check that has one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub margins: Vec<Tightest>,
 }
 
 /// The finite element results of a project.

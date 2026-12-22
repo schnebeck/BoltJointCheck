@@ -36,6 +36,8 @@ use kept::Ending;
 use plan::Plan;
 use runner::Runner;
 
+use crate::series::projects::Member;
+
 /// What the queue does with a project at the moment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
@@ -103,6 +105,14 @@ impl Queue {
         let count = new.count();
         self.refresh();
         count
+    }
+
+    /// Adds the variants of a series.
+    pub fn add_series(&mut self, variants: Vec<(PathBuf, Member)>) {
+        for (path, member) in variants {
+            self.plan.add_member(&path, member);
+        }
+        self.refresh();
     }
 
     pub fn remove(&mut self, index: usize) {

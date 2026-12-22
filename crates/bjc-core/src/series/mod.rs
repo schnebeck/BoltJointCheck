@@ -181,7 +181,7 @@ impl Quantity {
                 .filter(|bolt| bolt.beyond_yield.is_none())
                 .map(|bolt| bolt.utilization),
             _ => {
-                let mut layout = joint.patterns.get(self.index)?.layout.clone();
+                let mut layout = joint.patterns.get(self.index)?.layout;
                 match layout_slot(self.kind, &mut layout)? {
                     Slot::Length(length) => Some(*length),
                     Slot::Number(count) => Some(*count as f64),

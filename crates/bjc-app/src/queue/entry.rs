@@ -23,13 +23,17 @@ use super::kept::{self, Ending, Record};
 use crate::checksum;
 use crate::file_messages::project_error;
 use crate::messages::issue_text;
+use crate::series::projects::Member;
 
 /// A project of the queue as the settings keep it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Listed {
     pub path: PathBuf,
     /// Name of the result files without extension.
     pub name: String,
+    /// Set for a variant of a series.
+    #[serde(default)]
+    pub member: Option<Member>,
 }
 
 /// What distributes the loads.
@@ -47,6 +51,8 @@ pub struct Look {
     pub method: Option<Method>,
     /// The more, the longer the calculation takes.
     pub effort: u8,
+    /// The runs that back up the result take the other mesh as well.
+    pub both_meshes: bool,
     /// Why the project cannot be calculated.
     pub fault: Option<String>,
 }
@@ -85,6 +91,7 @@ pub fn look(path: &Path) -> Look {
                 input: String::new(),
                 method: None,
                 effort: 0,
+                both_meshes: false,
                 fault: Some(project_error(path, &error)),
             }
         }
@@ -99,6 +106,7 @@ pub fn look(path: &Path) -> Look {
         input: checksum::whole(&project).unwrap_or_default(),
         method: Some(method),
         effort: effort(joint, method),
+        both_meshes: elements && !covered(joint),
         fault: fault(&validate(joint), elements),
     }
 }

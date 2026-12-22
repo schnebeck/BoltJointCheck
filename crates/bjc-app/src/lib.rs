@@ -50,6 +50,7 @@ pub mod proofs;
 pub mod queue;
 pub mod report;
 pub mod samples;
+pub mod series;
 pub mod session;
 mod session_fem;
 mod session_files;

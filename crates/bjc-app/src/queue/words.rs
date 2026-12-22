@@ -23,6 +23,7 @@ pub fn method(entry: &Entry) -> &'static str {
     match entry.look.method {
         None => tr("report.no_control"),
         Some(Method::Model) => tr("queue.method_model"),
+        Some(Method::Elements(_)) if entry.look.both_meshes => tr("queue.method_both"),
         Some(Method::Elements(MeshLevel::Coarse)) => tr("queue.method_coarse"),
         Some(Method::Elements(MeshLevel::Fine)) => tr("queue.method_fine"),
     }

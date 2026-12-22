@@ -77,6 +77,7 @@ fn failed(input: String, ending: Ending, detail: String, start: Instant) -> Reco
         reports: Vec::new(),
         results: String::new(),
         tightest: None,
+        margins: Vec::new(),
     }
 }
 
@@ -134,7 +135,8 @@ fn calculate(job: &Job, start: Instant) -> (Record, Option<Results>) {
     let (ending, detail) = outcome::judged(&session);
     let mut record = failed(input, ending, detail, start);
     record.seconds = known.unwrap_or(record.seconds);
-    record.tightest = outcome::tightest(&session);
+    record.margins = outcome::margins(&session);
+    record.tightest = outcome::tightest(&record.margins);
     if over {
         record.ending = Ending::TimeOver;
         record.detail = format!("{}\n{}", outcome::backing_missing(), record.detail);
