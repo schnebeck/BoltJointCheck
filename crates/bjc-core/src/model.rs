@@ -141,6 +141,19 @@ impl Joint {
         (0..self.fasteners.len()).filter(used).collect()
     }
 
+    /// Name of the fastener type `index` that no other type has: a name given
+    /// twice, or none, gets the place of the type in the list behind it.
+    pub fn fastener_label(&self, index: usize) -> String {
+        let name = |index: usize| self.fasteners.get(index).map_or("", |kind| &kind.name);
+        let own = name(index);
+        let twice = (0..self.fasteners.len()).any(|other| other != index && name(other) == own);
+        if twice || own.trim().is_empty() {
+            format!("{own} #{}", index + 1).trim().to_string()
+        } else {
+            own.to_string()
+        }
+    }
+
     /// Adds a copy of the fastener type `index` behind the last type. The
     /// copy gets the first free name of the form "name (2)"; the result is
     /// its index.

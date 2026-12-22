@@ -80,6 +80,15 @@ fn percent(share: f64, decimals: usize) -> String {
     format_number(PERCENT * share, decimals)
 }
 
+/// The larger one of two deviations; one that is no number stays.
+fn worse(one: f64, other: f64) -> f64 {
+    if one.is_nan() || other <= one {
+        one
+    } else {
+        other
+    }
+}
+
 fn within(value: f64, limit: f64) -> Found {
     if value <= limit {
         Found::Holds
@@ -139,7 +148,7 @@ pub fn mesh_change(one: &[ResultTable], two: &[ResultTable]) -> Result<f64, Stri
                 return Err(name());
             };
             if let (Some(here), Some(there)) = (utilisation(row), utilisation(twin)) {
-                largest = largest.max((here - there).abs());
+                largest = worse(largest, (here - there).abs());
             }
         }
     }
@@ -190,9 +199,7 @@ pub fn case_deviation(analysis: &Analysis, pull: f64) -> f64 {
         .bolts
         .iter()
         .map(|bolt| bolt.added + bolt.plate_relief);
-    axial
-        .map(|load| (load / pull - 1.0).abs())
-        .fold(0.0, f64::max)
+    axial.map(|load| (load / pull - 1.0).abs()).fold(0.0, worse)
 }
 
 fn case(evidence: &Evidence) -> Proof {

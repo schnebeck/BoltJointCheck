@@ -28,14 +28,31 @@ pub enum Choice {
     Refused(Vec<PathBuf>),
 }
 
+/// True for a path with one of the extensions, in any case.
+fn has_extension(path: &Path, extensions: &[&str]) -> bool {
+    let own = path.extension().and_then(|own| own.to_str());
+    let known = |own: &str| extensions.iter().any(|one| own.eq_ignore_ascii_case(one));
+    own.is_some_and(known)
+}
+
 /// True for a path with an extension of project files, in any case.
 pub fn is_project(path: &Path) -> bool {
-    let extension = path.extension().and_then(|extension| extension.to_str());
-    let known = |extension: &str| {
-        let mut all = READ_EXTENSIONS.iter();
-        all.any(|one| extension.eq_ignore_ascii_case(one))
+    has_extension(path, &READ_EXTENSIONS)
+}
+
+/// The path with the first of the extensions behind its name, unless it has
+/// one of them. A point elsewhere in the name, as in "M12x1.5", starts none.
+pub fn with_extension(path: &Path, extensions: &[&str]) -> PathBuf {
+    let Some(first) = extensions
+        .first()
+        .filter(|_| !has_extension(path, extensions))
+    else {
+        return path.to_path_buf();
     };
-    extension.is_some_and(known)
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".");
+    name.push(first);
+    path.with_file_name(name)
 }
 
 /// The first project file among `paths` opens, the others are named.

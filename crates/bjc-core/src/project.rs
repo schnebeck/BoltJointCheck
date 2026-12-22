@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::calc::CalcKind;
 use crate::document::Document;
 use crate::model::Joint;
+use crate::replace_file::replace_file;
 
 pub const FORMAT: u32 = 1;
 /// File name extension without the dot.
@@ -35,6 +36,10 @@ pub struct Project {
     pub format: u32,
     /// Calculations that run on confirmation.
     pub calculations: Vec<CalcKind>,
+    /// The finite element calculation distributes the loads; without the
+    /// entry rigid body mechanics does.
+    #[serde(default, skip_serializing_if = "is_off")]
+    pub finite_elements: bool,
     /// What names the joint on the report.
     #[serde(default, skip_serializing_if = "Document::is_empty")]
     pub document: Document,
@@ -53,6 +58,10 @@ pub enum ProjectError {
     Format(u32),
     /// The number under the key given here is `nan` or `inf`.
     Number(String),
+}
+
+fn is_off(switch: &bool) -> bool {
+    !switch
 }
 
 /// Key of the first number in `table` that is not finite, with the keys of
@@ -85,6 +94,7 @@ impl Project {
         Project {
             format: FORMAT,
             calculations,
+            finite_elements: false,
             document: Document::default(),
             joint,
         }
@@ -117,9 +127,11 @@ impl Project {
         Ok(project)
     }
 
+    /// Writes the document. The file at `path` stays whole when the writing
+    /// fails halfway.
     pub fn save(&self, path: &Path) -> Result<(), ProjectError> {
         let text = self.to_text()?;
-        fs::write(path, text).map_err(|error| ProjectError::File(error.kind()))
+        replace_file(path, text.as_bytes()).map_err(|error| ProjectError::File(error.kind()))
     }
 
     pub fn load(path: &Path) -> Result<Project, ProjectError> {

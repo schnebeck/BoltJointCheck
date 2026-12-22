@@ -207,7 +207,8 @@ pub fn tables(
         let result = verify_supplied(joint, *kind, loads)?;
         let taken = result.taken.ok_or(CalcError::NoBolts)?;
         let fastener = &joint.fasteners[*kind];
-        let subject = if several { fastener.name.as_str() } else { "" };
+        let label = joint.fastener_label(*kind);
+        let subject = if several { label.as_str() } else { "" };
         let mut bolts = joint.bolts();
         bolts.retain(|bolt| bolt.fastener == *kind);
         let mut found = vec![

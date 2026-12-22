@@ -54,11 +54,16 @@ pub fn existing_folder() -> Option<PathBuf> {
     folder().filter(|folder| folder.is_dir())
 }
 
-/// Writes every sample into `folder`, replacing files of the same name.
+/// Writes every sample into `folder` that it lacks. A file that lies there
+/// may hold changes of the user and stays; the program itself has every
+/// sample as it is.
 pub fn write_into(folder: &Path) -> io::Result<()> {
     fs::create_dir_all(folder)?;
     for sample in samples::ALL {
-        fs::write(folder.join(sample.file), sample.localized())?;
+        let path = folder.join(sample.file);
+        if !path.exists() {
+            fs::write(path, sample.localized())?;
+        }
     }
     Ok(())
 }
@@ -97,6 +102,10 @@ mod tests {
             let text = fs::read_to_string(folder.join(sample.file)).expect("file");
             assert_eq!(text, sample.localized());
         }
+        let first = folder.join(samples::ALL[0].file);
+        fs::write(&first, "changed").expect("changed sample");
+        write_into(&folder).expect("samples written");
+        assert_eq!(fs::read_to_string(&first).expect("file"), "changed");
         fs::remove_dir_all(&folder).expect("cleaned");
     }
 

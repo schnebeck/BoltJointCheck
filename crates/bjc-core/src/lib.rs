@@ -39,6 +39,7 @@ pub mod outer_diameter;
 pub mod pattern;
 pub mod project;
 pub mod reference_case;
+pub mod replace_file;
 pub mod seat;
 pub mod shank;
 pub mod shearing;

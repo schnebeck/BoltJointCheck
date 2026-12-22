@@ -29,8 +29,8 @@ pub fn tables(joint: &Joint) -> Result<Vec<ResultTable>, CalcError> {
     let several = results.len() > 1;
     let mut tables = Vec::new();
     for result in &results {
-        let fastener = &joint.fasteners[result.fastener];
-        let subject = if several { fastener.name.as_str() } else { "" };
+        let label = joint.fastener_label(result.fastener);
+        let subject = if several { label.as_str() } else { "" };
         let found = type_tables(result, joint);
         tables.extend(found.into_iter().map(|table| table.about(subject)));
     }

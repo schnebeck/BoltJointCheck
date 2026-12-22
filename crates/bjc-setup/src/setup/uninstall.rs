@@ -9,9 +9,10 @@
 
 //! The uninstaller is the copy of the installer in the program folder, so
 //! it cannot delete its own file while it runs. After the last dialog it
-//! hands the folder to a hidden command shell that waits two seconds, until
-//! the uninstaller has ended, and then deletes it. The samples and the
-//! user's project files in the documents stay.
+//! hands that file to a hidden command shell that waits two seconds, until
+//! the uninstaller has ended, and then deletes it, and the folder if nothing
+//! else lies in it. The samples and the user's project files stay, wherever
+//! they lie.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -47,15 +48,17 @@ pub fn run() -> Result<(), String> {
     }
     registry::unregister().map_err(|error| texts::registry_failed(&error))?;
     ask::inform(texts::uninstalled());
-    remove_later(&places.folder);
+    remove_later(&places.setup, &places.folder);
     Ok(())
 }
 
-/// Deletes `folder` with a hidden command shell once this program has
-/// ended. A folder left behind does no harm, so a failure stays silent.
-fn remove_later(folder: &Path) {
+/// Deletes `program` and the empty `folder` with a hidden command shell
+/// once this program has ended. What is left behind does no harm, so a
+/// failure stays silent.
+fn remove_later(program: &Path, folder: &Path) {
     let command = format!(
-        "/C ping -n 3 127.0.0.1 >NUL & rmdir /S /Q \"{}\"",
+        "/C ping -n 3 127.0.0.1 >NUL & del /F /Q \"{}\" & rmdir \"{}\"",
+        program.display(),
         folder.display()
     );
     let _ = Command::new("cmd")

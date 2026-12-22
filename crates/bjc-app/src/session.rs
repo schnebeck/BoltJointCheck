@@ -65,7 +65,8 @@ pub struct Session {
     /// The input as the project file holds it or as it was loaded.
     pub(crate) kept: Joint,
     pub(crate) kept_document: Document,
-    history: History,
+    /// Steps of the joint and of what names it, so that both go back together.
+    history: History<(Joint, Document)>,
     pub(crate) checked: Option<Checked>,
 }
 
@@ -86,7 +87,7 @@ impl Default for Session {
             .collect();
         let joint = start_joint();
         Session {
-            history: History::new(&joint),
+            history: History::new(&(joint.clone(), Document::default())),
             kept: joint.clone(),
             kept_document: Document::default(),
             pending: None,
@@ -114,32 +115,48 @@ impl Session {
     /// Takes the input of this moment as the start: no step leads back
     /// behind it and it counts as kept.
     pub fn begin(&mut self) {
-        self.history = History::new(&self.joint);
+        self.history = History::new(&self.input());
         self.keep();
+    }
+
+    /// What undo and redo put back.
+    fn input(&self) -> (Joint, Document) {
+        (self.joint.clone(), self.document.clone())
+    }
+
+    fn put_back(&mut self, (joint, document): (Joint, Document)) {
+        self.joint = joint;
+        self.document = document;
     }
 
     /// Notes the input for undo. `busy` holds the step back while the user
     /// drags a value or types.
     pub fn settle(&mut self, busy: bool) {
-        self.history.note(&self.joint, busy);
+        self.history.note(&self.input(), busy);
     }
 
     pub fn can_undo(&self) -> bool {
-        self.history.can_undo(&self.joint)
+        self.history.can_undo(&self.input())
     }
 
     pub fn can_redo(&self) -> bool {
-        self.history.can_redo(&self.joint)
+        self.history.can_redo(&self.input())
     }
 
     /// Takes the last change of the input back.
     pub fn undo(&mut self) -> bool {
-        self.history.undo(&mut self.joint)
+        let mut input = self.input();
+        let moved = self.history.undo(&mut input);
+        self.put_back(input);
+        moved
     }
 
     /// Repeats the change that was taken back last.
     pub fn redo(&mut self) -> bool {
-        self.history.redo(&mut self.joint)
+        let mut input = self.input();
+        let moved = self.history.redo(&mut input);
+        self.put_back(input);
+        moved
     }
 
     /// Loads a sample with its selection of calculations. The input no
@@ -228,6 +245,7 @@ impl Session {
         let kinds = enabled.map(|selection| selection.kind).collect();
         let mut project = Project::new(self.joint.clone(), kinds);
         project.document = self.document.clone();
+        project.finite_elements = self.fem.enabled;
         project
     }
 
@@ -247,6 +265,7 @@ impl Session {
         for selection in &mut self.selections {
             selection.enabled = project.calculations.contains(&selection.kind);
         }
+        self.fem.enabled = project.finite_elements;
         self.checked = None;
         self.file = Some(path.to_path_buf());
         // The steps start anew: an undo must not put the input of another
