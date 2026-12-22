@@ -236,7 +236,7 @@ and Windows; the host needs Docker only.
 ```
 
 On Linux, run `sh install.sh` in `dist/linux` to install the program for your
-user. On Windows, `boltjointcheck-setup.exe` installs it without administrator rights.
+user; project files then open with a double click. On Windows, `boltjointcheck-setup.exe` installs it without administrator rights.
 
 The folder `samples/` holds example projects, among them the guideline
 examples and a flange with eight bolts under a bending moment. Open one with

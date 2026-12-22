@@ -9,4 +9,5 @@ Exec=boltjointcheck %f
 Icon=boltjointcheck
 Terminal=false
 Categories=Science;Engineering;
+MimeType=application/x-boltjointcheck;
 StartupWMClass=boltjointcheck

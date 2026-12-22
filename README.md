@@ -1198,7 +1198,7 @@ und Windows. Auf dem Rechner selbst wird nur Docker gebraucht.
 ./dev image    # Toolchain-Image bauen
 ./dev test     # alle Tests
 ./dev lint     # rustfmt, clippy, Textprüfung
-./dev linux    # dist/linux/boltjointcheck mit install.sh, boltjointcheck.desktop und boltjointcheck.png
+./dev linux    # dist/linux/boltjointcheck mit install.sh, boltjointcheck.desktop, .xml und .png
 ./dev win      # dist/windows/boltjointcheck.exe und boltjointcheck-setup.exe, mit Prüfung der importierten Bibliotheken
 ./dev shot     # Oberfläche ohne Bildschirm starten, Bild nach dist/shot.png
 ```
@@ -1233,7 +1233,9 @@ Programm (Bau ohne `BJC_SETUP_PAYLOAD`) kopiert das Einrichtungsprogramm die
 Unter Linux richtet `sh install.sh` im Ordner `dist/linux` das Programm für
 den angemeldeten Benutzer ein: `boltjointcheck` nach `~/.local/bin`, das Symbol nach
 `~/.local/share/icons` und den Menüeintrag `boltjointcheck.desktop` nach
-`~/.local/share/applications`. Das Fenster meldet sich mit der Kennung
+`~/.local/share/applications`. Der Dateityp in `~/.local/share/mime` ordnet dem
+Programm die Endungen `.bjc` und `.mcalc` zu, ein Doppelklick auf eine
+Projektdatei öffnet sie also. Das Fenster meldet sich mit der Kennung
 `boltjointcheck`; über diesen Eintrag zeigt auch eine Wayland-Sitzung das Symbol am
 Fenster. `sh install.sh --remove` nimmt alles wieder heraus.
 

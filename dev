@@ -105,6 +105,7 @@ case "$command" in
         in_container cargo build --release --package bjc-app
         collect "release/boltjointcheck" linux
         cp "$ROOT/packaging/linux/install.sh" "$ROOT/packaging/linux/boltjointcheck.desktop" \
+            "$ROOT/packaging/linux/boltjointcheck.xml" \
             "$ROOT/crates/bjc-app/assets/boltjointcheck.png" "$ROOT/dist/linux/"
         ;;
     win)
