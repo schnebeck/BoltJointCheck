@@ -9,6 +9,8 @@
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 
 use bjc_core::project::{EXTENSION, READ_EXTENSIONS};
 
@@ -75,6 +77,28 @@ where
     I: IntoIterator<Item = OsString>,
 {
     arguments.into_iter().nth(1).map(PathBuf::from)
+}
+
+/// The file of this program, which also runs the calculations of the queue.
+pub fn own_program() -> &'static Path {
+    static PROGRAM: OnceLock<PathBuf> = OnceLock::new();
+    PROGRAM.get_or_init(|| std::env::current_exe().unwrap_or_default())
+}
+
+/// Shows a file or a folder with the program that the desktop has for it.
+pub fn show_outside(path: &Path) -> std::io::Result<()> {
+    let opener = match std::env::consts::OS {
+        "windows" => "explorer",
+        "macos" => "open",
+        _ => "xdg-open",
+    };
+    let mut command = Command::new(opener);
+    command.arg(path).stdin(Stdio::null());
+    command.stdout(Stdio::null()).stderr(Stdio::null());
+    let mut child = command.spawn()?;
+    // Waiting in a thread leaves no ended process behind.
+    std::thread::spawn(move || child.wait());
+    Ok(())
 }
 
 /// File names without their folders, separated by commas.

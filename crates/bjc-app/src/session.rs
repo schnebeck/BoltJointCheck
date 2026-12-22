@@ -14,7 +14,7 @@ use bjc_core::calc::CalcKind;
 use bjc_core::coverage::covered;
 use bjc_core::document::Document;
 use bjc_core::model::Joint;
-use bjc_core::validate::{blocks_fem, has_errors, validate};
+use bjc_core::validate::{blocks_fem, has_errors, validate, Issue};
 
 use crate::acceleration::Acceleration;
 use crate::author::Author;
@@ -22,10 +22,13 @@ pub use crate::checked::{CalcRun, Checked, Notice, Selection};
 use crate::evidence::Evidence;
 use crate::fem_run::FemRun;
 use crate::history::History;
+use crate::queue::kept::Results;
+use crate::queue::Queue;
 use crate::samples;
 use crate::speed::test::SpeedTest;
 use crate::ui::camera::Camera;
 use crate::ui::navigation::Navigation;
+use crate::ui::queue_window::QueueView;
 use crate::ui::views::Shown;
 use crate::unsaved::Pending;
 use crate::verified;
@@ -53,6 +56,9 @@ pub struct Session {
     pub notice: Option<Notice>,
     /// What the FE solver may use besides the processor.
     pub acceleration: Acceleration,
+    /// The projects that calculate one after the other.
+    pub queue: Queue,
+    pub queue_view: QueueView,
     /// The speed test of the solver settings.
     pub speed: SpeedTest,
     /// Code of the language the user chose; none follows the system.
@@ -103,6 +109,8 @@ impl Default for Session {
             file: None,
             notice: None,
             acceleration: Acceleration::default(),
+            queue: Queue::default(),
+            queue_view: QueueView::default(),
             speed: SpeedTest::default(),
             language: None,
             checked: None,
@@ -175,6 +183,25 @@ impl Session {
     pub fn confirm(&mut self) {
         self.follow_coverage();
         let issues = validate(&self.joint);
+        self.evidence.clear();
+        if self.fem.enabled {
+            self.fem.request(&self.joint, blocks_fem(&issues));
+        }
+        self.check(issues);
+    }
+
+    /// Confirms the input with kept finite element results in place of a
+    /// calculation.
+    pub fn restore(&mut self, results: Results) {
+        self.follow_coverage();
+        self.fem.hold(&self.joint, results.main);
+        self.evidence.hold(&self.joint, results.backing);
+        self.check(validate(&self.joint));
+    }
+
+    /// Runs the calculations beside the finite element model and keeps all
+    /// with the input they belong to.
+    fn check(&mut self, issues: Vec<Issue>) {
         let runs = if has_errors(&issues) {
             Vec::new()
         } else {
@@ -184,10 +211,6 @@ impl Session {
                 .map(|selection| CalcRun::of(selection.kind, &self.joint))
                 .collect()
         };
-        self.evidence.clear();
-        if self.fem.enabled {
-            self.fem.request(&self.joint, blocks_fem(&issues));
-        }
         let controlled = self.fem.enabled && self.verifies() && !has_errors(&issues);
         let control = controlled.then(|| verified::control_tables(&self.joint));
         self.checked = Some(Checked {

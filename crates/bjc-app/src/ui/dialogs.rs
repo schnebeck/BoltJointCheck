@@ -116,7 +116,7 @@ const LEAST_HEIGHT: f32 = 120.0;
 
 /// Frame that sets a window off from the main window: a line in the
 /// colour of selections and a deeper shadow.
-fn frame(ui: &Ui) -> Frame {
+pub(super) fn frame(ui: &Ui) -> Frame {
     let visuals = ui.visuals();
     let mut frame = Frame::window(ui.style()).stroke(Stroke::new(1.5, visuals.selection.bg_fill));
     frame.shadow.spread = 6;

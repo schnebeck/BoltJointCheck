@@ -7,9 +7,11 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use serde::{Deserialize, Serialize};
+
 /// Reason why a mesh or a solution is refused. Every refusal carries one of
 /// these; nothing ends in a panic or in a silent result.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Finding {
     /// The joint holds no body.
     NoBodies,

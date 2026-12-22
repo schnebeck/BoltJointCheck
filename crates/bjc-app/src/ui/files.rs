@@ -18,7 +18,7 @@ use crate::opening::with_extension;
 use crate::report::{self, csv, Meta};
 use crate::samples::{self, Sample};
 use crate::session::{Notice, Session};
-use crate::ui::unsaved_dialog;
+use crate::ui::{queue_files, unsaved_dialog};
 use crate::unsaved::Pending;
 
 const REPORT_EXTENSION: &str = "pdf";
@@ -40,7 +40,7 @@ pub fn keys(ui: &mut Ui, session: &mut Session) {
 }
 
 /// Puts the outcome of a file action into the command bar.
-fn note(session: &mut Session, outcome: Result<String, String>) {
+pub(super) fn note(session: &mut Session, outcome: Result<String, String>) {
     let (text, failed) = match outcome {
         Ok(text) => (text, false),
         Err(text) => (text, true),
@@ -51,7 +51,7 @@ fn note(session: &mut Session, outcome: Result<String, String>) {
 /// The chosen path with its extension. The dialog has asked before it names
 /// a file that exists; where the extension leads to another file that
 /// exists, the question follows here. None when the answer is no.
-fn chosen(path: PathBuf, extensions: &[&str]) -> Option<PathBuf> {
+pub(super) fn chosen(path: PathBuf, extensions: &[&str]) -> Option<PathBuf> {
     let full = with_extension(&path, extensions);
     if full == path || !full.exists() {
         return Some(full);
@@ -66,7 +66,7 @@ fn chosen(path: PathBuf, extensions: &[&str]) -> Option<PathBuf> {
 }
 
 /// File name without extension that a dialog proposes.
-fn proposed_stem(session: &Session) -> String {
+pub(super) fn proposed_stem(session: &Session) -> String {
     let stem = session.file.as_ref().and_then(|path| path.file_stem());
     stem.map_or_else(
         || tr("file.default_name").to_string(),
@@ -220,6 +220,8 @@ pub fn entries(ui: &mut Ui, session: &mut Session) {
         ui.close();
         save_as(session);
     }
+    ui.separator();
+    queue_files::entries(ui, session);
     ui.separator();
     let ready = session.is_confirmed();
     let exports = [("file.report", Export::Pdf), ("file.csv", Export::Csv)];

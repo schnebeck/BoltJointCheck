@@ -23,6 +23,7 @@ use bjc_core::model::Joint;
 use fem_contact::beam::forces;
 use fem_contact::kernel::Run;
 use fem_contact::{Model, Pair};
+use serde::{Deserialize, Serialize};
 
 use crate::fem_bolts::FemBolt;
 use crate::finding::Finding;
@@ -35,7 +36,7 @@ use crate::steps::Steps;
 pub type Wrench = [f64; 6];
 
 /// The loads on the part above a cut and what the cut carries.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Balance {
     /// Index of the interface.
     pub interface: usize,

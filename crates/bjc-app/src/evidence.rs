@@ -18,8 +18,9 @@ use bjc_core::coverage::covered;
 use bjc_core::fem::MeshLevel;
 use bjc_core::model::Joint;
 use bjc_core::reference_case::reference_case;
+use serde::{Deserialize, Serialize};
 
-use crate::fem_run::{FemRun, Solver, State};
+use crate::fem_run::{FemRun, Outcome, Solver, State};
 
 /// How far the runs for a joint are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +39,14 @@ struct Asked {
     pull: Option<f64>,
 }
 
+/// The answers of the runs, for a file that keeps them; none for a run
+/// that did not end.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Backing {
+    pub mesh: Option<Outcome>,
+    pub case: Option<Outcome>,
+}
+
 #[derive(Default)]
 pub struct Evidence {
     mesh: FemRun,
@@ -50,6 +59,13 @@ fn other(level: MeshLevel) -> MeshLevel {
         MeshLevel::Coarse => MeshLevel::Fine,
         MeshLevel::Fine => MeshLevel::Coarse,
     }
+}
+
+/// The joint with the other mesh.
+fn twin(joint: &Joint) -> Joint {
+    let mut twin = joint.clone();
+    twin.fem.mesh = other(joint.fem.mesh);
+    twin
 }
 
 impl Evidence {
@@ -100,7 +116,8 @@ impl Evidence {
         }
     }
 
-    fn begin(&mut self, joint: &Joint) {
+    /// Notes which runs the joint needs; true when it needs some.
+    fn ask(&mut self, joint: &Joint) -> bool {
         let covered = covered(joint);
         // The case is known before it runs, so that a cancelled run is not
         // taken for a joint without one.
@@ -111,10 +128,38 @@ impl Evidence {
             stage: Stage::Mesh,
             pull: case.map(|case| case.pull),
         });
-        if !covered {
-            let mut twin = joint.clone();
-            twin.fem.mesh = other(joint.fem.mesh);
-            self.mesh.request(&twin, false);
+        !covered
+    }
+
+    fn begin(&mut self, joint: &Joint) {
+        if self.ask(joint) {
+            self.mesh.request(&twin(joint), false);
+        }
+    }
+
+    /// The answers that are there.
+    pub fn backing(&self) -> Backing {
+        Backing {
+            mesh: self.mesh.outcome().cloned(),
+            case: self.case.outcome().cloned(),
+        }
+    }
+
+    /// Takes kept answers for `joint` in place of the runs. A missing one
+    /// stays missing.
+    pub fn hold(&mut self, joint: &Joint, backing: Backing) {
+        self.clear();
+        if !self.ask(joint) {
+            return;
+        }
+        if let Some(asked) = &mut self.asked {
+            asked.stage = Stage::Case;
+        }
+        if let Some(outcome) = backing.mesh {
+            self.mesh.hold(&twin(joint), outcome);
+        }
+        if let (Some(outcome), Some(case)) = (backing.case, reference_case(joint)) {
+            self.case.hold(&case.joint, outcome);
         }
     }
 

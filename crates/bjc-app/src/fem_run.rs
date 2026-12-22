@@ -13,18 +13,19 @@
 //! signal, which ends it at its next round. One worker runs at a time; a
 //! request made meanwhile waits for the stopped worker to answer.
 
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::thread;
 use std::time::Instant;
 
-use bjc_core::fem::BoltModel;
 use bjc_core::model::Joint;
-use bjc_fem::{analyse, Analysis, BoltMode, Finding, Options, Progress, Stop};
+use bjc_fem::{Analysis, Finding, Progress, Stop};
+use serde::{Deserialize, Serialize};
+
+use crate::fem_worker::{guideline, work};
 
 /// Why a run gave no result.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Failure {
     /// Findings of the input hold the run back.
     Input,
@@ -70,32 +71,9 @@ pub struct FemRun {
     result: Option<(Joint, Outcome)>,
 }
 
-fn guideline(joint: &Joint, stop: &Stop) -> Result<Analysis, Finding> {
-    let mode = match joint.fem.bolt {
-        BoltModel::Guideline => BoltMode::Guideline,
-        BoltModel::Cylinder => BoltMode::CylinderEnds,
-        BoltModel::Solid => BoltMode::Solid,
-    };
-    let options = Options {
-        mode,
-        stop: Some(stop.clone()),
-        ..Options::default()
-    };
-    analyse(joint, &options)
-}
-
 impl Default for FemRun {
     fn default() -> FemRun {
         FemRun::with_solver(guideline)
-    }
-}
-
-fn work(solver: Solver, joint: &Joint, stop: &Stop) -> Outcome {
-    let caught = catch_unwind(AssertUnwindSafe(|| solver(joint, stop)));
-    match caught {
-        Ok(Ok(analysis)) => Ok(Box::new(analysis)),
-        Ok(Err(finding)) => Err(Failure::Finding(finding)),
-        Err(_) => Err(Failure::Worker),
     }
 }
 
@@ -238,6 +216,20 @@ impl FemRun {
             Some((_, outcome)) => State::Done(outcome),
             None => State::Idle,
         }
+    }
+
+    /// The answer on view, for a file that keeps it.
+    pub fn outcome(&self) -> Option<&Outcome> {
+        match self.state() {
+            State::Done(outcome) => Some(outcome),
+            _ => None,
+        }
+    }
+
+    /// Takes a kept answer for `joint` in place of a calculation.
+    pub fn hold(&mut self, joint: &Joint, outcome: Outcome) {
+        self.cancel();
+        self.result = Some((joint.clone(), outcome));
     }
 
     /// True while a result is awaited.

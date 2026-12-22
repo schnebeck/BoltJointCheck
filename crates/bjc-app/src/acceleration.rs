@@ -8,9 +8,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use bjc_fem::{accel, kernel};
+use serde::{Deserialize, Serialize};
 
 /// What the FE solver may use besides the processor's own factorisation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Acceleration {
     /// A graphics card helps with the factorisation of large systems.
     pub card: bool,

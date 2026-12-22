@@ -21,6 +21,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::author::Author;
 use crate::predecessor::MCALC_KEY;
+use crate::queue::plan::Plan;
+use crate::queue::Queue;
 use crate::session::Session;
 use crate::ui::mesh_view::ScaleBasis;
 
@@ -54,6 +56,8 @@ pub struct Preferences {
     pub scale: ScaleBasis,
     /// Who makes the calculation, for the report.
     pub author: Author,
+    /// The projects of the queue and how they run.
+    pub queue: Plan,
 }
 
 impl Preferences {
@@ -70,6 +74,7 @@ impl Preferences {
             language: session.language.clone(),
             scale: session.shown.mesh.basis,
             author: session.author.clone(),
+            queue: session.queue.plan().clone(),
         }
     }
 
@@ -88,6 +93,7 @@ impl Preferences {
         session.language = self.language.clone();
         session.shown.mesh.basis = self.scale;
         session.author = self.author.clone();
+        session.queue = Queue::new(self.queue.clone());
         if let (true, Some(kept)) = (solver, self.solver) {
             let fem = &mut session.joint.fem;
             fem.mesh = kept.mesh;

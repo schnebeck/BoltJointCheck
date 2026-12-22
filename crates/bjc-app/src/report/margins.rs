@@ -63,14 +63,19 @@ pub(crate) fn text(share: Option<f64>) -> String {
     format!("{sign}{number}{NARROW_SPACE}%")
 }
 
+/// The check with the smallest reserve and that reserve.
+pub(crate) fn tightest(margins: &[Margin]) -> Option<(&Margin, f64)> {
+    let known = margins
+        .iter()
+        .filter_map(|margin| margin.share.map(|share| (margin, share)));
+    known.min_by(|a, b| a.1.total_cmp(&b.1))
+}
+
 /// The count of the checks and the one with the smallest reserve. The step
 /// names the check as the table shows it; a step with several lines there
 /// adds its quantity, a joint of several types the type.
 pub(super) fn sentence(margins: &[Margin]) -> Option<String> {
-    let known = margins
-        .iter()
-        .filter_map(|margin| margin.share.map(|share| (margin, share)));
-    let (tight, share) = known.min_by(|a, b| a.1.total_cmp(&b.1))?;
+    let (tight, share) = tightest(margins)?;
     let same = |margin: &&Margin| margin.step == tight.step && margin.subject == tight.subject;
     let mut name = tight.step.clone();
     if margins.iter().filter(same).count() > 1 {

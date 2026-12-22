@@ -16,9 +16,12 @@ use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 
 use crate::bolt_loads;
 use crate::i18n::tr;
+use crate::opening::own_program;
 use crate::preferences::Preferences;
 use crate::session::Session;
-use crate::ui::{dialogs, file_drop, files, inputs, results, status, unsaved_dialog, views};
+use crate::ui::{
+    dialogs, file_drop, files, inputs, queue_window, results, status, unsaved_dialog, views,
+};
 
 const INPUT_WIDTH: f32 = 860.0;
 /// Interval at which the window looks for the answer of a running calculation.
@@ -164,7 +167,8 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
     if session.sync() | session.poll() {
         ui.ctx().request_repaint();
     }
-    if session.computes() || session.speed.poll() {
+    let queue_changed = session.queue.poll(own_program());
+    if session.computes() || session.speed.poll() || queue_changed || session.queue.is_running() {
         ui.ctx().request_repaint_after(POLL_INTERVAL);
     }
     let height = ui.available_height();
@@ -203,6 +207,7 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
         );
     });
     dialogs::show(ui, session);
+    queue_window::show(ui, session);
     unsaved_dialog::show(ui.ctx(), session);
     session.settle(editing(ui));
 }

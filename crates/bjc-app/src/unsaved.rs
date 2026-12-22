@@ -32,6 +32,8 @@ pub enum Pending {
         path: PathBuf,
         skipped: Vec<PathBuf>,
     },
+    /// A project of the queue opens with its result file.
+    Kept { project: PathBuf, kept: PathBuf },
     /// A built-in sample is loaded.
     Sample(&'static Sample),
 }

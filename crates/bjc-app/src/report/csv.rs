@@ -86,6 +86,11 @@ fn table(table: &TextTable, heading: &str, separator: char) -> String {
     found
 }
 
+/// One table as a file of its own.
+pub(crate) fn single(content: &TextTable) -> String {
+    format!("{BYTE_ORDER_MARK}{}", table(content, "", separator()))
+}
+
 /// The title block of the report and all its tables.
 pub fn text(blocks: &[Block]) -> String {
     let separator = separator();

@@ -124,6 +124,12 @@ pub fn line(ui: &mut Ui, session: &Session) {
             ui.spinner();
             ui.label(progress);
         }
+        if let Some((done, total)) = session.queue.progress() {
+            ui.separator();
+            ui.spinner();
+            let counts = [done.to_string(), total.to_string()];
+            ui.label(fill("queue.progress", &[&counts[0], &counts[1]]));
+        }
         if session.notice.is_some() {
             ui.separator();
         }

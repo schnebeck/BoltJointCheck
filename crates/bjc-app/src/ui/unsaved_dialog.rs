@@ -16,7 +16,7 @@ use eframe::egui::{Context, Id, Modal, ViewportCommand};
 
 use crate::i18n::{fill, tr};
 use crate::session::Session;
-use crate::ui::{file_drop, files};
+use crate::ui::{file_drop, files, queue_files};
 use crate::unsaved::Pending;
 
 /// Widest text of the question, in points.
@@ -32,6 +32,7 @@ fn perform(context: &Context, session: &mut Session, pending: Pending) {
         Pending::New => session.start_new(),
         Pending::Open => files::open(session),
         Pending::Dropped { path, skipped } => file_drop::open(session, &path, &skipped),
+        Pending::Kept { project, kept } => queue_files::open_kept(session, &project, &kept),
         Pending::Sample(sample) => files::load_sample(session, sample),
     }
 }
@@ -46,10 +47,17 @@ pub fn request(context: &Context, session: &mut Session, pending: Pending) {
     }
 }
 
-/// Holds the window open when it is asked to close with unsaved changes.
+/// Holds the window open when it is asked to close while the queue
+/// calculates or with unsaved changes.
 pub fn guard_close(context: &Context, session: &mut Session) {
     let asked = context.input(|input| input.viewport().close_requested());
-    if asked && session.modified() && !session.closing {
+    if !asked || session.closing {
+        return;
+    }
+    if session.queue.is_running() {
+        context.send_viewport_cmd(ViewportCommand::CancelClose);
+        session.queue_view.closing = true;
+    } else if session.modified() {
         context.send_viewport_cmd(ViewportCommand::CancelClose);
         session.pending = Some(Pending::Close);
     }

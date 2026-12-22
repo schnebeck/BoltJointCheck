@@ -10,6 +10,8 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
+use serde::{Deserialize, Serialize};
+
 use crate::frame::Frame;
 use crate::plan::Plan;
 
@@ -103,7 +105,7 @@ pub struct BodyFaces {
 /// A bearing ring whose meshed area differs from the ring of the input: an
 /// edge of its body or a neighbouring bolt cuts it, or it follows a loop
 /// next to it.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct CutRing {
     pub bolt: usize,
     /// The ring of the nut; otherwise the ring under the head.

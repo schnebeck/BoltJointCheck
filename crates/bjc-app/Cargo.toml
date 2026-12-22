@@ -30,6 +30,8 @@ dirs = "6"
 num_cpus = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 epaint_default_fonts = "0.38"
+flate2 = "1"
+postcard = { version = "1", default-features = false, features = ["use-std"] }
 printpdf = { version = "0.7", default-features = false }
 rfd = "0.15"
 sha2 = "0.10"
