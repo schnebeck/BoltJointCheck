@@ -20,6 +20,8 @@
 //! states of Eq. (93). For a load ratio of zero the lower state is the
 //! preload alone; for a ratio above zero the model gives F_SAu and M_SAu
 //! under the loads times the ratio, and without them R9 is not evaluated.
+//! The bolt with the largest range counts, also where the loads press it;
+//! it can be another one than the bolt with the largest nominal stress.
 //!
 //! A ratio below zero reverses the loads, see `reversal`: the state with
 //! the larger stress of a bolt counts as the upper one, and the clamp loads
@@ -42,8 +44,8 @@
 
 use std::f64::consts::PI;
 
-use super::checks::Loading;
-use super::reversal::{self, reverses};
+use super::loading::{furthest, Loading};
+use super::reversal::{self, reverses, Added};
 use crate::calc::rigid::resultant;
 use crate::calc::CalcError;
 use crate::data::thread::Thread;
@@ -146,9 +148,12 @@ pub struct Taken {
     /// F_SAu and the nominal stress sigma_SAbu of that bolt under the
     /// lower working loads; none where the lower state is the preload.
     pub lower: Option<[f64; 2]>,
-    /// The bolt with the largest alternating stress under loads that
-    /// reverse and that stress; none for other loads.
+    /// The bolt with the largest alternating stress and that stress; none
+    /// where it is not evaluated.
     pub swing: Option<(usize, f64)>,
+    /// Largest mean additional force (F_SAo + F_SAu) / 2 of the bolts in N,
+    /// Eq. (172) of Blatt 1.
+    pub mean: f64,
     pub slip: Slip,
     /// The bolt with the smallest safety against slipping S_G of the model
     /// and that safety.
@@ -164,23 +169,12 @@ pub struct Taken {
 }
 
 impl Taken {
-    /// F_SAmax and the alternating stress (sigma_SAbo - sigma_SAbu) / 2,
-    /// sigma_SAbu = 0 for the preload alone; the mean additional force is
-    /// (F_SAo + F_SAu) / 2.
+    /// F_SAmax, the alternating stress and the mean additional force.
     pub fn loading(&self) -> Loading {
-        let additional = self.force.max(0.0);
-        let [lower_force, lower_stress] = self.lower.unwrap_or([0.0, 0.0]);
-        let (amplitude, mean) = if self.fatigue {
-            let mean = (additional + lower_force.max(0.0)) / 2.0;
-            let half = (self.stress - lower_stress).abs() / 2.0;
-            (self.swing.map_or(half, |(_, stress)| stress), mean)
-        } else {
-            (0.0, additional)
-        };
         Loading {
-            additional,
-            amplitude,
-            mean,
+            additional: self.force.max(0.0),
+            amplitude: self.swing.map_or(0.0, |(_, stress)| stress),
+            mean: self.mean,
             bending: self.bending_stress,
             axial: 0.0,
             stress: self.stress,
@@ -193,17 +187,8 @@ impl Taken {
     /// Takes the governing bolts of loads that reverse; unchanged without
     /// the lower state. The bending of the other state has the opposite
     /// sign, so its stress is that of the same fibre.
-    fn reversed(mut self, supplied: &Supplied, section: [f64; 2]) -> Taken {
-        let Some([forces, moments]) = &supplied.lower else {
-            return self;
-        };
-        let upper = supplied.forces.iter().zip(&supplied.moments);
-        let lower = forces.iter().zip(moments);
-        let states: Vec<_> = upper
-            .zip(lower)
-            .map(|(upper, lower)| [[*upper.0, *upper.1], [*lower.0, *lower.1]])
-            .collect();
-        let Some(found) = reversal::governing(&states, section) else {
+    fn reversed(mut self, states: &[[Added; 2]], section: [f64; 2]) -> Taken {
+        let Some(found) = reversal::governing(states, section) else {
             return self;
         };
         let [area, modulus] = section;
@@ -214,9 +199,44 @@ impl Taken {
         self.stress = reversal::nominal(found.upper, section);
         self.bending_stress = self.moment / modulus;
         self.lower = Some([force, force / area - moment.abs() / modulus]);
-        self.swing = Some(found.swing);
         self
     }
+
+    /// Takes the bolt with the largest range between its `states` and the
+    /// largest mean additional force; a bolt below its preload counts with
+    /// the preload alone.
+    fn swinging(mut self, states: &[[Added; 2]], section: [f64; 2], ratio: f64) -> Taken {
+        let range = |state: &[Added; 2]| reversal::half_range(*state, section, ratio);
+        let ranges: Vec<f64> = states.iter().map(range).collect();
+        self.swing = furthest(&ranges, self.bolt);
+        let mean = |[one, other]: &[Added; 2]| (one[0].max(0.0) + other[0].max(0.0)) / 2.0;
+        self.mean = states.iter().map(mean).fold(0.0, f64::max);
+        self
+    }
+}
+
+/// The loads of every bolt under the upper and the lower working loads. The
+/// lower state is the preload alone for a load ratio of zero; none where the
+/// model has to give it and does not.
+fn states(supplied: &Supplied, ratio: f64) -> Option<Vec<[Added; 2]>> {
+    let upper = supplied.forces.iter().zip(&supplied.moments);
+    let upper = upper.map(|(force, moment)| [*force, *moment]);
+    if ratio == 0.0 {
+        return Some(upper.map(|state| [state, [0.0; 2]]).collect());
+    }
+    let [forces, moments] = supplied.lower.as_ref()?;
+    let count = supplied.forces.len();
+    if forces.len() != count || moments.len() != count {
+        return None;
+    }
+    let lower = forces.iter().zip(moments);
+    let lower = lower.map(|(force, moment)| [*force, *moment]);
+    Some(
+        upper
+            .zip(lower)
+            .map(|(upper, lower)| [upper, lower])
+            .collect(),
+    )
 }
 
 fn slip(joint: &Joint, clamp: f64) -> Slip {
@@ -253,11 +273,12 @@ pub(super) fn take(
             bolt = index;
         }
     }
-    let lower = supplied.lower.as_ref().and_then(|[forces, moments]| {
-        let force = *forces.get(bolt)?;
-        Some([force, nominal(force, *moments.get(bolt)?)])
-    });
     let ratio = joint.assembly.load_ratio;
+    let states = states(supplied, ratio);
+    let lower = states.as_ref().filter(|_| ratio != 0.0).map(|states| {
+        let [_, [force, moment]] = states[bolt];
+        [force, nominal(force, moment)]
+    });
     let found = Taken {
         bolt,
         preload: supplied.preload,
@@ -265,9 +286,10 @@ pub(super) fn take(
         moment: supplied.moments[bolt].abs(),
         stress: stress(bolt),
         bending_stress: supplied.moments[bolt].abs() / modulus,
-        fatigue: ratio == 0.0 || lower.is_some(),
-        lower: lower.filter(|_| ratio != 0.0),
+        fatigue: states.is_some(),
+        lower,
         swing: None,
+        mean: supplied.forces[bolt].max(0.0),
         slip: slip(joint, supplied.clamp),
         opened: supplied.opened,
         slip_model: supplied.clamps.as_deref().and_then(|clamps| {
@@ -281,10 +303,15 @@ pub(super) fn take(
             smallest(&residuals)
         }),
     };
-    Ok(match reverses(ratio) {
-        true => found.reversed(supplied, [area, modulus]),
+    let Some(states) = states else {
+        return Ok(found);
+    };
+    let section = [area, modulus];
+    let found = match reverses(ratio) {
+        true => found.reversed(&states, section),
         false => found,
-    })
+    };
+    Ok(found.swinging(&states, section, ratio))
 }
 
 /// Index and value of the smallest entry; none for no entry.

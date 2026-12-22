@@ -15,8 +15,9 @@
 //!
 //! The bolts of one fastener type are tightened alike and verified together:
 //! among them the bolting point with the largest minimum assembly preload
-//! governs the preload, the largest axial load governs the stresses of the
-//! bolt, and slipping is checked at every bolting point. A joint with
+//! governs the preload, the largest axial load governs the working stress
+//! of the bolt, the one with the largest range of its load the alternating
+//! stress, and slipping is checked at every bolting point. A joint with
 //! several fastener types has one verification for each type in use.
 
 pub mod bearing;
@@ -34,6 +35,7 @@ pub mod equations_eccentric;
 pub mod fatigue;
 pub mod head_capacity;
 pub mod lift_off;
+pub mod loading;
 pub mod point;
 pub mod preload;
 mod report;
@@ -58,8 +60,9 @@ pub mod thermal;
 mod usable;
 pub mod yielding;
 
-use self::checks::{Checks, Loading};
+use self::checks::Checks;
 use self::eccentric::Eccentricity;
+use self::loading::{Factors, Loading};
 use self::preload::Preload;
 use self::resilience::Resilience;
 use self::supplied::{Supplied, Taken};
@@ -184,9 +187,13 @@ fn verify_variant(
         _ => {
             let bending = fastener.smallest_section(&thread).bending_modulus();
             let section = [thread.stress_area(), bending];
-            let factor = resilience.factor_bolt;
+            let own: Vec<f64> = own.iter().map(|found| found.factor_bolt).collect();
+            let factors = Factors {
+                deciding: resilience.factor_bolt,
+                own: &own,
+            };
             let ratio = assembly.load_ratio;
-            Loading::of_axial(factor, &axial, ratio, section, eccentric.as_ref())
+            Loading::of_axial(factors, &axial, ratio, section, eccentric.as_ref())
         }
     };
     // The smallest preload in service, F_Mzul / alpha_A - F_Z - Delta F_Vth

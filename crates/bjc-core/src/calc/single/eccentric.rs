@@ -140,22 +140,16 @@ impl Eccentricity {
         (self.bending[0] * axial + self.bending[1]).abs()
     }
 
-    /// Additional stress sigma_SAb in N/mm^2 at the axial load `axial`
-    /// together with M_B, Eq. (186).
-    pub fn stress(&self, axial: f64) -> f64 {
-        let [area, modulus] = self.section;
-        self.added_load(axial) / area + self.bolt_moment(axial) / modulus
-    }
-
     /// Additional bolt load F_SA in N at the axial load `axial` together
     /// with M_B, Eq. (96).
     pub fn added_load(&self, axial: f64) -> f64 {
         self.additional_factor * axial + self.moment_load
     }
 
-    /// Amount of the additional stress at the axial load `axial`, also
-    /// where the load relieves the bolt.
-    pub fn stress_amount(&self, axial: f64) -> f64 {
+    /// Amount of the additional stress sigma_SAb in N/mm^2 at the axial
+    /// load `axial` together with M_B, Eq. (186), in the fibre where
+    /// tension and bending add up; also where the load relieves the bolt.
+    pub fn stress(&self, axial: f64) -> f64 {
         let [area, modulus] = self.section;
         self.added_load(axial).abs() / area + self.bolt_moment(axial) / modulus
     }

@@ -40,9 +40,9 @@ pub fn larger(value: f64, ratio: f64) -> f64 {
 
 /// Additional load of one bolt from a model: the force in N and the
 /// amount of the bending moment in N mm.
-type Added = [f64; 2];
+pub type Added = [f64; 2];
 
-/// The states of the bolts under loads that reverse.
+/// The states of the governing bolt of a model under loads that reverse.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Reversed {
     /// The bolt with the largest nominal stress in one of the states.
@@ -50,9 +50,6 @@ pub struct Reversed {
     /// Its load in that state and in the other one.
     pub upper: Added,
     pub other: Added,
-    /// The bolt with the largest alternating stress and that stress in
-    /// N/mm^2.
-    pub swing: (usize, f64),
 }
 
 /// Nominal stress of a load on the stress area and the section modulus,
@@ -61,47 +58,38 @@ pub fn nominal([force, moment]: Added, [area, modulus]: [f64; 2]) -> f64 {
     force / area + moment.abs() / modulus
 }
 
-/// Half the range of the stress between two states whose moments point in
-/// opposite directions.
-fn half_range(first: Added, second: Added, [area, modulus]: [f64; 2]) -> f64 {
+/// Half the range of the stress between two load states, in the fibre
+/// where it is largest: the change of the bending counts there with the
+/// sign of the change of the force. The amounts of both moments add up
+/// where the loads reverse and with them the moments.
+pub fn half_range([first, second]: [Added; 2], [area, modulus]: [f64; 2], ratio: f64) -> f64 {
     let force = (first[0] - second[0]).abs();
-    let moment = first[1].abs() + second[1].abs();
+    let [one, other] = [first[1].abs(), second[1].abs()];
+    let moment = if reverses(ratio) {
+        one + other
+    } else {
+        (one - other).abs()
+    };
     (force / area + moment / modulus) / 2.0
 }
 
-/// The governing bolts of a model with the loads `states` of every bolt
+/// The governing bolt of a model with the loads `states` of every bolt
 /// under the upper and the lower working loads; none without a bolt.
 pub fn governing(states: &[[Added; 2]], section: [f64; 2]) -> Option<Reversed> {
-    let ordered = |[first, second]: [Added; 2]| {
-        if nominal(second, section) > nominal(first, section) {
-            [second, first]
+    let ordered = |(bolt, [first, second]): (usize, &[Added; 2])| {
+        let [upper, other] = if nominal(*second, section) > nominal(*first, section) {
+            [*second, *first]
         } else {
-            [first, second]
-        }
+            [*first, *second]
+        };
+        Reversed { bolt, upper, other }
     };
-    let mut found: Option<Reversed> = None;
-    for (bolt, state) in states.iter().enumerate() {
-        let [upper, other] = ordered(*state);
-        let swing = (bolt, half_range(upper, other, section));
-        let own = Reversed {
-            bolt,
-            upper,
-            other,
-            swing,
-        };
-        let Some(best) = found.as_mut() else {
-            found = Some(own);
-            continue;
-        };
-        let widest = if swing.1 > best.swing.1 {
-            swing
+    let bolts = states.iter().enumerate().map(ordered);
+    bolts.reduce(|best, next| {
+        if nominal(next.upper, section) > nominal(best.upper, section) {
+            next
         } else {
-            best.swing
-        };
-        if nominal(upper, section) > nominal(best.upper, section) {
-            *best = own;
+            best
         }
-        best.swing = widest;
-    }
-    found
+    })
 }
