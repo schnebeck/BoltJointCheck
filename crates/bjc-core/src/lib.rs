@@ -42,6 +42,7 @@ pub mod project;
 pub mod reference_case;
 pub mod replace_file;
 pub mod seat;
+pub mod series;
 pub mod shank;
 pub mod shearing;
 pub mod sizing;
