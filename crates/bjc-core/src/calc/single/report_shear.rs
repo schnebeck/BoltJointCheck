@@ -7,7 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::report_checks::verdict;
+use super::report_checks::{unproven, verdict};
 use super::shear::{Shear, SHEAR_SAFETY_REQUIRED};
 use super::Verification;
 use crate::model::{Bolt, Joint};
@@ -48,6 +48,7 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
     if let Some(bearing) = &shear.bearing {
         rows.push(safety_row("sym.hole_safety", bearing.safety, 1.0));
     }
+    rows.extend(unproven(STEP, "sym.hole_needed", shear.unproven_proof));
     rows
 }
 

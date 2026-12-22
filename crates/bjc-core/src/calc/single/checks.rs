@@ -80,6 +80,9 @@ pub struct Checks {
     pub nut_carries: Option<bool>,
     /// R11 of a tapped thread joint: length of engagement. None with a nut.
     pub engagement: Option<Engagement>,
+    /// Least shear strength that the hot body with the internal thread needs
+    /// while its strengths at the operating temperature are not known.
+    pub engagement_unproven: Option<f64>,
     /// Smallest safety S_G against slipping and the index of its bolt, (R12/4).
     pub slip: Option<(usize, f64)>,
     /// Safety S_G,erf against slipping that the user requires.
@@ -92,6 +95,15 @@ pub struct Checks {
     /// Preloads after the first loading of a bolt tightened beyond the
     /// yield point.
     pub yielding: Option<Yielding>,
+}
+
+impl Checks {
+    /// Least p_G that the hot bodies and washers need whose value at the
+    /// operating temperature is not known.
+    pub fn pressure_unproven(&self) -> Option<f64> {
+        let open = self.bearings.iter().filter_map(Bearing::unproven);
+        open.max_by(f64::total_cmp)
+    }
 }
 
 fn smallest_slip_safety(preload: &Preload) -> Option<(usize, f64)> {
@@ -168,6 +180,7 @@ pub fn checks(
         pressure_safety: worst.safety,
         nut_carries,
         engagement: None,
+        engagement_unproven: None,
         slip: smallest_slip_safety(preload),
         slip_required: joint.assembly.slip_required,
         head_capacity: head_capacity(fastener, thread, loads.load),

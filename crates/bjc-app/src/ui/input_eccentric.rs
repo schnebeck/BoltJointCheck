@@ -157,7 +157,7 @@ pub(super) fn guideline(
 }
 
 /// A derived value; a large one as a whole number.
-fn derived_text(value: f64) -> String {
+pub(super) fn derived_text(value: f64) -> String {
     if value.abs() >= WHOLE_FROM {
         plain_number(value.round())
     } else {

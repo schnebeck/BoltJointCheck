@@ -13,31 +13,51 @@ use crate::table::{Cell, Column, ResultTable};
 
 const UNIT_STRESS: &str = "MPa";
 
-fn row(bearing: &Bearing) -> Vec<Cell> {
-    vec![
+/// p_G in service, or the least one that the surface needs.
+fn working_limit(bearing: &Bearing) -> Cell {
+    let known = bearing.limit_working.map(Cell::Number);
+    known.unwrap_or(Cell::AtLeast(bearing.pressure_working))
+}
+
+/// `hot` adds the column of the limiting pressures in service.
+fn row(bearing: &Bearing, hot: bool) -> Vec<Cell> {
+    let found = match bearing.unproven() {
+        Some(_) => Cell::Label("verdict.unproven"),
+        None => verdict(bearing.safety >= 1.0),
+    };
+    let mut cells = vec![
         Cell::Label(bearing.face.key()),
         Cell::Number(bearing.area),
         Cell::Number(bearing.pressure_assembly),
         Cell::Number(bearing.pressure_working),
         Cell::Number(bearing.limit),
-        Cell::Number(bearing.safety),
-        verdict(bearing.safety >= 1.0),
-    ]
+    ];
+    cells.extend(hot.then(|| working_limit(bearing)));
+    cells.extend([Cell::Number(bearing.safety), found]);
+    cells
 }
 
 pub fn table(bearings: &[Bearing]) -> ResultTable {
+    let hot = bearings
+        .iter()
+        .any(|bearing| bearing.limit_working != Some(bearing.limit));
+    let mut columns = vec![
+        Column::text("col.face"),
+        Column::number("col.bearing_area", "mm^2", 1),
+        Column::number("col.pressure_assembly", UNIT_STRESS, 1),
+        Column::number("col.pressure_working", UNIT_STRESS, 1),
+        Column::number("col.limit_pressure", UNIT_STRESS, 0),
+    ];
+    let service = Column::number("col.limit_pressure_hot", UNIT_STRESS, 0);
+    columns.extend(hot.then_some(service));
+    columns.extend([
+        Column::number("col.pressure_safety", "", 2),
+        Column::text("col.result"),
+    ]);
     ResultTable {
         title: "table.bearings",
         subject: String::new(),
-        columns: vec![
-            Column::text("col.face"),
-            Column::number("col.bearing_area", "mm^2", 1),
-            Column::number("col.pressure_assembly", UNIT_STRESS, 1),
-            Column::number("col.pressure_working", UNIT_STRESS, 1),
-            Column::number("col.limit_pressure", UNIT_STRESS, 0),
-            Column::number("col.pressure_safety", "", 2),
-            Column::text("col.result"),
-        ],
-        rows: bearings.iter().map(row).collect(),
+        columns,
+        rows: bearings.iter().map(|bearing| row(bearing, hot)).collect(),
     }
 }

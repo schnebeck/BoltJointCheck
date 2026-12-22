@@ -68,5 +68,12 @@ impl Lines<'_> {
             let name = fill("report.washer_value", &[tr(place), tr(key)]);
             self.text(&name, unit, |kind| pick(kind).map(field).map(number));
         }
+        let name = fill(
+            "report.washer_value",
+            &[tr(place), tr("assembly.washer_limit_hot")],
+        );
+        self.text(&name, UNIT_STRESS, |kind| {
+            pick(kind)?.limit_pressure_hot.map(number)
+        });
     }
 }

@@ -31,6 +31,7 @@ pub mod fem_solid;
 pub mod fittings;
 pub mod geometry;
 pub mod groove;
+pub mod hot_body;
 pub mod introduction;
 pub mod material;
 pub mod model;

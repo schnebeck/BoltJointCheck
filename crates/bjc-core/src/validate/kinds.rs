@@ -49,6 +49,12 @@ impl IssueKind {
             | IssueKind::RingFill
             | IssueKind::RingWall
             | IssueKind::BodyTemperature
+            | IssueKind::BodyRelaxation
+            | IssueKind::HotStrengthMissing
+            | IssueKind::HotStrengthRange
+            | IssueKind::HotStrengthHigh
+            | IssueKind::HotSourceMissing
+            | IssueKind::WasherHotMissing
             | IssueKind::ProofStressMissing
             | IssueKind::ExpansionMissing
             | IssueKind::BoltTemperature
@@ -84,6 +90,12 @@ impl IssueKind {
             | IssueKind::RingFill
             | IssueKind::RingWall
             | IssueKind::BodyTemperature
+            | IssueKind::BodyRelaxation
+            | IssueKind::HotStrengthMissing
+            | IssueKind::HotStrengthRange
+            | IssueKind::HotStrengthValue
+            | IssueKind::HotStrengthHigh
+            | IssueKind::HotSourceMissing
             | IssueKind::ProofStressMissing
             | IssueKind::ExpansionMissing => Section::Bodies,
             IssueKind::NoBolts

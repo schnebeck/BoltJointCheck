@@ -35,6 +35,7 @@ fn sleeve() -> Joint {
         groove: None,
         temperature: bjc_core::model::ROOM_TEMPERATURE,
         modulus_hot: None,
+        hot: Default::default(),
     });
     joint
 }

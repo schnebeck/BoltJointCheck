@@ -16,6 +16,7 @@ mod fasteners;
 mod fem;
 pub mod fem_shape;
 mod groove;
+mod hot_body;
 mod kinds;
 mod oring;
 mod plate;
@@ -248,9 +249,31 @@ pub enum IssueKind {
     /// Subject: the body. Values: diameter of the wall the ring rests at,
     /// that diameter in DIN ISO 3601-2, Table 7.
     RingWall,
-    /// Subject: the body. Values: operating temperature, the limit of the
-    /// range of `temperature_range` it passes.
+    /// Subject: the body. Values: operating temperature, the lowest one
+    /// without this finding.
     BodyTemperature,
+    /// Subject: the body. The preload drops with time by creep of the body.
+    /// Values: operating temperature, the temperature from which it counts.
+    BodyRelaxation,
+    /// Subject: the body. A check in service reads a strength that is not
+    /// known at the operating temperature. Values: operating temperature,
+    /// the highest one at which the strengths of room temperature hold.
+    HotStrengthMissing,
+    /// Subject: the body. Values: operating temperature, the highest one at
+    /// which the stated strengths hold.
+    HotStrengthRange,
+    /// Subject: the body. Values: a stated strength that is not positive,
+    /// zero.
+    HotStrengthValue,
+    /// Subject: the body. Values: a stated strength in the heat, the lower
+    /// one at room temperature.
+    HotStrengthHigh,
+    /// Subject: the body. Strengths in the heat are stated without a source.
+    HotSourceMissing,
+    /// Subject: the fastener type. The limiting pressure of a washer is not
+    /// known at the operating temperature. Values: that temperature, the
+    /// highest one at which the value of room temperature holds.
+    WasherHotMissing,
     /// The material of the body has no 0.2 % proof stress.
     ProofStressMissing,
     /// The material of a body away from room temperature has no expansion
@@ -373,6 +396,7 @@ pub fn validate(joint: &Joint) -> Vec<Issue> {
     adjoining::check(joint, &mut issues);
     groove::check(joint, &mut issues);
     temperature::check(joint, &mut issues);
+    hot_body::check(joint, &mut issues);
     tightening::check(joint, &mut issues);
     plate::check(joint, &mut issues);
     issues

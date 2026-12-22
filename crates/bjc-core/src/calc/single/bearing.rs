@@ -14,6 +14,12 @@
 //! standard washer spreads the pressure to the diameter d_Wa of Eq. (194),
 //! which cannot exceed the outside diameter of the washer.
 //!
+//! The assembled state is held against p_G at room temperature, the working
+//! state against p_G at the operating temperature. Where that is not known,
+//! the working state is held against the value at room temperature, which it
+//! must not pass either, and the surface counts as unproven, see
+//! `crate::hot_body`.
+//!
 //! A countersunk head bears on the cone of its countersink. Its pressure
 //! is taken on the bearing ring projected on the plane across the axis,
 //! pi/4 (d_k^2 - D_i^2), an assumption outside VDI 2230.
@@ -60,6 +66,8 @@ pub struct Bearing {
     pub area: f64,
     /// Limiting surface pressure p_G of the softer partner.
     pub limit: f64,
+    /// p_G at the operating temperature; none while it is not known.
+    pub limit_working: Option<f64>,
     /// Surface pressure p_Mmax in the assembled state, (R10/1).
     pub pressure_assembly: f64,
     /// Surface pressure p_Bmax in the working state, (R10/2).
@@ -68,27 +76,43 @@ pub struct Bearing {
     pub safety: f64,
 }
 
+impl Bearing {
+    /// Least p_G that the surface needs in service while the value of its
+    /// material at the operating temperature is not known; none for a
+    /// surface that fails without it.
+    pub fn unproven(&self) -> Option<f64> {
+        let open = self.limit_working.is_none() && self.safety >= 1.0;
+        open.then_some(self.pressure_working)
+    }
+}
+
+/// p_G at room temperature and at the operating temperature.
+type Limits = (f64, Option<f64>);
+
+/// The washer with its own p_G at the temperature of the bolt `fastener`.
+fn with_limits<'a>(washer: &'a Washer, fastener: &Fastener) -> (&'a Washer, Limits) {
+    let working = washer.working_limit_pressure(fastener.temperature);
+    (washer, (washer.limit_pressure, working))
+}
+
 /// Surfaces of one side: the faces without washer, on the washer and of the
 /// washer on the part, each with its area and limiting pressure.
 fn side(
     hole: f64,
     bearing_diameter: f64,
-    washer: Option<&Washer>,
-    part_limit: f64,
+    washer: Option<(&Washer, Limits)>,
+    part: Limits,
     faces: [Face; 3],
-) -> Vec<(Face, f64, f64)> {
+) -> Vec<(Face, f64, Limits)> {
     let ring = |outer: f64, inner: f64| circle_area(outer) - circle_area(inner);
-    let Some(washer) = washer else {
+    let Some((washer, own)) = washer else {
         let area = ring(bearing_diameter, hole);
-        return vec![(faces[0], area, part_limit)];
+        return vec![(faces[0], area, part)];
     };
     let on_washer = ring(bearing_diameter.min(washer.outer), washer.inner);
     let spread = bearing_diameter + WASHER_SPREAD * washer.thickness;
     let on_part = ring(spread.min(washer.outer), hole.max(washer.inner));
-    vec![
-        (faces[1], on_washer, washer.limit_pressure),
-        (faces[2], on_part, part_limit),
-    ]
+    vec![(faces[1], on_washer, own), (faces[2], on_part, part)]
 }
 
 /// All bearing surfaces of a bolting point of the type `fastener` under the
@@ -103,12 +127,18 @@ pub fn bearings(
     let kind = joint.assembly.joint_kind;
     let hole = fastener.bearing_inner();
     // The head bears on the last body, the nut on the first one.
-    let limit = |body: Option<&Body>| body.map(|body| body.material.limit_pressure);
+    let limit = |body: Option<&Body>| {
+        body.map(|body| {
+            let working = body.working_limit_pressure();
+            (body.material.limit_pressure, working)
+        })
+    };
     let head_limit = limit(joint.bodies.last()).ok_or(CalcError::BearingArea)?;
     let nut_limit = limit(joint.bodies.first()).ok_or(CalcError::BearingArea)?;
     let head_faces = [Face::HeadOnPart, Face::HeadOnWasher, Face::HeadWasherOnPart];
     let nut_faces = [Face::NutOnPart, Face::NutOnWasher, Face::NutWasherOnPart];
     let head_washer = fastener.washer_head.as_ref();
+    let head_washer = head_washer.map(|washer| with_limits(washer, fastener));
     let head = fastener.head_diameter;
     let mut surfaces = match fastener.cone() {
         Some(cone) => {
@@ -120,21 +150,25 @@ pub fn bearings(
     if kind.has_nut() {
         let diameter = fastener.nut.bearing_diameter;
         let washer = fastener.nut_washer(kind);
+        let washer = washer.map(|washer| with_limits(washer, fastener));
         surfaces.extend(side(hole, diameter, washer, nut_limit, nut_faces));
     }
     if surfaces.iter().any(|surface| surface.1 <= 0.0) {
         return Err(CalcError::BearingArea);
     }
-    let bearing = |(face, area, limit): (Face, f64, f64)| {
+    let bearing = |(face, area, (limit, limit_working)): (Face, f64, Limits)| {
         let pressure_assembly = preload / area;
         let pressure_working = bolt_load / area;
+        let assembled = limit / pressure_assembly;
+        let working = limit_working.unwrap_or(limit) / pressure_working.max(0.0);
         Bearing {
             face,
             area,
             limit,
+            limit_working,
             pressure_assembly,
             pressure_working,
-            safety: limit / pressure_assembly.max(pressure_working),
+            safety: assembled.min(working),
         }
     };
     Ok(surfaces.into_iter().map(bearing).collect())

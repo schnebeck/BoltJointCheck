@@ -15,6 +15,7 @@ use crate::data::hot_moduli;
 use crate::fastener::Fastener;
 use crate::fem::FemSetup;
 use crate::groove::Groove;
+use crate::hot_body::HotStrength;
 use crate::material::Material;
 pub use crate::pattern::{Bolt, Layout, LayoutKind, Pattern};
 
@@ -61,6 +62,9 @@ pub struct Body {
     /// derived value of `Body::hot_modulus`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub modulus_hot: Option<f64>,
+    /// Strengths at the operating temperature that the user states.
+    #[serde(default, skip_serializing_if = "HotStrength::is_empty")]
+    pub hot: HotStrength,
 }
 
 impl Body {

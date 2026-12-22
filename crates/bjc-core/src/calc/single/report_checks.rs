@@ -37,6 +37,20 @@ pub(super) fn slip_verdict(safety: f64, required: f64) -> Cell {
     }
 }
 
+/// A check in service without a strength at the operating temperature: the
+/// least strength it needs in place of a verdict on it.
+pub(super) fn unproven(step: &str, key: &'static str, needed: Option<f64>) -> Option<Vec<Cell>> {
+    needed.map(|value| {
+        vec![
+            Cell::text(step),
+            Cell::Label(key),
+            Cell::Number(value),
+            Cell::text(UNIT_STRESS),
+            Cell::Label("verdict.unproven"),
+        ]
+    })
+}
+
 /// Row of a verification: step of the standard, quantity, value, unit, verdict.
 pub(super) fn check(
     step: &str,
@@ -137,7 +151,11 @@ pub(super) fn table(result: &Verification, bolts: &[Bolt], nut: &Nut) -> ResultT
             at_least_one,
         ),
     ]);
+    let needed = checks.pressure_unproven();
+    rows.extend(unproven("R10", "sym.pressure_needed", needed));
     rows.extend(report_parts::strength_rows(checks, nut));
+    let needed = checks.engagement_unproven;
+    rows.extend(unproven("R11", "sym.engagement_needed", needed));
     rows.extend(report_parts::slip_rows(result, bolts));
     rows.extend(report_shear::rows(result));
     let complete = |row: Vec<Cell>| report_bounds::complete(row, result, bolts);

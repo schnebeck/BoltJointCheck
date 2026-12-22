@@ -34,6 +34,7 @@ pub mod input_fem_solid;
 mod input_fittings;
 mod input_groove;
 mod input_group;
+mod input_hot_bodies;
 pub mod input_issues;
 mod input_loading;
 mod input_loads;

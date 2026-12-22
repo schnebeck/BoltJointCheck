@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::assembly::StrengthClass;
 use crate::data::parts;
 use crate::data::strength::nominal_tensile_strength;
+use crate::hot_body::is_hot;
 
 /// Proportions of a washer whose size the standard does not list, over d.
 const PLAIN_INNER: f64 = 1.1;
@@ -34,6 +35,10 @@ pub struct Washer {
     pub limit_pressure: f64,
     /// Young's modulus of the washer.
     pub modulus: f64,
+    /// Limiting surface pressure at the operating temperature of the bolt;
+    /// none while it is not known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit_pressure_hot: Option<f64>,
 }
 
 impl Washer {
@@ -48,12 +53,22 @@ impl Washer {
             thickness,
             limit_pressure,
             modulus: WASHER_MODULUS,
+            limit_pressure_hot: None,
+        }
+    }
+
+    /// p_G in service of a washer that has the temperature of its bolt.
+    pub fn working_limit_pressure(&self, temperature: f64) -> Option<f64> {
+        match is_hot(temperature) {
+            true => self.limit_pressure_hot,
+            false => Some(self.limit_pressure),
         }
     }
 
     pub fn usable(&self) -> bool {
         let sizes = self.inner > 0.0 && self.outer > self.inner && self.thickness > 0.0;
-        sizes && self.limit_pressure > 0.0 && self.modulus > 0.0
+        let hot = self.limit_pressure_hot.is_none_or(|value| value > 0.0);
+        sizes && self.limit_pressure > 0.0 && self.modulus > 0.0 && hot
     }
 }
 

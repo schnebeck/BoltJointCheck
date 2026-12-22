@@ -75,8 +75,10 @@ pub fn of_check(key: &str, kind: &Fastener, limits: &[Limit]) -> Standing {
     let grooved = limits.iter().any(|limit| matches!(limit, Limit::Groove(_)));
     match key {
         // Nut and length of engagement do not depend on the bolt loads.
-        "sym.nut_class" | "sym.engagement_ratio" => Standing::Guideline,
-        "sym.pressure_safety" | "sym.head_safety" if kind.head_kind == HeadKind::Countersunk => {
+        "sym.nut_class" | "sym.engagement_ratio" | "sym.engagement_needed" => Standing::Guideline,
+        "sym.pressure_safety" | "sym.pressure_needed" | "sym.head_safety"
+            if kind.head_kind == HeadKind::Countersunk =>
+        {
             Standing::Assumption
         }
         "sym.clamp_residual_min" | "sym.slip_safety" | "sym.slip_global" if grooved => {

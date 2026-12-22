@@ -35,7 +35,8 @@ pub fn color(visuals: &Visuals, cell: &Cell) -> Option<Color32> {
 
 /// The color of a written verdict; none for any other text.
 pub(super) fn color_of(visuals: &Visuals, text: &str) -> Option<Color32> {
-    let keys = [FULFILLED, FAILED, verdict::WARNED, verdict::PARTLY_OPEN];
+    let warnings = [verdict::WARNED, verdict::PARTLY_OPEN, verdict::UNPROVEN];
+    let keys = [FULFILLED, FAILED].into_iter().chain(warnings);
     let key = keys.into_iter().find(|key| tr(key) == text)?;
     color(visuals, &Cell::Label(key))
 }

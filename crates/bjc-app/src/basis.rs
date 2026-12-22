@@ -71,6 +71,7 @@ fn single(joint: &Joint) -> Vec<&'static str> {
         (tapped, "basis.engagement"),
         (transverse(joint), "basis.slipped"),
         (is_warm, "basis.thermal"),
+        (is_warm, "basis.hot_strength"),
         (!is_warm, "basis.room"),
     ];
     let holds = points.into_iter().filter(|(holds, _)| *holds);
@@ -94,7 +95,6 @@ pub fn omitted(joint: &Joint, fem: bool) -> Vec<&'static str> {
         (!fem, "basis.without_bending"),
         (!fem, "basis.without_opening"),
         (true, "basis.without_relaxation"),
-        (is_warm && !fem, "basis.without_heat"),
         (is_warm && fem, "basis.without_temperature"),
         (true, "basis.without_loosening"),
         (true, "basis.without_parts"),

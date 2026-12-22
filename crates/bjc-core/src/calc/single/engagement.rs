@@ -19,6 +19,12 @@
 //! The thread has to carry the breaking force R_m,max A_S of the bolt. For
 //! a hollow bolt the guideline sets this force to F_Mzul, example B3, and
 //! calls the result an estimate that a test has to confirm.
+//!
+//! At its operating temperature the body counts with its strengths there,
+//! the bolt with those of room temperature: it then breaks at the largest
+//! load, which asks for the longest engagement. While the strengths of the
+//! body at that temperature are not known, `unproven_shear` names the ones
+//! it needs.
 
 use std::f64::consts::PI;
 
@@ -28,6 +34,7 @@ use crate::data::strength;
 use crate::data::thread::Thread;
 use crate::data::tolerance;
 use crate::geometry::edge_distance;
+use crate::hot_body::is_hot;
 use crate::model::Joint;
 
 /// Largest tensile strength of the bolt over the minimum one.
@@ -36,6 +43,9 @@ const STRENGTH_SCATTER: f64 = 1.2;
 const SUPPLEMENT_PITCHES: f64 = 2.0;
 /// Range of s / d in which Eq. (201) gives C_1; above it C_1 is 1.
 const MATERIAL_RANGE: [f64; 2] = [1.4, 1.9];
+/// Halvings of the search for the least strength; they leave an error
+/// below one part in ten thousand.
+const HALVINGS: usize = 14;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Engagement {
@@ -120,13 +130,59 @@ fn material_diameter(joint: &Joint, kind: usize) -> f64 {
 }
 
 /// Engagement of the bolts of the fastener type `kind`, which the joint
-/// holds. `clamp_length` is l_K. The joint is a tapped thread joint with a
+/// holds, in the assembled state or in service, whichever asks for more.
+/// `values` are l_K and F_Mzul. The joint is a tapped thread joint with a
 /// first body and at least one bolt of the type.
 pub fn engagement(
     joint: &Joint,
     kind: usize,
     thread: &Thread,
+    values: [f64; 2],
+) -> Result<Engagement, CalcError> {
+    let body = &joint.bodies[0];
+    let cold = [body.material.tensile_strength, body.material.shear_strength];
+    let hot = body.working_thread_strength().unwrap_or(cold);
+    let least = [cold[0].min(hot[0]), cold[1].min(hot[1])];
+    with_strengths(joint, kind, thread, values, least)
+}
+
+/// Least shear strength tau_B that the hot body needs while its strengths
+/// at the operating temperature are not known, with R_m lower in the same
+/// proportion; none where they are known or the thread fails without them.
+pub fn unproven_shear(
+    joint: &Joint,
+    kind: usize,
+    thread: &Thread,
+    values: [f64; 2],
+) -> Option<f64> {
+    let body = joint.bodies.first()?;
+    if !is_hot(body.temperature) || body.working_thread_strength().is_some() {
+        return None;
+    }
+    let [tensile, shear] = [body.material.tensile_strength, body.material.shear_strength];
+    let holds = |share: f64| {
+        let strengths = [share * tensile, share * shear];
+        let found = with_strengths(joint, kind, thread, values, strengths);
+        found.is_ok_and(|found| found.fulfilled())
+    };
+    if !holds(1.0) {
+        return None;
+    }
+    let mut range = [0.0, 1.0];
+    for _ in 0..HALVINGS {
+        let middle = (range[0] + range[1]) / 2.0;
+        range[usize::from(holds(middle))] = middle;
+    }
+    Some(range[1] * shear)
+}
+
+/// Engagement with R_m and tau_B of the body with the internal thread.
+fn with_strengths(
+    joint: &Joint,
+    kind: usize,
+    thread: &Thread,
     [clamp_length, permitted]: [f64; 2],
+    [tensile_strength, shear_strength]: [f64; 2],
 ) -> Result<Engagement, CalcError> {
     let fastener = &joint.fasteners[kind];
     let below = fastener.length_below_bearing() - clamp_length;
@@ -142,7 +198,7 @@ pub fn engagement(
         thread.d2,
         internal_minor,
         thread.pitch,
-        joint.bodies[0].material.tensile_strength,
+        tensile_strength,
         bolt_strength,
     );
     let material_ratio = material_diameter(joint, kind) / thread.d;
@@ -156,10 +212,7 @@ pub fn engagement(
         let shear =
             overlap(thread, limits.major_min, limits.internal_pitch_max) * PI * limits.major_min
                 / thread.pitch;
-        (
-            internal_factor(strength_ratio),
-            joint.bodies[0].material.shear_strength * shear,
-        )
+        (internal_factor(strength_ratio), shear_strength * shear)
     } else {
         let shear = overlap(thread, limits.pitch_min, limits.internal_minor_max)
             * PI
