@@ -15,12 +15,25 @@ use crate::fem_progress::step_line;
 use crate::fem_run::State;
 use crate::i18n::{fill, tr};
 use crate::session::{Notice, Session};
-use crate::ui::{files, speed_panel};
+use crate::ui::{files, series_window, speed_panel};
 
 /// Size of the button below the view, in points.
 const ACTION_SIZE: Vec2 = Vec2::new(320.0, 32.0);
+/// Least width of the button that calculates.
+const LEAST_ACTION: f32 = 160.0;
+const SERIES_SIZE: Vec2 = Vec2::new(150.0, 32.0);
 
-/// Button below the view that checks the input and runs the calculations.
+fn series(ui: &mut Ui, session: &Session, running: bool) {
+    let bolts = !session.joint.used_fasteners().is_empty();
+    let button = Button::new(tr("series.title")).min_size(SERIES_SIZE);
+    let button = ui.add_enabled(bolts && !running, button);
+    if button.on_hover_text(tr("series.open_hint")).clicked() {
+        series_window::open(ui.ctx(), session);
+    }
+}
+
+/// Buttons below the view: the one that checks the input and runs the
+/// calculations, and the one for a series of variants.
 pub fn action(ui: &mut Ui, session: &mut Session) {
     ui.add_space(6.0);
     let running = session.computes();
@@ -28,11 +41,18 @@ pub fn action(ui: &mut Ui, session: &mut Session) {
         true => ("action.cancel", "action.cancel_hint"),
         false => ("action.run", "action.run_hint"),
     };
-    ui.vertical_centered(|ui| {
+    ui.horizontal(|ui| {
+        // Both buttons stand in the middle of the panel; in a narrow one
+        // the wider button gives way.
+        let beside = SERIES_SIZE.x + ui.spacing().item_spacing.x;
+        let room = ui.available_width();
+        let width = ACTION_SIZE.x.min(room - beside).max(LEAST_ACTION);
+        ui.add_space(((room - beside - width) / 2.0).max(0.0));
         let label = RichText::new(tr(text)).strong();
         let pressed = ui
-            .add_sized(ACTION_SIZE, Button::new(label))
+            .add_sized([width, ACTION_SIZE.y], Button::new(label).truncate())
             .on_hover_text(tr(hint));
+        series(ui, session, running);
         if !pressed.clicked() {
             return;
         }

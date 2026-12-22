@@ -17,6 +17,7 @@ use super::entry::Listed;
 use crate::i18n::tr;
 use crate::opening::is_project;
 use crate::report::csv;
+use crate::series::projects::Member;
 
 pub const PDF: &str = "pdf";
 /// Bounds of the longest calculation of one project, in seconds.
@@ -24,7 +25,7 @@ const LIMITS: [u64; 2] = [1, 24 * 3600];
 /// Most project files that one folder adds.
 const FOLDER_LIMIT: usize = 1000;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Plan {
     pub projects: Vec<Listed>,
@@ -88,8 +89,21 @@ impl Plan {
             self.folder = Some(beside.join(tr("queue.folder")));
         }
         let name = self.free_name(&path);
-        self.projects.push(Listed { path, name });
+        self.projects.push(Listed {
+            path,
+            name,
+            member: None,
+        });
         self.projects.last()
+    }
+
+    /// Adds a variant of a series.
+    pub fn add_member(&mut self, path: &Path, member: Member) {
+        if self.add(path).is_some() {
+            if let Some(listed) = self.projects.last_mut() {
+                listed.member = Some(member);
+            }
+        }
     }
 
     /// Takes a project off the list; its files stay.

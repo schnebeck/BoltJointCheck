@@ -12,7 +12,8 @@ use crate::fem_messages::failure_text;
 use crate::fem_run::{Failure, State};
 use crate::i18n::{fill, tr};
 use crate::markup;
-use crate::report::{margins, safeties};
+use crate::report::margins::Margin;
+use crate::report::safeties;
 use crate::session::Session;
 use crate::verdict::{self, Outcome};
 use crate::verified::check_tables;
@@ -53,19 +54,33 @@ pub fn judged(session: &Session) -> (Ending, String) {
     (ending, markup::written(&lines.join("\n")))
 }
 
-/// The check with the smallest reserve: its step, its quantity and in a
-/// joint of several types the type.
-pub fn tightest(session: &Session) -> Option<Tightest> {
-    let checked = session.checked()?;
+/// The checks that have a reserve: step, quantity and in a joint of several
+/// types the type of each.
+pub fn margins(session: &Session) -> Vec<Tightest> {
+    let Some(checked) = session.checked() else {
+        return Vec::new();
+    };
     let tables = check_tables(session, checked);
     if tables.is_empty() {
-        return None;
+        return Vec::new();
     }
     let (_, found) = safeties::table(session, checked, &tables);
-    let (tight, reserve) = margins::tightest(&found)?;
-    let mut check = format!("{} {}", tight.step, tight.quantity);
-    if !tight.subject.is_empty() {
-        check = format!("{check} ({})", tight.subject);
-    }
-    Some(Tightest { check, reserve })
+    let named = |margin: &Margin| {
+        let mut check = format!("{} {}", margin.step, margin.quantity);
+        if !margin.subject.is_empty() {
+            check = format!("{check} ({})", margin.subject);
+        }
+        Some(Tightest {
+            check,
+            reserve: margin.share?,
+        })
+    };
+    found.iter().filter_map(named).collect()
+}
+
+/// The check with the smallest reserve.
+pub fn tightest(margins: &[Tightest]) -> Option<Tightest> {
+    let least = margins.iter();
+    let least = least.min_by(|a, b| a.reserve.total_cmp(&b.reserve));
+    least.cloned()
 }

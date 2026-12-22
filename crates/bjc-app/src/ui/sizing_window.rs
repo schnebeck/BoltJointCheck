@@ -21,8 +21,9 @@ use bjc_core::sizing::{family, resizable};
 use bjc_core::strength_class::StrengthClass;
 use eframe::egui::{self, Color32, Context, Id, Stroke, Ui};
 
-use super::{cells, hint, list_choice, sizing_comparison, sizing_notes, sizing_tables};
-use crate::i18n::tr;
+use super::sizing_comparison::{self, Side};
+use super::{cells, hint, list_choice, sizing_notes, sizing_tables};
+use crate::i18n::{fill, tr};
 use crate::sizing::{self, Variant};
 
 /// Shade over the window behind.
@@ -151,8 +152,20 @@ fn contents(ui: &mut Ui, joint: &Joint, open: &mut Open, fem: bool) {
         ui.vertical(|ui| sizing_tables::variants(ui, &sheet, joint, &mut open.chosen));
         ui.add_space(GAP);
         ui.vertical(|ui| {
+            let present = sheet.present.as_ref();
+            let own = present.map(Variant::name);
             let chosen = open.chosen.map(|(row, column)| &sheet.grid[row][column]);
-            sizing_comparison::show(ui, sheet.present.as_ref(), chosen);
+            let chosen = chosen.filter(|other| Some(other.name()) != own);
+            let name = |variant: &Variant| fill("sizing.present", &[&variant.name()]);
+            let present = present.map(|variant| Side {
+                name: name(variant),
+                variant,
+            });
+            let chosen = chosen.map(|variant| Side {
+                name: variant.name(),
+                variant,
+            });
+            sizing_comparison::show(ui, present, chosen, tr("sizing.choose"));
         });
     });
 }

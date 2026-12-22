@@ -15,7 +15,7 @@ ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
 Diese Anleitung geht die vier Punkte an drei Beispielen durch. Alle drei
 stecken im Programm und lassen sich über **Datei → Beispiele** laden; die
 Projektdateien liegen auch im Ordner `samples/`. Die Zahlen unten hat
-Version 2.9.0 mit diesen Dateien gerechnet.
+Version 2.10.0 mit diesen Dateien gerechnet.
 
 ## Der Ablauf in Kürze
 
@@ -251,19 +251,24 @@ Modellkräften.
 
 ## Varianten über Nacht vergleichen
 
-Welche Dicke, welcher Lochkreis, welche Schraube? Solche Fragen klärt ein
-Stapel:
+Welche Dicke, welcher Lochkreis? Geht es um einen einzigen Wert, genügt eine
+Variantenreihe:
 
 1. Die Verbindung eingeben, prüfen und speichern.
-2. Einen Wert ändern und **Datei → Als Variante in den Stapel …** wählen. Der
-   Dateiname sagt am besten, was die Variante ausmacht, etwa
-   `Flansch 20 mm`. Für jede Variante wiederholen.
-3. **Datei → Stapel rechnen …** öffnen. Steht irgendwo „Eingabefehler“, den
-   Zeiger darauf stellen und den Fehler beheben. In der Spalte „Rechnung“
-   nachsehen, ob die FE-Rechnung dort eingeschaltet ist, wo sie gebraucht wird.
-4. **Starten** und das Programm geöffnet lassen.
-5. Am Morgen oben in der Tabelle beginnen: Dort stehen die Varianten, die nicht
-   genügen, mit der Prüfung, an der es liegt.
+2. **Variantenreihe** öffnen, unter „Änderung“ den Wert wählen, dann Bereich und
+   Schritt festlegen. Die Kurve der Modellrechnung erscheint sofort und zeigt, wo
+   sich eine genauere Rechnung lohnt.
+3. Den Bereich darauf eingrenzen, **FEM-Stapelberechnung** ankreuzen und
+   **Zum Stapel hinzufügen** wählen.
+4. In der Stapelberechnung **Start** drücken und das Programm geöffnet lassen.
+5. Am Morgen eine Zeile der Reihe anklicken und **Variantenreihe** wählen: Die
+   Kurve zeigt nun die FE-Ergebnisse.
+
+Unterscheiden sich die Varianten in mehreren Werten, kommen sie einzeln in den
+Stapel: Eingabe ändern, **Datei → Zum Stapel hinzufügen** wählen und die Datei
+nach dem benennen, was die Variante ausmacht. Steht in der Tabelle
+„Eingabefehler“, zeigt der Zeiger darauf den Grund. Nach der Rechnung stehen die
+Varianten oben, die nicht genügen, mit der Prüfung, an der es liegt.
 
 Für einen ersten Überblick reicht das grobe Netz. Mit dem feinen rechnet man
 danach die Varianten, die in die engere Wahl kommen.

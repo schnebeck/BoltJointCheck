@@ -83,6 +83,13 @@ fn name_cell(ui: &mut Ui, text: &str) -> egui::Response {
     .inner
 }
 
+/// One column of the comparison: what heads it and what it shows.
+#[derive(Clone)]
+pub(super) struct Side<'a> {
+    pub name: String,
+    pub variant: &'a Variant,
+}
+
 fn verdict_cell(ui: &mut Ui, variant: &Variant) {
     let color = state_color(ui, variant.state);
     ui.colored_label(color, tr(state_key(variant.state)));
@@ -101,21 +108,21 @@ fn paired<'a>(
 }
 
 /// The lines on size, tightening and verdict above the checks.
-fn heads(ui: &mut Ui, present: &Variant, chosen: Option<&Variant>) {
+fn heads(ui: &mut Ui, present: &Side, chosen: Option<&Side>) {
     ui.label("");
-    cells::formula_strong(ui, &fill("sizing.present", &[&present.name()]));
+    cells::formula_strong(ui, &present.name);
     if let Some(chosen) = chosen {
-        cells::formula_strong(ui, &chosen.name());
+        cells::formula_strong(ui, &chosen.name);
     }
     ui.end_row();
     name_cell(ui, tr("sizing.verdict"));
-    verdict_cell(ui, present);
+    verdict_cell(ui, present.variant);
     if let Some(chosen) = chosen {
-        verdict_cell(ui, chosen);
+        verdict_cell(ui, chosen.variant);
     }
     ui.end_row();
-    let after = chosen.map(sizes).unwrap_or_default();
-    for (index, (name, value)) in sizes(present).iter().enumerate() {
+    let after = chosen.map(|side| sizes(side.variant)).unwrap_or_default();
+    for (index, (name, value)) in sizes(present.variant).iter().enumerate() {
         name_cell(ui, name);
         ui.label(value);
         if let Some((_, value)) = after.get(index) {
@@ -125,18 +132,20 @@ fn heads(ui: &mut Ui, present: &Variant, chosen: Option<&Variant>) {
     }
 }
 
-/// The present bolts and the chosen ones side by side; without a choice
-/// the present ones alone, so that the window keeps its height.
-pub(super) fn show(ui: &mut Ui, present: Option<&Variant>, chosen: Option<&Variant>) {
+/// The present joint and the chosen variant side by side; without a choice
+/// the present one alone with `invitation` below it, so that the window
+/// keeps its height.
+pub(super) fn show(ui: &mut Ui, present: Option<Side>, chosen: Option<Side>, invitation: &str) {
     let Some(present) = present else {
         return;
     };
-    let chosen = chosen.filter(|other| other.name() != present.name());
-    let checks = chosen.map_or(&[][..], |other| &other.checks);
+    let checks = chosen
+        .as_ref()
+        .map_or(&[][..], |other| &other.variant.checks);
     let grid = egui::Grid::new("sizing_comparison").striped(true);
     grid.show(ui, |ui| {
-        heads(ui, present, chosen);
-        for (own, other) in paired(&present.checks, checks) {
+        heads(ui, &present, chosen.as_ref());
+        for (own, other) in paired(&present.variant.checks, checks) {
             let Some(check) = own.or(other) else {
                 continue;
             };
@@ -155,10 +164,10 @@ pub(super) fn show(ui: &mut Ui, present: Option<&Variant>, chosen: Option<&Varia
     let warn = ui.visuals().warn_fg_color;
     match chosen {
         None => {
-            ui.weak(tr("sizing.choose"));
+            ui.weak(invitation);
         }
-        Some(chosen) if !chosen.reason.is_empty() => {
-            cells::formula_text(ui, &chosen.reason, warn);
+        Some(Side { variant, .. }) if !variant.reason.is_empty() => {
+            cells::formula_text(ui, &variant.reason, warn);
         }
         Some(_) => {}
     }

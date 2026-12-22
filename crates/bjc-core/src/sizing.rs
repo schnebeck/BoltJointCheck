@@ -78,13 +78,13 @@ pub fn has_sizes(joint: &Joint, diameter: f64) -> bool {
 
 /// The shortest standard length from `least` on; above the longest one
 /// `least` itself.
-fn length_from(least: f64) -> f64 {
+pub(crate) fn length_from(least: f64) -> f64 {
     let fits = |length: &f64| *length >= least - TOLERANCE;
     LENGTHS.into_iter().find(fits).unwrap_or(least)
 }
 
 /// The longest standard length up to `most`, if there is one.
-fn length_up_to(most: f64) -> Option<f64> {
+pub(crate) fn length_up_to(most: f64) -> Option<f64> {
     let fits = |length: &f64| *length <= most + TOLERANCE;
     LENGTHS.into_iter().rev().find(fits)
 }

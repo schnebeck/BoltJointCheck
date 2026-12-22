@@ -15,9 +15,10 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use eframe::egui::collapsing_header::CollapsingState;
-use eframe::egui::{self, Button, Context, Id, Modal, Ui};
+use eframe::egui::{self, Button, Context, Id, Ui};
 
-use super::{dialogs, hint, queue_choices, queue_files, queue_table, unsaved_dialog};
+use super::{dialogs, hint, queue_choices, queue_closing, queue_files, queue_table};
+use super::{series_results, unsaved_dialog};
 use crate::file_messages::shown;
 use crate::i18n::{self, fill, tr};
 use crate::opening::{own_program, show_outside};
@@ -33,8 +34,6 @@ const LEAST_SIZE: egui::Vec2 = egui::vec2(640.0, 320.0);
 /// Room that the parts below the table take, in points.
 const LOWER_HEIGHT: f32 = 170.0;
 const LEAST_TABLE: f32 = 90.0;
-/// Widest text of the question before the program closes, in points.
-const QUESTION_WIDTH: f32 = 420.0;
 /// Interval at which the window looks for changed project files.
 const LOOK_INTERVAL: Duration = Duration::from_secs(2);
 
@@ -44,6 +43,8 @@ pub struct QueueView {
     pub shown: bool,
     /// The project whose buttons are in use.
     pub chosen: Option<PathBuf>,
+    /// The project of the series whose curve is shown.
+    pub series: Option<PathBuf>,
     /// The program is asked to close while the queue calculates.
     pub closing: bool,
     looked: Option<Instant>,
@@ -157,12 +158,21 @@ fn actions(ui: &mut Ui, session: &mut Session) {
         let folder = session.queue.folder();
         let entry = index.map(|index| &session.queue.entries()[index]);
         let report = entry.and_then(|entry| entry.report(&folder, PDF));
+        let listed = entry.map(|entry| &entry.listed);
+        let series = listed.filter(|listed| listed.member.is_some());
+        let series = series.map(|listed| listed.path.clone());
         let button = ui.add_enabled(report.is_some(), Button::new(tr("queue.show_pdf")));
         let button = button.on_disabled_hover_text(tr("queue.show_pdf_blocked"));
         if let (true, Some(path)) = (button.clicked(), report) {
             if let Err(error) = show_outside(&path) {
                 session.queue.message = Some(format!("{}: {error}", shown(&path)));
             }
+        }
+        let button = ui.add_enabled(series.is_some(), Button::new(tr("series.title")));
+        let button = button.on_hover_text(tr("queue.series_hint"));
+        let button = button.on_disabled_hover_text(tr("queue.series_blocked"));
+        if button.clicked() {
+            session.queue_view.series = series;
         }
         let filled = !session.queue.entries().is_empty();
         let button = ui.add_enabled(filled, Button::new(tr("queue.export")));
@@ -199,35 +209,10 @@ fn contents(ui: &mut Ui, session: &mut Session) {
     actions(ui, session);
 }
 
-/// Asks before the program closes while the queue calculates.
-fn question(context: &Context, session: &mut Session) {
-    if !session.queue_view.closing {
-        return;
-    }
-    let [mut end, mut go_on] = [false, !session.queue.is_running()];
-    let modal = Modal::new(Id::unique("queue_closing")).show(context, |ui| {
-        ui.set_max_width(QUESTION_WIDTH);
-        ui.heading(tr("queue.closing_title"));
-        ui.label(tr("queue.closing"));
-        ui.add_space(8.0);
-        ui.horizontal(|ui| {
-            go_on |= ui.button(tr("queue.closing_stay")).clicked();
-            end = ui.button(tr("queue.closing_end")).clicked();
-        });
-    });
-    if end {
-        session.queue.stop();
-        session.queue_view.closing = false;
-        unsaved_dialog::request(context, session, Pending::Close);
-    } else if go_on || modal.should_close() {
-        session.queue_view.closing = false;
-    }
-}
-
 /// Draws the window while it is open, and the question before closing.
 pub fn show(ui: &mut Ui, session: &mut Session) {
     let context = ui.ctx().clone();
-    question(&context, session);
+    queue_closing::show(&context, session);
     if !session.queue_view.shown {
         session.queue_view.looked = None;
         return;
@@ -247,6 +232,9 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
         .open(&mut shown)
         .show(&context, |ui| contents(ui, session));
     session.queue_view.shown = shown;
+    if let Some(index) = series_results::show(ui, session) {
+        open(&context, session, index);
+    }
     // The window writes its own state while it is drawn.
     if std::mem::take(&mut session.queue_view.folds) {
         fold(&context);

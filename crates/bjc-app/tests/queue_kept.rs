@@ -30,6 +30,7 @@ fn record() -> Record {
         reports: vec!["pdf".to_string()],
         results: String::new(),
         tightest: None,
+        margins: Vec::new(),
     }
 }
 

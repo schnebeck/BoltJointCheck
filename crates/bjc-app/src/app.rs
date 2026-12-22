@@ -20,7 +20,8 @@ use crate::opening::own_program;
 use crate::preferences::Preferences;
 use crate::session::Session;
 use crate::ui::{
-    dialogs, file_drop, files, inputs, queue_window, results, status, unsaved_dialog, views,
+    dialogs, file_drop, files, inputs, queue_window, results, series_window, status,
+    unsaved_dialog, views,
 };
 
 const INPUT_WIDTH: f32 = 860.0;
@@ -208,6 +209,7 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
     });
     dialogs::show(ui, session);
     queue_window::show(ui, session);
+    series_window::show(ui, session);
     unsaved_dialog::show(ui.ctx(), session);
     session.settle(editing(ui));
 }

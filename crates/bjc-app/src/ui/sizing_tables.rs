@@ -87,7 +87,8 @@ fn cell_tip(variant: &Variant) -> String {
         return fill("verdict.line", &[&name, verdict]);
     };
     let quantity = cell_text(&check.quantity, 0);
-    let decides = fill("sizing.tightest", &[&check.step, &quantity]);
+    let share = reserve_text(check.reserve.unwrap_or_default());
+    let decides = fill("sizing.tightest", &[&check.step, &quantity, &share]);
     fill("sizing.tip", &[&name, verdict, &decides])
 }
 

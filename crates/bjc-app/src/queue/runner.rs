@@ -57,6 +57,7 @@ fn record(task: &Task, ending: Ending, detail: String, start: Instant) -> Record
         reports: Vec::new(),
         results: String::new(),
         tightest: None,
+        margins: Vec::new(),
     }
 }
 
