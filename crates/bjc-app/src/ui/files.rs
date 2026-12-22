@@ -7,55 +7,35 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use bjc_core::project::{ProjectError, EXTENSION, FORMAT, READ_EXTENSIONS};
-use chrono::Local;
-use eframe::egui::{Button, Ui};
+use bjc_core::project::{EXTENSION, READ_EXTENSIONS};
+use eframe::egui::{Button, Key, KeyboardShortcut, Modifiers, Ui};
 
+use crate::file_messages::{project_error, report_error, shown};
 use crate::i18n::{fill, tr};
 use crate::opening::with_extension;
-use crate::report::{self, Meta, ReportError};
+use crate::report::{self, csv, Meta};
 use crate::samples::{self, Sample};
 use crate::session::{Notice, Session};
 use crate::ui::unsaved_dialog;
 use crate::unsaved::Pending;
 
 const REPORT_EXTENSION: &str = "pdf";
+const NEW: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
+const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
+const SAVE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::S);
 
-fn shown(path: &Path) -> String {
-    path.display().to_string()
-}
-
-fn reason(kind: ErrorKind) -> &'static str {
-    match kind {
-        ErrorKind::NotFound => tr("file.reason_missing"),
-        ErrorKind::PermissionDenied => tr("file.reason_denied"),
-        _ => tr("file.reason_other"),
+/// Keys that start, open and save a project.
+pub fn keys(ui: &mut Ui, session: &mut Session) {
+    if ui.input_mut(|input| input.consume_shortcut(&NEW)) {
+        unsaved_dialog::request(ui.ctx(), session, Pending::New);
     }
-}
-
-fn project_error(path: &Path, error: &ProjectError) -> String {
-    let name = shown(path);
-    match error {
-        ProjectError::File(kind) => fill("file.error_file", &[&name, reason(*kind)]),
-        ProjectError::TooLarge => fill("file.error_large", &[&name]),
-        ProjectError::Syntax(detail) => fill("file.error_syntax", &[&name, detail]),
-        ProjectError::Unknown(detail) => fill("file.error_unknown", &[&name, detail]),
-        ProjectError::Number(key) => fill("file.error_number", &[&name, key]),
-        ProjectError::Format(found) => {
-            let numbers = [found.to_string(), FORMAT.to_string()];
-            fill("file.error_format", &[&name, &numbers[0], &numbers[1]])
-        }
+    if ui.input_mut(|input| input.consume_shortcut(&OPEN)) {
+        unsaved_dialog::request(ui.ctx(), session, Pending::Open);
     }
-}
-
-fn report_error(path: &Path, error: &ReportError) -> String {
-    match error {
-        ReportError::NotConfirmed => tr("file.report_blocked").to_string(),
-        ReportError::Document(detail) => fill("file.error_report", &[detail]),
-        ReportError::File(kind) => fill("file.error_file", &[&shown(path), reason(*kind)]),
+    if ui.input_mut(|input| input.consume_shortcut(&SAVE)) {
+        save(session);
     }
 }
 
@@ -143,19 +123,40 @@ fn save_as(session: &mut Session) {
     }
 }
 
-fn write_report(session: &mut Session) {
+/// Kinds of file that hold the results.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Export {
+    Pdf,
+    Csv,
+}
+
+impl Export {
+    fn extension(self) -> &'static str {
+        match self {
+            Export::Pdf => REPORT_EXTENSION,
+            Export::Csv => csv::EXTENSION,
+        }
+    }
+
+    fn filter(self) -> &'static str {
+        match self {
+            Export::Pdf => tr("file.filter_report"),
+            Export::Csv => tr("file.filter_csv"),
+        }
+    }
+}
+
+/// Asks for a name and writes the results of the confirmed input there.
+pub(super) fn export(session: &mut Session, kind: Export) {
+    let extension = kind.extension();
     let dialog = rfd::FileDialog::new()
-        .add_filter(tr("file.filter_report"), &[REPORT_EXTENSION])
-        .set_file_name(format!("{}.{REPORT_EXTENSION}", proposed_stem(session)));
+        .add_filter(kind.filter(), &[extension])
+        .set_file_name(format!("{}.{extension}", proposed_stem(session)));
     let path = dialog.save_file();
-    let Some(path) = path.and_then(|path| chosen(path, &[REPORT_EXTENSION])) else {
+    let Some(path) = path.and_then(|path| chosen(path, &[extension])) else {
         return;
     };
-    let meta = Meta {
-        file: session.file_name(),
-        date: Local::now().format(tr("format.date")).to_string(),
-    };
-    let text = report::write(&path, session, &meta)
+    let text = report::write(&path, session, &Meta::now(session))
         .map(|()| fill("file.report_written", &[&shown(&path)]))
         .map_err(|error| report_error(&path, &error));
     note(session, text);
@@ -193,12 +194,25 @@ fn samples(ui: &mut Ui, session: &mut Session) {
 
 /// Entries of the file menu; each closes the menu.
 pub fn entries(ui: &mut Ui, session: &mut Session) {
-    if ui.button(tr("file.open")).clicked() {
+    let shortcut = |ui: &Ui, key: &'static str, keys: &KeyboardShortcut| {
+        // The key bears another name on keyboards of other languages.
+        let named = ui.ctx().format_shortcut(keys);
+        let named = named.replace("Ctrl", tr("format.control"));
+        Button::new(tr(key)).shortcut_text(named)
+    };
+    let fresh = shortcut(ui, "file.new", &NEW);
+    if ui.add(fresh).on_hover_text(tr("file.new_hint")).clicked() {
+        ui.close();
+        unsaved_dialog::request(ui.ctx(), session, Pending::New);
+    }
+    let entry = shortcut(ui, "file.open", &OPEN);
+    if ui.add(entry).clicked() {
         ui.close();
         unsaved_dialog::request(ui.ctx(), session, Pending::Open);
     }
     samples(ui, session);
-    if ui.button(tr("file.save")).clicked() {
+    let entry = shortcut(ui, "file.save", &SAVE);
+    if ui.add(entry).clicked() {
         ui.close();
         save(session);
     }
@@ -207,12 +221,16 @@ pub fn entries(ui: &mut Ui, session: &mut Session) {
         save_as(session);
     }
     ui.separator();
-    let report = ui
-        .add_enabled(session.is_confirmed(), Button::new(tr("file.report")))
-        .on_disabled_hover_text(tr("file.report_blocked"));
-    if report.clicked() {
-        ui.close();
-        write_report(session);
+    let ready = session.is_confirmed();
+    let exports = [("file.report", Export::Pdf), ("file.csv", Export::Csv)];
+    for (key, kind) in exports {
+        let entry = ui
+            .add_enabled(ready, Button::new(tr(key)))
+            .on_disabled_hover_text(tr("file.report_blocked"));
+        if entry.clicked() {
+            ui.close();
+            export(session, kind);
+        }
     }
 }
 

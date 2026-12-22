@@ -13,7 +13,7 @@ use eframe::egui::{self, Checkbox, Frame, Id, Pos2, Stroke, Ui, Vec2};
 use crate::build_info;
 use crate::i18n::{fill, tr};
 use crate::session::Session;
-use crate::ui::{files, language_choice, mesh_view, report_fields, speed_panel};
+use crate::ui::{files, hint, language_choice, list_choice, mesh_view, report_fields, speed_panel};
 
 /// Where the open windows hang: below the button that opened them.
 #[derive(Debug, Clone, Copy, Default)]
@@ -60,32 +60,41 @@ pub fn card_text() -> String {
     }
 }
 
-fn settings(ui: &mut Ui, session: &mut Session) {
-    ui.set_max_width(WIDTH);
-    language_choice::show(ui, session);
-    ui.separator();
-    report_fields::author(ui, &mut session.author);
-    ui.separator();
+/// The switches of the solver and the test that finds the fastest ones.
+fn performance(ui: &mut Ui, session: &mut Session) {
     let before = session.acceleration;
     let found = matches!(accel::known(), Some(Some(_)));
     let card = Checkbox::new(&mut session.acceleration.card, tr("settings.card"));
     ui.add_enabled(found, card);
-    ui.weak(tr("settings.card_hint"));
+    hint::text(ui, "settings.card_hint");
     ui.label(card_text());
     ui.add_space(8.0);
     ui.checkbox(&mut session.acceleration.single, tr("settings.single"));
-    ui.weak(tr("settings.single_hint"));
+    hint::text(ui, "settings.single_hint");
     if session.acceleration != before {
         session.acceleration.apply();
     }
     ui.separator();
-    mesh_view::scale_choice(ui, &mut session.shown.mesh.basis);
-    ui.separator();
     speed_panel::show(ui, session);
 }
 
+/// The settings that everybody uses come first; those of the solver are
+/// folded until its speed test runs.
+fn settings(ui: &mut Ui, session: &mut Session) {
+    language_choice::show(ui, session);
+    ui.separator();
+    report_fields::author(ui, &mut session.author);
+    ui.separator();
+    mesh_view::scale_choice(ui, &mut session.shown.mesh.basis);
+    ui.separator();
+    let busy = session.speed.running();
+    egui::CollapsingHeader::new(tr("settings.performance"))
+        .id_salt("performance")
+        .default_open(busy)
+        .show(ui, |ui| performance(ui, session));
+}
+
 fn about(ui: &mut Ui) {
-    ui.set_max_width(WIDTH);
     ui.heading(tr("app.title"));
     ui.label(fill("about.version", &[&build_info::version()]));
     ui.label(tr("about.purpose"));
@@ -100,6 +109,10 @@ fn about(ui: &mut Ui) {
 
 /// Widest text of the windows, in points.
 const WIDTH: f32 = 440.0;
+/// Room that title, margins and shadow of a dialog take, in points.
+const FRAME_HEIGHT: f32 = 64.0;
+/// Least height of the contents, for a very low program window.
+const LEAST_HEIGHT: f32 = 120.0;
 
 /// Frame that sets a window off from the main window: a line in the
 /// colour of selections and a deeper shadow.
@@ -111,35 +124,45 @@ fn frame(ui: &Ui) -> Frame {
     frame
 }
 
-fn window(title: &'static str, place: &mut Option<Pos2>, ui: &Ui) -> Option<egui::Window<'static>> {
-    let at = (*place)?;
-    let window = egui::Window::new(tr(title))
+/// Shows a dialog below its button while `place` is set. What does not fit
+/// between the button and the lower edge of the program window scrolls.
+fn dialog(
+    ui: &Ui,
+    title: &'static str,
+    place: &mut Option<Pos2>,
+    add_contents: impl FnOnce(&mut Ui),
+) {
+    let Some(at) = *place else {
+        return;
+    };
+    let room = ui.ctx().content_rect().bottom() - at.y - FRAME_HEIGHT;
+    let mut shown = true;
+    egui::Window::new(tr(title))
         .fixed_pos(at)
         .resizable(false)
         .collapsible(false)
-        .frame(frame(ui));
-    Some(window)
+        .frame(frame(ui))
+        .open(&mut shown)
+        .show(ui.ctx(), |ui| {
+            list_choice::show_scroll_bar(ui);
+            egui::ScrollArea::vertical()
+                .max_height(room.max(LEAST_HEIGHT))
+                .show(ui, |ui| {
+                    ui.set_width(WIDTH);
+                    add_contents(ui);
+                });
+        });
+    if !shown {
+        *place = None;
+    }
 }
 
-/// Draws the open windows.
+/// Draws the open dialogs.
 pub fn show(ui: &mut Ui, session: &mut Session) {
     let mut open: Open = ui.data(|data| data.get_temp(slot()).unwrap_or_default());
-    let context = ui.ctx().clone();
-    if let Some(window) = window("settings.title", &mut open.settings, ui) {
-        let mut shown = true;
-        window
-            .open(&mut shown)
-            .show(&context, |ui| settings(ui, session));
-        if !shown {
-            open.settings = None;
-        }
-    }
-    if let Some(window) = window("about.title", &mut open.about, ui) {
-        let mut shown = true;
-        window.open(&mut shown).show(&context, about);
-        if !shown {
-            open.about = None;
-        }
-    }
+    dialog(ui, "settings.title", &mut open.settings, |ui| {
+        settings(ui, session);
+    });
+    dialog(ui, "about.title", &mut open.about, about);
     ui.data_mut(|data| data.insert_temp(slot(), open));
 }

@@ -20,6 +20,7 @@ mod kinds;
 mod oring;
 mod plate;
 mod temperature;
+mod tightening;
 mod values;
 
 use crate::model::Joint;
@@ -255,8 +256,26 @@ pub enum IssueKind {
     /// The material of a body away from room temperature has no expansion
     /// coefficient.
     ExpansionMissing,
-    /// Subject: the fastener type. Values as for `BodyTemperature`.
+    /// Subject: the fastener type. The bolt runs colder than its standard
+    /// allows, or no strength is known at its temperature. Values:
+    /// operating temperature, the limit it passes.
     BoltTemperature,
+    /// Subject: the fastener type. The preload drops with time. Values:
+    /// operating temperature, the temperature from which it counts.
+    BoltRelaxation,
+    /// Subject: the fastener type. Values: own proof stress at the
+    /// operating temperature, zero.
+    HotProofStress,
+    /// Subject: the fastener type. A bolt tightened to its yield point loses
+    /// strength in service. Values: proof stress in service and at room
+    /// temperature.
+    YieldHot,
+    /// Subject: the fastener type. Values: tightening factor, the lowest
+    /// guide value of the chosen method.
+    TighteningGuide,
+    /// Subject: the fastener type. Values: nominal diameter, the smallest
+    /// one the chosen method is made for.
+    TighteningDiameter,
     /// Values: smallest coefficient of friction in the interface, zero.
     FrictionInterface,
     /// Values: number q_F of force-transmitting interfaces, one.
@@ -354,6 +373,7 @@ pub fn validate(joint: &Joint) -> Vec<Issue> {
     adjoining::check(joint, &mut issues);
     groove::check(joint, &mut issues);
     temperature::check(joint, &mut issues);
+    tightening::check(joint, &mut issues);
     plate::check(joint, &mut issues);
     issues
 }

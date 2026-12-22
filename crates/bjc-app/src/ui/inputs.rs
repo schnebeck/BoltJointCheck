@@ -7,7 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use eframe::egui::{self, Ui};
+use eframe::egui::{self, Response, Ui};
 
 use bjc_core::calc::bedded_fit::row_fit;
 use bjc_core::calc::single::resilience::clamp_length;
@@ -18,26 +18,40 @@ use bjc_core::validate::{validate, Section};
 
 use super::{
     bedded_choice, bolt_places, hint, input_assembly, input_bodies, input_fem, input_issues,
-    input_loading, input_loads, input_materials, input_patterns, method_choice, pattern_wizard,
-    report_fields,
+    input_loading, input_loads, input_materials, input_patterns, input_steps, method_choice,
+    pattern_wizard, report_fields,
 };
 use crate::i18n::tr;
 use crate::session::{Selection, Session};
 
-fn section(ui: &mut Ui, title: &'static str, add_contents: impl FnOnce(&mut Ui)) {
-    egui::CollapsingHeader::new(egui::RichText::new(title).heading())
+/// Heading of a section that the user may fold away.
+fn titled(
+    ui: &mut Ui,
+    key: &'static str,
+    open: Option<bool>,
+    add_contents: impl FnOnce(&mut Ui),
+) -> Response {
+    let open = input_steps::wanted(ui, key).or(open);
+    let shown = egui::CollapsingHeader::new(egui::RichText::new(tr(key)).heading())
+        .id_salt(key)
         .default_open(true)
+        .open(open)
         .show(ui, add_contents);
+    input_steps::arrive(ui, key, &shown.header_response);
+    shown.header_response
+}
+
+fn section(ui: &mut Ui, title: &'static str, add_contents: impl FnOnce(&mut Ui)) {
+    titled(ui, title, None, add_contents);
     ui.add_space(6.0);
 }
 
-/// A section that starts with the explanation `key`; its mark stands
-/// beside the title.
+/// Section with an explanation, whose mark stands right after the title.
 fn explained(ui: &mut Ui, title: &'static str, key: &'static str, add: impl FnOnce(&mut Ui)) {
     explained_open(ui, title, key, None, add);
 }
 
-/// An explained section whose state `open` sets when it is given.
+/// Like `explained`; `open` forces the section open or closed in this frame.
 fn explained_open(
     ui: &mut Ui,
     title: &'static str,
@@ -45,14 +59,11 @@ fn explained_open(
     open: Option<bool>,
     add: impl FnOnce(&mut Ui),
 ) {
-    let shown = egui::CollapsingHeader::new(egui::RichText::new(title).heading())
-        .default_open(true)
-        .open(open)
-        .show(ui, |ui| {
-            hint::text(ui, key);
-            add(ui);
-        });
-    hint::mark_after(ui, &shown.header_response, key);
+    let header = titled(ui, title, open, |ui| {
+        hint::text(ui, key);
+        add(ui);
+    });
+    hint::mark_after(ui, &header, key);
     ui.add_space(6.0);
 }
 
@@ -96,46 +107,47 @@ fn introduction_height(joint: &Joint) -> f64 {
 }
 
 pub fn show(ui: &mut Ui, session: &mut Session) {
+    // The findings describe the input as the frame starts.
+    let issues = validate(&session.joint);
+    input_steps::show(ui, &issues);
     egui::ScrollArea::both()
         .auto_shrink([false, false])
         .show(ui, |ui| {
             report_fields::document(ui, session);
             let joint = &mut session.joint;
-            // The findings describe the input as the frame starts.
-            let issues = validate(joint);
-            explained(ui, tr("input.bodies"), "input.body_hint", |ui| {
+            explained(ui, "input.bodies", "input.body_hint", |ui| {
                 input_bodies::show(ui, joint);
                 input_issues::show(ui, &issues, Section::Bodies);
             });
-            explained(ui, tr("input.materials"), "input.material_hint", |ui| {
+            explained(ui, "input.materials", "input.material_hint", |ui| {
                 input_materials::show(ui, &mut joint.bodies);
             });
-            explained(ui, tr("input.bolts"), "input.bolt_hint", |ui| {
+            explained(ui, "input.bolts", "input.bolt_hint", |ui| {
                 input_patterns::show(ui, joint, &issues);
                 pattern_wizard::show(ui, joint);
                 bolt_places::show(ui, &joint.bolts(), &joint.fasteners);
                 input_issues::show(ui, &issues, Section::Bolts);
             });
-            explained(ui, tr("input.assembly"), "input.assembly_hint", |ui| {
+            explained(ui, "input.assembly", "input.assembly_hint", |ui| {
                 input_assembly::show(ui, &mut joint.assembly);
                 input_issues::show(ui, &issues, Section::Assembly);
             });
-            explained(ui, tr("input.loads"), "input.load_hint", |ui| {
+            explained(ui, "input.loads", "input.load_hint", |ui| {
                 input_loads::show(ui, &mut joint.loads);
                 input_issues::show(ui, &issues, Section::Loads);
             });
-            explained(ui, tr("input.loading"), "input.loading_hint", |ui| {
+            explained(ui, "input.loading", "input.loading_hint", |ui| {
                 let height = introduction_height(joint);
                 input_loading::show(ui, &mut joint.assembly, height);
                 input_issues::show(ui, &issues, Section::Loading);
             });
-            section(ui, tr("input.calcs"), |ui| {
+            section(ui, "input.calcs", |ui| {
                 calculations(ui, joint, &mut session.selections, &mut session.fem.enabled);
             });
             let chosen = session.fem.enabled;
             let open = fem_open(ui, chosen);
             ui.add_enabled_ui(chosen, |ui| {
-                explained_open(ui, tr("input.fem"), "fem.hint", open, |ui| {
+                explained_open(ui, "input.fem", "fem.hint", open, |ui| {
                     input_fem::show(ui, joint);
                     input_issues::show(ui, &issues, Section::Fem);
                 });

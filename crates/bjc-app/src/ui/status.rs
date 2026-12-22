@@ -17,8 +17,7 @@ use crate::i18n::{fill, tr};
 use crate::session::{Notice, Session};
 use crate::ui::{files, speed_panel};
 
-/// Height that the button below the view takes, in points.
-pub const ACTION_HEIGHT: f32 = 44.0;
+/// Size of the button below the view, in points.
 const ACTION_SIZE: Vec2 = Vec2::new(320.0, 32.0);
 
 /// Button below the view that checks the input and runs the calculations.

@@ -134,7 +134,7 @@ fn hole_bearing(
     diameter: f64,
     [load, factor]: [f64; 2],
 ) -> Option<HoleBearing> {
-    let bolt_proof = strength::proof_stress(fastener.strength, fastener.diameter);
+    let bolt_proof = fastener.working_proof_stress();
     let unclamped = match joint.assembly.joint_kind {
         JointKind::Through => 0,
         JointKind::Tapped => 1,
@@ -196,11 +196,12 @@ pub fn shear(
     let planes = transmitting.min(sections.len());
     let area: f64 = sections.iter().take(planes).map(|(_, area)| area).sum();
     let ratio = strength::shear_ratio(fastener.strength);
-    let strength = ratio * strength::nominal_tensile_strength(fastener.strength);
+    let cold = strength::nominal_tensile_strength(fastener.strength);
+    let strength = ratio * cold * fastener.hot_strength_share();
     let stress = load / area;
     let reduction = fastener.shearing.reduction(fastener.diameter);
     let safety = reduction * strength / stress;
-    let proof = strength::proof_stress(fastener.strength, fastener.diameter);
+    let proof = fastener.working_proof_stress();
     let yield_load = proof * fastener.smallest_section(thread).area();
     let ratios = [bolt_load / yield_load, SHEAR_SAFETY_REQUIRED / safety];
     let single = joint.bolts().len() == 1 && planes == 1;

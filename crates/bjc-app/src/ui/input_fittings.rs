@@ -12,7 +12,7 @@ use bjc_core::fittings::{NutClass, Turned, Washer};
 use eframe::egui::{self, Ui};
 
 use super::input_assembly::{choice, coarse};
-use super::{cells, hint, norm_marks};
+use super::{hint, norm_marks};
 use crate::i18n::tr;
 use crate::texts::turned_text;
 
@@ -141,8 +141,6 @@ fn washer(
 pub fn show(ui: &mut Ui, fastener: &mut Fastener, through: bool, limits: [f64; 2]) {
     let twin = fastener.with_standard_sizes();
     let twin = twin.as_ref();
-    let title = cells::formula_strong(ui, tr("input.fittings"));
-    hint::mark_after(ui, &title, "input.fittings_hint");
     hint::text(ui, "input.fittings_hint");
     if through {
         nut(ui, fastener, twin);

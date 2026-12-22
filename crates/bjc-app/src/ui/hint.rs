@@ -7,15 +7,17 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! An explanation starts shown, its mark at the end of the line before it:
-//! a title, a header or a switch. A click on the mark hides the text, a
-//! second click shows it again; while hidden, the text appears as long as
-//! the pointer rests on the mark, and the explanation takes no line of its
-//! own. The state belongs to the explanation, not to the place: one that
-//! stands under every bolt is hidden under all of them at once, and the
-//! state outlasts a restart of the program.
+//! An explanation starts with its first sentence alone and a link to the
+//! rest. The link and the mark at the end of the line before it, a title, a
+//! header or a switch, open the whole text and close it again; while it is
+//! closed, the whole text also appears as long as the pointer rests on the
+//! mark. The state belongs to the explanation, not to the place: one that
+//! stands under every bolt opens under all of them at once, and the state
+//! outlasts a restart of the program.
 
-use eframe::egui::{self, Align2, FontId, Id, Rect, Response, Sense, Stroke, Ui, Vec2};
+use eframe::egui::{
+    self, Align, Align2, FontId, Id, Rect, Response, Sense, Stroke, TextFormat, TextStyle, Ui, Vec2,
+};
 
 use super::cells;
 use crate::i18n::tr;
@@ -26,14 +28,16 @@ const MARK_SIZE: f32 = 16.0;
 const TIP_WIDTH: f32 = 420.0;
 /// Room between a title and its mark.
 const TITLE_GAP: f32 = 8.0;
+/// Room between an explanation and the words that open it.
+const LINK_GAP: f32 = 8.0;
 
 fn state_id(key: &str) -> Id {
-    Id::unique(("hint", key))
+    Id::unique(("hint_open", key))
 }
 
 /// Whether the explanation `key` is shown.
 fn shown(ui: &Ui, key: &str) -> bool {
-    ui.data_mut(|data| *data.get_persisted_mut_or(state_id(key), true))
+    ui.data_mut(|data| *data.get_persisted_mut_or(state_id(key), false))
 }
 
 /// The round (i) mark in `rect`; strong while the text is shown, weak while
@@ -68,16 +72,6 @@ fn mark_at(ui: &mut Ui, rect: Rect, key: &str, text: &str) {
     }
 }
 
-/// The text, wrapped at the right edge of the room beside the mark, also
-/// where a table beside it is wider than the view.
-fn text_block(ui: &mut Ui, text: &str) {
-    let visible = ui.clip_rect().right() - ui.cursor().left();
-    let width = ui.available_width().min(visible).max(MARK_SIZE);
-    ui.set_max_width(width);
-    let job = cells::formula_job(ui, text, ui.visuals().weak_text_color());
-    ui.add(egui::Label::new(job).wrap());
-}
-
 /// The mark of the explanation `key` at the end of the line of `anchor`.
 /// It takes no room of the layout.
 pub fn mark_after(ui: &mut Ui, anchor: &Response, key: &'static str) {
@@ -89,9 +83,55 @@ pub fn mark_after(ui: &mut Ui, anchor: &Response, key: &'static str) {
     mark_at(ui, rect, key, tr(key));
 }
 
-/// The text of the explanation `key` without its mark, if it is shown.
+/// The first sentence of an explanation.
+pub fn first_sentence(text: &str) -> &str {
+    let end = text.find(". ").map_or(text.len(), |at| at + 1);
+    &text[..end]
+}
+
+/// The explanation of `key`: its first sentence, or all of it while open.
 pub fn text(ui: &mut Ui, key: &'static str) {
-    if shown(ui, key) {
-        text_block(ui, tr(key));
+    words(ui, key, tr(key));
+}
+
+/// Like `text`, for an explanation whose places are filled in. The words
+/// that open and close it end the last line; a click anywhere on the text
+/// does the same.
+pub fn words(ui: &mut Ui, key: &'static str, whole: &str) {
+    let first = first_sentence(whole);
+    let open = shown(ui, key);
+    let said = if open { whole } else { first };
+    let mut job = cells::formula_job(ui, said, ui.visuals().weak_text_color());
+    let more = first.len() < whole.len();
+    if more {
+        let caption = if open { "hint.less" } else { "hint.more" };
+        let format = TextFormat {
+            font_id: TextStyle::Body.resolve(ui.style()),
+            color: ui.visuals().hyperlink_color,
+            valign: Align::BOTTOM,
+            ..Default::default()
+        };
+        job.append(tr(caption), LINK_GAP, format);
+    }
+    let visible = ui.clip_rect().right() - ui.cursor().left();
+    let width = ui.available_width().min(visible).max(MARK_SIZE);
+    let label = egui::Label::new(job).wrap();
+    let label = if more {
+        label.selectable(false).sense(Sense::click())
+    } else {
+        label
+    };
+    let response = ui
+        .scope(|ui| {
+            ui.set_max_width(width);
+            ui.add(label)
+        })
+        .inner;
+    if !more {
+        return;
+    }
+    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if response.clicked() {
+        ui.data_mut(|data| data.insert_persisted(state_id(key), !open));
     }
 }

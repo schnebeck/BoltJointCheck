@@ -120,6 +120,12 @@ fn scale(painter: &Painter, visuals: &Visuals, loads: &BoltLoads, span: [f64; 2]
     }
 }
 
+/// Whether every bolt gets a tag; among many bolts only the ends of the
+/// range do.
+pub fn tags_all(loads: &BoltLoads) -> bool {
+    loads.values.len() <= TAG_LIMIT
+}
+
 /// Draws the loads at the heads `heads`, which follow the order of the
 /// values, and the scale.
 pub fn paint(
@@ -131,7 +137,7 @@ pub fn paint(
 ) {
     let span = range(&loads.values);
     let largest = span[0].abs().max(span[1].abs());
-    let tag_all = loads.values.len() <= TAG_LIMIT;
+    let tag_all = tags_all(loads);
     for (head, value) in heads.iter().zip(&loads.values) {
         let color = ramp(place(*value, span));
         let far = match ends(head.top, *value, largest, unit) {
@@ -148,7 +154,9 @@ pub fn paint(
             }
         };
         if tag_all || *value == span[0] || *value == span[1] {
-            let text = marks::number(*value);
+            // The tag covers the name at the head, so it carries the name.
+            let load = marks::number(*value);
+            let text = fill("view.bolt_load", &[&head.name, &load]);
             let backdrop = visuals.extreme_bg_color;
             let anchor = Align2::LEFT_TOP;
             marks::tag(painter, backdrop, far + TAG_OFFSET, anchor, &text, color);

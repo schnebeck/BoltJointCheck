@@ -22,6 +22,8 @@ use crate::session::Session;
 pub enum Pending {
     /// The window closes.
     Close,
+    /// An empty input starts.
+    New,
     /// The open dialog picks a project file.
     Open,
     /// Files were dropped on the window: the project file that opens and

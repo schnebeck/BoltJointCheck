@@ -199,7 +199,11 @@ pub fn show(
                 }
             }
         }
-        names(&painter, visuals, &projection, scene);
+        // A tag with the load carries the name of its bolt.
+        let tags = model.bolt_loads.as_ref().filter(|_| shown.bolt_loads);
+        if !tags.is_some_and(bolt_marks::tags_all) {
+            names(&painter, visuals, &projection, scene);
+        }
         marks(&painter, visuals, &projection, (model, scene), *shown);
     }
     axes(&painter, &projection);

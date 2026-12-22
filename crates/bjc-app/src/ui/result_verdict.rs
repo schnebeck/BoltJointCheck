@@ -16,6 +16,7 @@ use bjc_core::table::Cell;
 use eframe::egui::{self, Color32, Ui, Visuals};
 
 use super::cells;
+use crate::i18n::tr;
 use crate::session::{Checked, Session};
 use crate::verdict::{self, Outcome, FAILED, FULFILLED};
 
@@ -30,6 +31,13 @@ pub fn color(visuals: &Visuals, cell: &Cell) -> Option<Color32> {
         cell if verdict::is_warning(cell) => Some(visuals.warn_fg_color),
         _ => None,
     }
+}
+
+/// The color of a written verdict; none for any other text.
+pub(super) fn color_of(visuals: &Visuals, text: &str) -> Option<Color32> {
+    let keys = [FULFILLED, FAILED, verdict::WARNED, verdict::PARTLY_OPEN];
+    let key = keys.into_iter().find(|key| tr(key) == text)?;
+    color(visuals, &Cell::Label(key))
 }
 
 fn green(visuals: &Visuals) -> Color32 {

@@ -8,54 +8,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use bjc_core::assembly::{HeadKind, StrengthClass};
-use bjc_core::data::embedding::{Loading, Roughness};
 use bjc_core::data::{strength, thread};
 use bjc_core::fastener::Fastener;
 use bjc_core::model::ROOM_TEMPERATURE;
 use bjc_core::seat::{set_seat, Seat};
 use eframe::egui::{self, Ui};
 
-use super::input_assembly::{coarse, fine, hinted_row, row};
+use super::input_assembly::{coarse, hinted_row, row};
 use super::input_eccentric::guideline;
+use super::input_group::Usual;
 use super::{
-    cells, input_endurance, input_shank, input_shearing, input_yielding, list_choice, norm_marks,
+    cells, input_endurance, input_group, input_shank, input_shearing, list_choice, norm_marks,
     seat_choice,
 };
-use crate::i18n::{fill, tr};
-use crate::texts::{loading_text, pitch_name, plain_number, roughness_text, size_name};
+use crate::i18n::tr;
+use crate::texts::{pitch_name, size_name};
 
 const SIZE_WIDTH: f32 = 70.0;
 const PITCH_WIDTH: f32 = 120.0;
-/// The amount of embedding is stored in mm and edited in micrometres.
-const MM_PER_MICROMETRE: f64 = 0.001;
 const UNIT_LENGTH: &str = "mm";
 const UNIT_STRESS: &str = "MPa";
-
-/// Guide value of the amount of embedding for one line of the table.
-pub struct EmbeddingGuide {
-    pub roughness: Roughness,
-    pub loading: Loading,
-    /// Amount of embedding in mm.
-    pub amount: f64,
-}
-
-/// Menu that sets the amount of embedding to a guide value; it stands at
-/// the end of the row of the amount.
-fn embedding_guides(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
-    ui.menu_button(tr("assembly.embedding_guide"), |ui| {
-        for guide in guides {
-            let amount = plain_number(guide.amount / MM_PER_MICROMETRE);
-            let names = [roughness_text(guide.roughness), loading_text(guide.loading)];
-            let entry = fill("assembly.embedding_entry", &[names[0], names[1], &amount]);
-            if ui.button(entry).clicked() {
-                fastener.embedding = guide.amount;
-                ui.close();
-            }
-        }
-    })
-    .response
-    .on_hover_text(tr("assembly.embedding_hint"));
-}
 
 /// Choice of the nominal size. Another size starts with its coarse thread.
 pub(super) fn size_choice(ui: &mut Ui, fastener: &mut Fastener) {
@@ -123,26 +95,15 @@ fn sizes(ui: &mut Ui, fastener: &mut Fastener, twin: Option<&Fastener>) {
     );
 }
 
-fn tightening(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
-    let modulus = &mut fastener.modulus_bolt;
-    coarse(ui, "assembly.modulus_bolt", UNIT_STRESS, modulus);
-    fine(
-        ui,
-        "assembly.friction_thread",
-        &mut fastener.friction_thread,
-    );
-    fine(ui, "assembly.friction_head", &mut fastener.friction_head);
-    let factor = &mut fastener.tightening_factor;
-    fine(ui, "assembly.tightening_factor", factor);
-    fine(ui, "assembly.utilization", &mut fastener.utilization);
-    cells::formula(ui, tr("assembly.embedding"));
-    cells::scaled_number(ui, &mut fastener.embedding, MM_PER_MICROMETRE);
-    cells::formula(ui, tr("unit.micrometre"));
-    embedding_guides(ui, fastener, guides);
-    ui.end_row();
+/// Whether the bolt departs from room temperature or has hot values of its
+/// own.
+fn warm(fastener: &Fastener) -> bool {
+    fastener.temperature != ROOM_TEMPERATURE
+        || fastener.modulus_hot.is_some()
+        || fastener.proof_stress_hot.is_some()
 }
 
-/// Operating temperature, thermal expansion and hot modulus of the bolt.
+/// Operating temperature, thermal expansion and hot values of the bolt.
 fn thermal(ui: &mut Ui, fastener: &mut Fastener) {
     let keys = [
         "assembly.bolt_temperature",
@@ -155,14 +116,21 @@ fn thermal(ui: &mut Ui, fastener: &mut Fastener) {
     hinted_row(ui, keys[0], keys[1], tr("unit.expansion"), |ui| {
         cells::number(ui, &mut fastener.expansion);
     });
-    // E_ST matters only away from room temperature.
-    if fastener.temperature != ROOM_TEMPERATURE || fastener.modulus_hot.is_some() {
+    let modulus = &mut fastener.modulus_bolt;
+    coarse(ui, "assembly.modulus_bolt", UNIT_STRESS, modulus);
+    // The hot values matter only away from room temperature.
+    if warm(fastener) {
         let derived = fastener.derived_hot_modulus();
         let keys = [
             "assembly.bolt_modulus_hot",
             "assembly.bolt_modulus_hot_hint",
         ];
-        guideline(ui, keys, &mut fastener.modulus_hot, Some(derived), "MPa");
+        let modulus = &mut fastener.modulus_hot;
+        guideline(ui, keys, modulus, Some(derived), UNIT_STRESS);
+        let derived = fastener.derived_hot_proof_stress();
+        let keys = ["assembly.bolt_proof_hot", "assembly.bolt_proof_hot_hint"];
+        let proof = &mut fastener.proof_stress_hot;
+        guideline(ui, keys, proof, derived, UNIT_STRESS);
     }
 }
 
@@ -184,9 +152,8 @@ pub(super) fn set_strength(fastener: &mut Fastener, class: StrengthClass) {
     }
 }
 
-/// The fields beyond the line of the bolt. `guides` are the guide values of
-/// the embedding for this type.
-pub fn show(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
+/// Name, pitch, seat and sizes of the type.
+pub(super) fn dimensions(ui: &mut Ui, fastener: &mut Fastener) {
     let twin = fastener.with_standard_sizes();
     egui::Grid::new("fastener").striped(true).show(ui, |ui| {
         row(ui, "input.name", "", |ui| {
@@ -201,15 +168,36 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, guides: &[EmbeddingGuide]) {
             }
         });
         sizes(ui, fastener, twin.as_ref());
-        tightening(ui, fastener, guides);
-        thermal(ui, fastener);
     });
-    let label = tr("assembly.fitted");
-    let hint = tr("assembly.fitted_hint");
-    ui.checkbox(&mut fastener.fitted, label).on_hover_text(hint);
-    input_yielding::show(ui, fastener);
-    input_endurance::show(ui, fastener);
-    input_shearing::show(ui, fastener);
-    input_shank::show(ui, fastener);
-    input_shank::bore_and_radius(ui, fastener);
+}
+
+/// The group of the temperature in service.
+pub(super) fn temperature(ui: &mut Ui, fastener: &mut Fastener) {
+    let used = Usual::Seldom(warm(fastener));
+    input_group::show(ui, "group.temperature", used, |ui| {
+        egui::Grid::new("thermal").striped(true).show(ui, |ui| {
+            thermal(ui, fastener);
+        });
+    });
+}
+
+/// The group of fitted bolt, waisted and hollow shank, endurance and hole
+/// bearing.
+pub(super) fn special(ui: &mut Ui, fastener: &mut Fastener) {
+    let used = fastener.fitted
+        || !fastener.shank_sections.is_empty()
+        || fastener.bore.is_some()
+        || fastener.chamfer.is_some()
+        || fastener.friction_radius.is_some()
+        || fastener.endurance != Default::default()
+        || fastener.shearing != Default::default();
+    input_group::show(ui, "group.special", Usual::Seldom(used), |ui| {
+        let label = tr("assembly.fitted");
+        let hint = tr("assembly.fitted_hint");
+        ui.checkbox(&mut fastener.fitted, label).on_hover_text(hint);
+        input_endurance::show(ui, fastener);
+        input_shearing::show(ui, fastener);
+        input_shank::show(ui, fastener);
+        input_shank::bore_and_radius(ui, fastener);
+    });
 }

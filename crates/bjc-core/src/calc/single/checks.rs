@@ -49,6 +49,8 @@ pub struct Checks {
     pub bending: f64,
     /// Comparative stress sigma_red,B, (R8/4).
     pub working_stress: f64,
+    /// Smallest proof stress of the bolt at its operating temperature.
+    pub proof_stress: f64,
     /// Safety S_F against exceeding the yield point, (R8/5-2).
     pub yield_safety: f64,
     /// Alternating stress sigma_a, (R9/1).
@@ -118,6 +120,8 @@ pub fn checks(
     let torsion = moment / smallest.polar_modulus();
     let working_stress = comparative_stress(loads.tension, torsion, TORSION_SHARE);
 
+    let working_proof = fastener.working_proof_stress();
+
     let amplitude = loading.amplitude;
     let fatigue = fastener.strength.high_strength().then(|| {
         let loads = [loading.mean, preload.permitted];
@@ -148,7 +152,8 @@ pub fn checks(
         bolt_load: loads.load,
         bending: loads.bending,
         working_stress,
-        yield_safety: proof_stress / working_stress,
+        proof_stress: working_proof,
+        yield_safety: working_proof / working_stress,
         amplitude,
         swing_axial: loading.axial,
         swing_stress: loading.stress,

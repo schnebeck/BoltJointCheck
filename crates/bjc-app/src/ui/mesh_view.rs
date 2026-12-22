@@ -105,7 +105,7 @@ pub fn scale_choice(ui: &mut Ui, basis: &mut ScaleBasis) {
                 }
             });
     });
-    ui.weak(tr("view.scale_basis_hint"));
+    super::hint::text(ui, "view.scale_basis_hint");
 }
 
 /// How the view shows the mesh.

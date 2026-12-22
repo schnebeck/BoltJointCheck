@@ -52,6 +52,10 @@ impl IssueKind {
             | IssueKind::ProofStressMissing
             | IssueKind::ExpansionMissing
             | IssueKind::BoltTemperature
+            | IssueKind::BoltRelaxation
+            | IssueKind::YieldHot
+            | IssueKind::TighteningGuide
+            | IssueKind::TighteningDiameter
             | IssueKind::PlateCircle
             | IssueKind::PlateEccentric
             | IssueKind::RowShearLine => Severity::Warning,

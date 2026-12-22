@@ -18,6 +18,10 @@ use crate::i18n::{fill, tr};
 /// Shade over the window behind the wizard.
 const BACKDROP: Color32 = Color32::from_black_alpha(170);
 const FRAME_WIDTH: f32 = 1.5;
+/// Room that heading, buttons and margins of the wizard take, in points.
+const WIZARD_FRAME: f32 = 150.0;
+/// Least height of its fields, for a very low program window.
+const LEAST_HEIGHT: f32 = 160.0;
 
 /// The pattern under way and the table row it replaces, if any.
 #[derive(Clone)]
@@ -135,23 +139,28 @@ pub fn show(ui: &mut Ui, joint: &mut Joint) {
             ui.heading(tr("wizard.title"));
             ui.separator();
             let row = draft.target.unwrap_or(joint.patterns.len());
-            ui.horizontal_top(|ui| {
-                ui.vertical(|ui| {
-                    pattern_form::show(ui, &mut draft.pattern);
-                    ui.add_space(6.0);
-                    wizard_bolt::show(ui, joint, row, &mut draft.bolt);
-                });
-                ui.vertical(|ui| {
-                    let (fasteners, shown) =
-                        wizard_bolt::preview(joint, &draft.pattern, &draft.bolt);
-                    let around = (
-                        joint.bodies.as_slice(),
-                        fasteners.as_slice(),
-                        others.as_slice(),
-                    );
-                    pattern_preview::show(ui, around, &shown);
-                    let count = shown.bolts(&fasteners).len().to_string();
-                    ui.weak(fill("wizard.preview", &[&count]));
+            // In a low window the fields scroll and the buttons stay in sight.
+            let room = context.content_rect().height() - WIZARD_FRAME;
+            let scroll = egui::ScrollArea::vertical().max_height(room.max(LEAST_HEIGHT));
+            scroll.show(ui, |ui| {
+                ui.horizontal_top(|ui| {
+                    ui.vertical(|ui| {
+                        pattern_form::show(ui, &mut draft.pattern);
+                        ui.add_space(6.0);
+                        wizard_bolt::show(ui, joint, row, &mut draft.bolt);
+                    });
+                    ui.vertical(|ui| {
+                        let (fasteners, shown) =
+                            wizard_bolt::preview(joint, &draft.pattern, &draft.bolt);
+                        let around = (
+                            joint.bodies.as_slice(),
+                            fasteners.as_slice(),
+                            others.as_slice(),
+                        );
+                        pattern_preview::show(ui, around, &shown);
+                        let count = shown.bolts(&fasteners).len().to_string();
+                        ui.weak(fill("wizard.preview", &[&count]));
+                    });
                 });
             });
             ui.separator();

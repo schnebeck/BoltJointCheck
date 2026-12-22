@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use bjc_core::document::Document;
 use bjc_core::model::Joint;
-use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui, Vec2};
+use eframe::egui::{self, Button, Key, KeyboardShortcut, Modifiers, Ui};
 
 use crate::bolt_loads;
 use crate::i18n::tr;
@@ -24,6 +24,13 @@ const INPUT_WIDTH: f32 = 860.0;
 /// Interval at which the window looks for the answer of a running calculation.
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
 const RESULT_HEIGHT: f32 = 430.0;
+/// Largest shares of the window that input and results take, so that the
+/// view stays in sight in a small window.
+const INPUT_SHARE: f32 = 0.6;
+const RESULT_SHARE: f32 = 0.5;
+/// Least width of the input and height left to the view, in points.
+const LEAST_PANEL: f32 = 420.0;
+const LEAST_VIEW: f32 = 200.0;
 /// Space below the last line of the input and result panels, in points.
 const PANEL_BOTTOM_MARGIN: i8 = 12;
 const UNDO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Z);
@@ -105,6 +112,7 @@ fn command_bar(ui: &mut Ui, session: &mut Session) {
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         history_keys(ui, session);
+        files::keys(ui, session);
         dialogs::file_menu(ui, session);
         edit_menu(ui, session);
         ui.separator();
@@ -140,9 +148,11 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
     file_drop::handle(ui.ctx(), session);
     egui::Panel::top("commands").show(ui, |ui| command_bar(ui, session));
     egui::Panel::bottom("status").show(ui, |ui| status::line(ui, session));
+    let widest = INPUT_SHARE * ui.available_width();
     egui::Panel::left("inputs")
         .resizable(true)
-        .default_size(INPUT_WIDTH)
+        .default_size(INPUT_WIDTH.min(widest))
+        .max_size(widest.max(LEAST_PANEL))
         .frame(panel_frame(ui))
         .show(ui, |ui| inputs::show(ui, session));
     // Edits of this frame withdraw the confirmation before the results are shown.
@@ -153,11 +163,18 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
     if session.computes() || session.speed.poll() {
         ui.ctx().request_repaint_after(POLL_INTERVAL);
     }
+    let highest = RESULT_SHARE * ui.available_height();
     egui::Panel::bottom("results")
         .resizable(true)
-        .default_size(RESULT_HEIGHT)
+        .default_size(RESULT_HEIGHT.min(highest))
+        .max_size(ui.available_height() - LEAST_VIEW)
         .frame(panel_frame(ui))
         .show(ui, |ui| results::show(ui, session));
+    // The button has a panel of its own: it stays in sight at any size.
+    egui::Panel::bottom("action")
+        .resizable(false)
+        .show_separator_line(false)
+        .show(ui, |ui| status::action(ui, session));
     let bolt_loads = bolt_loads::of(session);
     let confirmed = session.is_confirmed() && session.fem.enabled;
     egui::CentralPanel::default().show(ui, |ui| {
@@ -171,20 +188,13 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
                 .filter(|_| confirmed)
                 .map(|analysis| &analysis.surface),
         };
-        let room = Vec2::new(
-            ui.available_width(),
-            ui.available_height() - status::ACTION_HEIGHT,
+        views::show(
+            ui,
+            &model,
+            &mut session.camera,
+            &mut session.navigation,
+            &mut session.shown,
         );
-        ui.allocate_ui(room, |ui| {
-            views::show(
-                ui,
-                &model,
-                &mut session.camera,
-                &mut session.navigation,
-                &mut session.shown,
-            )
-        });
-        status::action(ui, session);
     });
     dialogs::show(ui, session);
     unsaved_dialog::show(ui.ctx(), session);

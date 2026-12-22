@@ -46,5 +46,6 @@ pub mod shearing;
 mod standard_sizes;
 pub mod strength_class;
 pub mod table;
+pub mod tightening_method;
 pub mod validate;
 pub mod yielding;

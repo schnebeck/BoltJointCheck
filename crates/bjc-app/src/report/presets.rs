@@ -22,6 +22,9 @@ use crate::texts::plain_number as number;
 /// Largest difference at which two values count as the same.
 const SAME: f64 = 1e-9;
 
+/// Name of the tightening factor.
+const FACTOR: &str = "assembly.tightening_factor";
+
 /// Name of a value, the text of the source of its preset, and how to read it.
 pub(super) type Preset<T> = (&'static str, &'static str, fn(&T) -> f64);
 
@@ -34,11 +37,9 @@ pub(super) const OF_TYPE: [Preset<Fastener>; 4] = [
     ("assembly.friction_head", "origin.source_friction", |kind| {
         kind.friction_head
     }),
-    (
-        "assembly.tightening_factor",
-        "origin.source_tightening",
-        |kind| kind.tightening_factor,
-    ),
+    (FACTOR, "origin.source_tightening", |kind| {
+        kind.tightening_factor
+    }),
     (
         "assembly.utilization",
         "origin.source_utilization",
@@ -97,7 +98,9 @@ pub(super) fn sources(joint: &Joint) -> Vec<Block> {
     for index in joint.used_fasteners() {
         let own = &joint.fasteners[index];
         for (key, text, read) in OF_TYPE {
-            if kept(read(own), read(&kind)) {
+            // A factor that follows the chosen method is no preset.
+            let chosen = key == FACTOR && own.tightening_method.is_some();
+            if !chosen && kept(read(own), read(&kind)) {
                 add(&mut found, tr(key), text, read(&kind));
             }
         }

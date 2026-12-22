@@ -17,7 +17,14 @@ use std::path::PathBuf;
 
 const PAYLOAD_VARIABLE: &str = "BJC_SETUP_PAYLOAD";
 
+include!("../../packaging/windows_resource.rs");
+
 fn main() {
+    link_windows_resource(
+        "boltjointcheck-setup",
+        "../bjc-app/assets/boltjointcheck.ico",
+        "Installer of BoltJointCheck",
+    );
     println!("cargo:rerun-if-env-changed={PAYLOAD_VARIABLE}");
     let out_dir = env::var_os("OUT_DIR").expect("cargo sets OUT_DIR");
     let target = PathBuf::from(out_dir).join("payload.bin");

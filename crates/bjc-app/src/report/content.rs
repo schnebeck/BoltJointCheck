@@ -10,6 +10,7 @@
 use bjc_core::calc::CalcKind;
 use bjc_core::model::Joint;
 use bjc_core::table::{Cell, ResultTable};
+use chrono::Local;
 
 use super::assumptions;
 use super::backing;
@@ -33,6 +34,16 @@ pub struct Meta {
     pub file: Option<String>,
     /// Date and time of the report as printed.
     pub date: String,
+}
+
+impl Meta {
+    /// The facts for a report of this moment.
+    pub fn now(session: &Session) -> Meta {
+        Meta {
+            file: session.file_name(),
+            date: Local::now().format(tr("format.date")).to_string(),
+        }
+    }
 }
 
 pub struct TextTable {
