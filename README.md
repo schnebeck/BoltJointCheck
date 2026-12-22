@@ -20,14 +20,17 @@ Fertige Programme hängen an den
 ![Kreisflansch mit acht Schrauben unter Biegung: links die Eingabetabellen, rechts die 3D-Ansicht mit den Axialkräften der Schrauben und darunter die Ergebnisse](docs/screenshots/flange-circle.png)
 
 Links stehen die Eingaben: Körper, Werkstoffe, Schrauben und Lasten, jede
-Tabelle mit einer kurzen Erklärung darüber. Das kleine (i) neben der
-Überschrift blendet sie aus und wieder ein; ausgeblendet bleibt sie auch
-nach einem Neustart. Rechts zeichnet das Programm die Verbindung mit. Nach
+Tabelle mit einem Satz dazu, was sie braucht. „Mehr anzeigen“ oder das
+kleine (i) neben der Überschrift öffnet die ganze Erklärung. Die Leiste
+darüber führt vom Körper bis zur Berechnung; ein Schritt mit Fehlern oder
+Hinweisen trägt deren Farbe und Anzahl, ein Klick springt dorthin. Rechts zeichnet das Programm die Verbindung mit. Nach
 „Verbindung prüfen und berechnen“ unter der Grafik färbt es die Schrauben
 nach ihrer axialen Betriebskraft F_A und listet darunter die Ergebnisse.
 Über ihnen steht grün „Nachweis erfüllt“ oder rot „Nachweis nicht erfüllt“ mit den
 Prüfungen, die nicht bestehen; in den Tabellen sind „erfüllt“ und „nicht
-erfüllt“ ebenso gefärbt. Das Bild zeigt das Beispiel
+erfüllt“ ebenso gefärbt. Direkt darunter folgt die Übersicht aller Nachweise
+mit Wert, gefordertem Wert und Reserve, danach die Tabellen der einzelnen
+Rechnungen. Das Bild zeigt das Beispiel
 `flange-circle.bjc`: Das Biegemoment zieht die Schrauben auf der einen
 Seite und entlastet die gegenüberliegenden.
 
@@ -242,9 +245,10 @@ sehen sind.
    Schrauben als Schraubentypen; die erste Zeile, die einen Typ nennt,
    definiert ihn, und ein Typ, den keine Zeile mehr nennt, entfällt.
 4. **Verbindung**: was für alle Verschraubungsstellen gilt: Verbindungsart
-   (Durchsteck- oder Einschraubverbindung), Reibungszahl und Anzahl der
-   Trennfugen, Lastverhältnis und die mitfedernde Höhe h_F des gebetteten
-   Biegebalkens. Das Lastverhältnis reicht von 1 (ruhend) über 0
+   (Durchsteck- oder Einschraubverbindung), Reibungszahl der Trennfuge,
+   geforderte Sicherheit gegen Gleiten und Lastverhältnis. Die Anzahl der
+   Trennfugen, die mitfedernde Höhe h_F des gebetteten Biegebalkens und die
+   übrigen seltenen Angaben stehen aufklappbar darunter. Das Lastverhältnis reicht von 1 (ruhend) über 0
    (schwellend) bis −1 (wechselnd). Unter 0 ziehen die Lasten in
    Gegenrichtung auch an Schrauben, die sie in der eingetragenen Richtung
    entlasten; jeder Nachweis nimmt je Schraube den ungünstigeren Zustand.
@@ -254,7 +258,20 @@ sehen sind.
    Trennfuge.
 6. **Weitere Angaben zur Schraube**, aufklappbar unter jeder Zeile mit
    eigener Schraube. Eine Schraube fasst Gewinde, Kopf, Bohrung, Mutter und
-   Scheiben zusammen. Je Schraube:
+   Scheiben zusammen. Die Felder sind in Gruppen geordnet: Anziehen und
+   Reibung, Maße und Sitz des Kopfs, Mutter und Scheiben, Temperatur,
+   außermittige Lage und Sonderfälle. Selten gebrauchte Gruppen sind
+   zugeklappt; enthält eine etwas, steht „verwendet“ an ihrem Titel. Je
+   Schraube:
+   - Anziehverfahren: Die Wahl aus zwölf Verfahren nach VDI 2230 Blatt 1,
+     Tabelle A8, setzt den Anziehfaktor α_A auf das obere, vorsichtige Ende
+     des Richtwerts und erklärt, wann das untere gilt. Der Wert lässt sich
+     ändern; liegt er unter dem Richtwert, meldet das die Eingabeprüfung.
+     Beim Drehmomentschlüssel mit geschätzter Reibung hängt der Richtwert
+     von der Reibungszahl ab: 1,6 bis 2,0 ab μ = 0,08, darunter 1,7 bis 2,5.
+     Streckgrenz- und drehwinkelgesteuertes Anziehen setzt α_A = 1 (R5/2)
+     und rechnet überelastisch. Protokoll und Montagevorgabe nennen das
+     Verfahren.
    - Gewinde: Größe (M1 bis M68) und Steigung. Zur Wahl stehen das
      Regelgewinde nach DIN 13-1 und die Feingewinde der Schrauben nach
      DIN EN ISO 8765, zum Beispiel M12×1,5 und M12×1,25.
@@ -285,9 +302,20 @@ sehen sind.
      die Zeile zeigt R_m und R_p0,2. Das Scherfestigkeitsverhältnis der
      Werkstoffe ist der kleinste Wert ihrer Art in Tabelle 6: 0,65 für
      Vergütungsstahl, 0,80 für lösungsgeglühten Austenit, 0,60 für Titan.
-     Eine Dauerhaltbarkeit nennt VDI 2230 nur für 8.8, 10.9 und 12.9. Die
-     Festigkeiten gelten bei Raumtemperatur; oberhalb von 150 °C warnt die
-     Eingabeprüfung auch bei den warmfesten Werkstoffen. Für die
+     Eine Dauerhaltbarkeit nennt VDI 2230 nur für 8.8, 10.9 und 12.9. Bei
+     einer Betriebstemperatur über 20 °C rechnen R8 und das Abscheren mit der
+     Dehngrenze R_p0,2/T: nach DIN EN 10269:2014-02, Tabellen 6 und 7, für
+     die Werkstoffe mit Namen (je nach Werkstoff bis 500 oder 650 °C,
+     dazwischen linear), nach DIN EN ISO 3506-1:2020-08, Tabelle A.1, für
+     A2 und A4 der Klassen 70 und 80 (Richtwerte bis 400 °C), für die Klasse
+     50 mit der Zeile von X5CrNi18-10 oder X5CrNiMo17-12-2. Die Klassen 4.6
+     bis 12.9 behalten ihre Festigkeit bis 150 °C. Wo kein Wert bekannt ist,
+     auch bei 42CrMo4 über 60 mm und TiAl6V4, warnt die Eingabeprüfung und
+     bietet ein Feld für den eigenen Wert an. Die Scherfestigkeit sinkt
+     im selben Verhältnis wie die Dehngrenze; das ist eine Annahme, denn
+     die Normen nennen keine Scherfestigkeit in der Wärme. Montage,
+     Einschraubtiefe und Kopf gelten bei Raumtemperatur. Ab 240 °C weist
+     ein Hinweis auf die Relaxation hin, die nicht mitgerechnet wird. Für die
      A-Klassen gilt: τ_B/R_m = 0,80, 0,72, 0,68 nach Tabelle 7; Abscheren
      immer über den Spannungsquerschnitt A_S (Abschnitt 5.5.6.3, die
      Festigkeit im Schaft ist nicht bekannt); keine Dauerhaltbarkeit
@@ -408,15 +436,16 @@ die Schrittfolge von vorn, damit kein Schritt die Eingabe einer anderen Datei
 unter den Namen der geöffneten legt. „Alles löschen“ im selben Menü setzt die
 Eingaben auf ein leeres Projekt zurück; auch das nimmt Rückgängig zurück.
 
-Das Menü **Datei** öffnet und speichert Projekte und exportiert das
-PDF-Protokoll. Weichen die Eingaben von der Projektdatei ab, fragt BoltJointCheck vor
+Das Menü **Datei** beginnt ein neues Projekt (Strg+N), öffnet (Strg+O) und
+speichert (Strg+S) und exportiert die Ergebnisse als PDF-Protokoll oder als
+CSV-Tabelle; beide Exporte stehen auch als Knöpfe über den Ergebnissen. Weichen die Eingaben von der Projektdatei ab, fragt BoltJointCheck vor
 dem Schließen des Fensters, vor dem Öffnen einer anderen Datei und vor dem
 Laden eines Beispiels, ob sie gespeichert oder verworfen werden. Die
 Statuszeile am unteren Fensterrand zeigt die Projektdatei, mit dem Zusatz
 „geändert“, solange Eingaben ungespeichert sind,
 ob die Verbindung geprüft ist oder wie weit die FE-Rechnung ist, die Zahl der
 Modellfehler und Hinweise und ob eine Grafikkarte mitrechnet. **Einstellungen**
-schaltet die Grafikkarte und die FP32-Zerlegung auf dem Prozessor und startet den
+schaltet unter „Rechenleistung großer FE-Modelle“ die Grafikkarte und die FP32-Zerlegung auf dem Prozessor und startet den
 Leistungstest (siehe Abschnitt FE-Kern); **Über BoltJointCheck** nennt Version, Prozessorkerne und
 die gefundene Grafikkarte. Hinter der Versionsnummer stehen der Commit und sein Datum, aus dem
 das Programm gebaut ist, ein + hinter dem Commit heißt: mit Änderungen darüber hinaus. Dieselbe
@@ -439,6 +468,30 @@ Gestartet mit `--write-examples` schreibt das Programm die Beispiele als
 Projektdateien in den Ordner `BoltJointCheck/Beispiele` in den Dokumenten des Benutzers,
 gibt diesen Ordner aus und endet. Gleichnamige Dateien dort bleiben, wie sie
 sind, denn sie können eigene Änderungen enthalten.
+Ohne Fenster rechnet das Programm mit `--report`:
+
+```sh
+boltjointcheck --report Verbindung.bjc Ergebnis.pdf
+boltjointcheck --report Verbindung.bjc Ergebnis.csv --limit 600
+```
+
+Es öffnet das Projekt, prüft und rechnet wie im Fenster, die FE-Rechnung
+eingeschlossen, und schreibt das Protokoll oder die Tabellen. Eine Datei, die
+schon da ist, wird ersetzt. `--limit` begrenzt die Rechenzeit in Sekunden,
+ohne Angabe auf eine Stunde. Das Ergebnis steht im Endestatus:
+
+| Status | Bedeutung |
+| --- | --- |
+| 0 | alle Nachweise erfüllt |
+| 1 | gerechnet, aber ein Nachweis ist nicht erfüllt oder verlangt ein Urteil |
+| 2 | Aufruf unvollständig |
+| 3 | Projekt nicht lesbar, Eingaben mit Fehlern oder Datei nicht schreibbar |
+| 4 | Zeitgrenze überschritten |
+
+Unter Windows gehört das Programm zu keiner Konsole: In einer Stapeldatei
+wartet `start /wait boltjointcheck.exe --report …` auf das Ende, der Status
+steht danach in `%ERRORLEVEL%`; Meldungen erscheinen dort nicht.
+
 Der Dialog „Öffnen“ beginnt im Ordner der offenen Datei; ist keine Datei offen,
 im Ordner der Beispiele, wenn es ihn gibt.
 
@@ -592,6 +645,10 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   und Mutter, `head_height` in mm und `divisions` für die Elemente am
   Umfang. Ohne den Abschnitt gelten die Vorgaben; gespeichert wird nur,
   was von ihnen abweicht.
+- **CSV-Tabelle**: alle Tabellen des Protokolls in einer Datei, jede unter
+  ihrem Titel, für Excel oder LibreOffice Calc. Auf Deutsch trennt das
+  Semikolon die Felder und das Komma die Dezimalstellen, auf Englisch Komma
+  und Punkt. Die Datei ist UTF-8 mit Kennung am Anfang.
 - **PDF-Protokoll**: Nach der Prüfung der Verbindung schreibt das Programm
   ein Protokoll im Format A4. Die erste Seite ist zum Unterschreiben gedacht:
   Schriftfeld mit Projekt, Bauteil, Zeichnungsnummer, Revision und dem

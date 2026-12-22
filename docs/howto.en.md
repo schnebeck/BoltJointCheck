@@ -13,7 +13,7 @@ exist. Its numbers only carry weight when four things hold:
 
 This guide works through these points with three examples. All of them ship
 with the program: load them through **File → Samples**, or open the project files in the
-folder `samples/`. The numbers quoted here are what version 2.6.0 calculates
+folder `samples/`. The numbers quoted here are what version 2.7.0 calculates
 for those files. The labels are those of the English interface; under
 **Settings** the program switches to German as well.
 
@@ -32,7 +32,7 @@ for those files. The labels are those of the English interface; under
    amber passes, but with less margin than you asked for.
 4. **Cross-check** the load distribution with the other method, and a
    finite element result with the other mesh level.
-5. **Export the report** with **File → Export as PDF report**. Page one is
+5. **Export the report** with the button **PDF report** above the results or from the **File** menu. Page one is
    there to be signed. Fill its title block under **Project data** at the
    top of the input and with your name in the settings.
    Its footer names the program version and build, so the report can be
@@ -48,7 +48,7 @@ VDI 2230 Part 1.
 | Input | Where | Why it matters |
 | --- | --- | --- |
 | Friction in the thread μ_G and under the head μ_K | bolt, “More data” | The lowest friction sets the permissible assembly preload F_Mzul and the tightening torque. Enter a friction that is too high, and the real bolt gets tightened beyond F_Mzul. |
-| Tightening factor α_A | bolt, “More data” | The scatter of the tightening method. The smallest preload in service is F_Mzul/α_A − F_Z; an optimistic α_A shows clamp force that is not there. |
+| Tightening factor α_A | bolt, “More data” | The scatter of the tightening method. Pick the method and the program fills in the cautious guide value. The smallest preload in service is F_Mzul/α_A − F_Z; an optimistic α_A shows clamp force that is not there. |
 | Embedding f_Z | bolt, “More data”, with the guide values of Table 5 | The preload lost to embedding, F_Z, grows with every interface and bearing face. A washer counts as one more interface. |
 | Friction in the interface μ_Tmin | joint data (“Joint”) | The only thing that lets the interface carry transverse forces and torques. Enter the lowest value you expect, not the typical one. |
 | Required safety against slipping S_G,erf | joint data | Commonly 1.2 for static and 1.8 for alternating transverse loads. Below it the result carries a warning. |
