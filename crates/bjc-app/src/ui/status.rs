@@ -19,6 +19,8 @@ use crate::ui::{files, series_window, speed_panel};
 
 /// Size of the button below the view, in points.
 const ACTION_SIZE: Vec2 = Vec2::new(320.0, 32.0);
+/// Least width of the button that calculates.
+const LEAST_ACTION: f32 = 160.0;
 const SERIES_SIZE: Vec2 = Vec2::new(150.0, 32.0);
 
 fn series(ui: &mut Ui, session: &Session, running: bool) {
@@ -40,12 +42,15 @@ pub fn action(ui: &mut Ui, session: &mut Session) {
         false => ("action.run", "action.run_hint"),
     };
     ui.horizontal(|ui| {
-        // Both buttons stand in the middle of the panel.
-        let whole = ACTION_SIZE.x + ui.spacing().item_spacing.x + SERIES_SIZE.x;
-        ui.add_space(((ui.available_width() - whole) / 2.0).max(0.0));
+        // Both buttons stand in the middle of the panel; in a narrow one
+        // the wider button gives way.
+        let beside = SERIES_SIZE.x + ui.spacing().item_spacing.x;
+        let room = ui.available_width();
+        let width = ACTION_SIZE.x.min(room - beside).max(LEAST_ACTION);
+        ui.add_space(((room - beside - width) / 2.0).max(0.0));
         let label = RichText::new(tr(text)).strong();
         let pressed = ui
-            .add_sized(ACTION_SIZE, Button::new(label))
+            .add_sized([width, ACTION_SIZE.y], Button::new(label).truncate())
             .on_hover_text(tr(hint));
         series(ui, session, running);
         if !pressed.clicked() {

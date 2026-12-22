@@ -110,7 +110,9 @@ pub fn open(context: &Context, session: &Session) {
 /// The verdict of the series and what limits it.
 fn sentences(ui: &mut Ui, series: &Series, chosen: Option<usize>) {
     let strong = ui.visuals().strong_text_color();
-    ui.strong(words::fulfilled(&series.curve));
+    if let Some(text) = words::fulfilled(&series.curve) {
+        ui.strong(text);
+    }
     let tightest = chosen.and_then(|place| words::tightest(&series.curve, place));
     if let Some(text) = tightest {
         cells::formula_text(ui, &text, strong);

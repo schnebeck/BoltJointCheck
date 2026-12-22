@@ -30,7 +30,7 @@ pub struct Series {
     pub joints: Vec<Joint>,
     /// The checks of every point; none outside the model calculation.
     pub variants: Vec<Option<Variant>>,
-    /// The joint as it stands.
+    /// The joint as it stands; none outside the model calculation.
     pub present: Option<Variant>,
 }
 
@@ -122,8 +122,8 @@ pub fn series(
     };
     let variant = |value: &f64| quantity.applied(joint, *value, follow);
     let joints: Vec<Joint> = values.iter().filter_map(variant).collect();
-    let judged: Vec<_> = joints.iter().map(judged).collect();
-    let points = values.iter().zip(&judged);
+    let results: Vec<_> = joints.iter().map(judged).collect();
+    let points = values.iter().zip(&results);
     let curve = Curve {
         title: words::title(joint, quantity),
         unit: words::unit(quantity.kind).to_string(),
@@ -133,7 +133,7 @@ pub fn series(
     Some(Ok(Series {
         curve,
         joints,
-        variants: judged.into_iter().map(Result::ok).collect(),
-        present: sizing::present(joint),
+        variants: results.into_iter().map(Result::ok).collect(),
+        present: judged(joint).ok(),
     }))
 }

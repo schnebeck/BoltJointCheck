@@ -40,7 +40,9 @@ pub(super) fn show(ui: &mut Ui, session: &mut Session) -> Option<usize> {
         ui.separator();
         ui.set_width(width);
         series_chart::show(ui, width, &curve, &mut chosen);
-        ui.strong(words::fulfilled(&curve));
+        if let Some(text) = words::fulfilled(&curve) {
+            ui.strong(text);
+        }
         if let Some(text) = chosen.and_then(|place| words::tightest(&curve, place)) {
             let strong = ui.visuals().strong_text_color();
             cells::formula_text(ui, &text, strong);

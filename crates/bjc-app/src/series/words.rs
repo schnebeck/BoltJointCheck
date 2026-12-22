@@ -11,7 +11,7 @@ use bjc_core::model::Joint;
 use bjc_core::series::range::{RangeError, MOST};
 use bjc_core::series::{Kind, Quantity};
 
-use super::curve::{Curve, Verdict};
+use super::curve::{Curve, Point, Verdict};
 use crate::i18n::{fill, tr};
 use crate::report::margins;
 use crate::sizing::Check;
@@ -111,12 +111,17 @@ pub fn verdict(verdict: Verdict) -> &'static str {
     }
 }
 
-/// The values whose variants pass every check.
-pub fn fulfilled(curve: &Curve) -> String {
+/// The values whose variants pass every check; none while no variant has a
+/// result.
+pub fn fulfilled(curve: &Curve) -> Option<String> {
+    let missing = |point: &Point| point.verdict == Verdict::Missing;
+    if curve.points.iter().all(missing) {
+        return None;
+    }
     let value = |place: usize| plain_number(curve.points[place].value);
     let runs = curve.fulfilled();
     if runs.is_empty() {
-        return tr("series.fulfilled_none").to_string();
+        return Some(tr("series.fulfilled_none").to_string());
     }
     let run = |[first, last]: &[usize; 2]| match first == last {
         true => value(*first),
@@ -128,7 +133,7 @@ pub fn fulfilled(curve: &Curve) -> String {
         unit => format!("{NARROW_SPACE}{unit}"),
     };
     let listed = format!("{}{unit}", runs.join("; "));
-    fill("series.fulfilled", &[&listed])
+    Some(fill("series.fulfilled", &[&listed]))
 }
 
 /// The check that decides at a point, or why it has no result.

@@ -162,7 +162,7 @@ fn ranges_and_suggestion_follow_the_verdicts() {
     let found = curve(points.collect());
     assert_eq!(found.fulfilled(), [[0, 0], [3, 4]]);
     assert_eq!(found.suggestion(), Some(3));
-    let text = words::fulfilled(&found);
+    let text = words::fulfilled(&found).expect("results");
     assert!(text.contains("10; 16"), "{text}");
     assert!(text.ends_with("18\u{202f}mm"), "{text}");
 }
@@ -278,6 +278,24 @@ fn a_plan_without_series_still_opens() {
     let text = "[[projects]]\npath = \"/a/b.bjc\"\nname = \"b\"\n";
     let plan: Plan = toml::from_str(text).expect("plan");
     assert_eq!(plan.projects[0].member, None);
+}
+
+#[test]
+fn nothing_is_judged_outside_the_model_calculation() {
+    let mut count = 0;
+    for sample in samples::ALL {
+        let joint = sample.project().expect("sample").joint;
+        if covered(&joint) {
+            continue;
+        }
+        let range = Range::around(Kind::FrictionInterface, 0.15);
+        let found = series(&joint, quantity(Kind::FrictionInterface, 0), range);
+        assert!(found.present.is_none(), "{}", sample.key);
+        assert_eq!(words::fulfilled(&found.curve), None, "{}", sample.key);
+        assert!(!found.calculable().is_empty(), "{}", sample.key);
+        count += 1;
+    }
+    assert!(count > 0);
 }
 
 #[test]
