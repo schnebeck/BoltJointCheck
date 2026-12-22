@@ -309,4 +309,5 @@ Programm weist die Schraube dann mit den Kräften der FE-Rechnung nach. Eine
 Gegenprobe nach Blatt 1 gibt es dort nicht; an ihre Stelle treten die Belege
 aus dem Kapitel „Absicherung der FE-Rechnung“. Öffnet die Last mehr als 2 %
 der Trennfuge, bleibt das Urteil trotzdem gelb. Was die einzelnen
-Verfahren abbilden und was nicht, steht in der [README](../README.md).
+Verfahren abbilden und was nicht, steht unter
+[Berechnungen](calculations.md).

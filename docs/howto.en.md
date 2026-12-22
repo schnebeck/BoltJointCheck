@@ -290,6 +290,5 @@ Part 2, Section 7, still allows finite elements. The program then verifies
 the bolt with the loads of that calculation. Part 1 offers no control there,
 so the evidence in "Confirmation of the FE analysis" takes its place. Once the
 load opens more than 2 % of the interface, the verdict stays amber all the
-same. The
-[README](../README.en.md) describes what each method covers and what it
-leaves out.
+same. [Calculations and their limits](calculations.en.md) describes what each
+method covers and what it leaves out.
