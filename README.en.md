@@ -82,6 +82,17 @@ fatigue limits for classes 8.8, 10.9 and 12.9 only. A finite element result is a
 engineering calculation, not a certified verification. The
 [full list](docs/calculations.en.md#limits) says where each method ends.
 
+## No warranty, and testers wanted
+
+This program was written with care and to the best of the author's knowledge, but nobody can
+guarantee that its results are correct. Responsibility for a joint stays with the
+engineer who designs it.
+
+**Testers are welcome!** Have you calculated a real joint by other means, or do you run
+the program on Windows? Please report how it went in an
+[issue](https://github.com/schnebeck/BoltJointCheck/issues), if possible with the
+project file attached.
+
 ## Documentation
 
 - [Guide](docs/howto.en.md): three examples, step by step

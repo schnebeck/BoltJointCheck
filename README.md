@@ -85,6 +85,17 @@ der Trennfuge auf dem gerechneten Netz.
 - Über die Dichtheit eines O-Rings sagt das Programm nichts aus.
 - Das FE-Ergebnis ist eine Ingenieurrechnung, keine zertifizierte Nachweisführung.
 
+## Gewähr und Mitwirkung
+
+Der Code ist nach bestem Wissen und Gewissen geschrieben. Eine Garantie für die
+Korrektheit der Ergebnisse kann trotzdem nicht übernommen werden; wer eine
+Verbindung auslegt, prüft sie in eigener Verantwortung.
+
+**Tester sind willkommen!** Besonders helfen nachgerechnete Verbindungen aus der
+Praxis und Erfahrungen unter Windows. Fehler und Abweichungen bitte als
+[Issue](https://github.com/schnebeck/BoltJointCheck/issues) melden, am besten mit
+der Projektdatei.
+
 ## Dokumentation
 
 | Seite | Inhalt |
