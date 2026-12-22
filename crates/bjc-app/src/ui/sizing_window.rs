@@ -73,8 +73,8 @@ fn slot() -> Id {
 
 fn kind_text(kind: StrengthClass) -> &'static str {
     match kind {
-        StrengthClass::A2Class70 => tr("sizing.kind_a2"),
-        StrengthClass::A4Class70 => tr("sizing.kind_a4"),
+        StrengthClass::A2Class70 => tr("sizing.kind_chromium"),
+        StrengthClass::A4Class70 => tr("sizing.kind_molybdenum"),
         StrengthClass::CrMo42 => tr("sizing.kind_heat"),
         _ => tr("sizing.kind_steel"),
     }
