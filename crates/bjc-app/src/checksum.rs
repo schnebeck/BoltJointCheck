@@ -22,6 +22,14 @@ const SHOWN: usize = 8;
 /// Bytes of one group of digits.
 const GROUP: usize = 2;
 
+/// The SHA-256 of the whole project with the entries that only name the
+/// joint: two projects of the same one give the same report.
+pub fn whole(project: &Project) -> Option<String> {
+    let text = project.to_text().ok()?;
+    let hash = Sha256::digest(text.as_bytes());
+    Some(hash.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
 /// The first digits of the SHA-256 of the input in groups of four; none
 /// for an input that has no text form.
 pub fn of(project: &Project) -> Option<String> {

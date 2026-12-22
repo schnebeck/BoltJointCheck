@@ -7,11 +7,13 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use serde::{Deserialize, Serialize};
+
 use crate::fem_bolts::BoltMode;
 use crate::mesh::CutRing;
 
 /// One bolt under the working loads.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BoltResult {
     pub name: String,
     /// Index of the fastener type.
@@ -56,7 +58,7 @@ pub struct BoltResult {
 }
 
 /// Slipping at one bolt, at the interface where it is closest.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SlipAt {
     /// Clamp force that would just hold the loads at the bolt by friction,
     /// F_KQ in N; zero without a transverse load, infinite where the
@@ -79,7 +81,7 @@ impl SlipAt {
 }
 
 /// One interface under the working loads.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct InterfaceResult {
     /// Indices of the bodies below and above.
     pub bodies: [usize; 2],
@@ -101,7 +103,7 @@ pub struct InterfaceResult {
 }
 
 /// How the closed parts of the interfaces took shear in the result.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Sliding {
     /// Coulomb's law: closed parts slide beyond friction times pressure.
     Followed,
@@ -112,7 +114,7 @@ pub enum Sliding {
 }
 
 /// Where the preload of a fastener type comes from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PreloadSource {
     /// Smallest preload in service F_Vmin of the fastener type.
     Smallest,
@@ -121,7 +123,7 @@ pub enum PreloadSource {
 }
 
 /// One fastener type in the model.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct TypeResult {
     pub fastener: usize,
     pub preload: f64,
@@ -138,7 +140,7 @@ pub struct TypeResult {
 }
 
 /// Sizes and times of the calculation.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 pub struct Sizes {
     pub nodes: usize,
     pub elements: usize,
@@ -186,7 +188,7 @@ pub struct Sizes {
 
 /// Results under the lower working loads (VDI 2230 Blatt 2:2014-12,
 /// Eq. (93)).
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct LowerLoads {
     /// The bolts in the order of the joint, with F_SAu and M_SAu.
     pub bolts: Vec<BoltResult>,
@@ -194,7 +196,7 @@ pub struct LowerLoads {
 }
 
 /// Forces of a countersunk head on the cone of its countersink in N.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Wedge {
     /// Force along the bolt axis, into the plate.
     pub axial: f64,
@@ -204,7 +206,7 @@ pub struct Wedge {
 }
 
 /// The whole result.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Analysis {
     pub mode: BoltMode,
     pub sliding: Sliding,
@@ -235,7 +237,7 @@ pub struct Analysis {
 }
 
 /// O-ring force and squeeze of one groove under preload and under load.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SealResult {
     /// Index of the body with the groove.
     pub body: usize,

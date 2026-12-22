@@ -44,6 +44,7 @@ use bjc_core::calc::single::point::{point, Point};
 use bjc_core::model::Joint;
 use bjc_core::shank::MAX_SECTIONS;
 use fem_contact::beam::{stiffness, Matrix, Section};
+use serde::{Deserialize, Serialize};
 
 use crate::beam_chain::{chain, Link};
 use crate::finding::Finding;
@@ -53,7 +54,7 @@ use crate::mesh::Mesh;
 /// Shear area of a circular section relative to its area.
 const SHEAR_SHARE: f64 = 0.9;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum BoltMode {
     #[default]
     Guideline,

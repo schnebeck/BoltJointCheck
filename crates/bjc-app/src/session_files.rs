@@ -62,6 +62,12 @@ impl Session {
     /// belongs to the replaced input and is dropped.
     pub fn open(&mut self, path: &Path) -> Result<(), ProjectError> {
         let project = Project::load(path)?;
+        self.take(project, path);
+        Ok(())
+    }
+
+    /// Replaces the input by a project that was read from `path`.
+    pub fn take(&mut self, project: Project, path: &Path) {
         self.joint = project.joint;
         self.document = project.document;
         for selection in &mut self.selections {
@@ -73,7 +79,6 @@ impl Session {
         // The steps start anew: an undo must not put the input of another
         // file under the name of this one.
         self.begin();
-        Ok(())
     }
 
     /// Name of the project file without its folders.

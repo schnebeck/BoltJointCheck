@@ -13,7 +13,7 @@ exist. Its numbers only carry weight when four things hold:
 
 This guide works through these points with three examples. All of them ship
 with the program: load them through **File → Samples**, or open the project files in the
-folder `samples/`. The numbers quoted here are what version 2.8.0 calculates
+folder `samples/`. The numbers quoted here are what version 2.9.0 calculates
 for those files. The labels are those of the English interface; under
 **Settings** the program switches to German as well.
 
@@ -233,6 +233,25 @@ report, with the rigid-body values as the control and a sentence on why the
 opening is acceptable. Had it gone the other way, with the model's bolts
 carrying more than the rigid ones, the verification with the model's
 forces would apply.
+
+## Comparing variants overnight
+
+A thicker flange, a wider bolt circle, a stronger bolt: let the computer try
+them while you sleep.
+
+1. Enter the joint, check it and save it.
+2. Change one thing and choose **File → Add to the batch as a variant …**.
+   Name the file after what is different, such as `Flange 20 mm`. Repeat for each
+   idea.
+3. Open **File → Run a batch …**. If a line says "input error", rest the
+   pointer on it to read why. The column "Calculation" shows which projects use
+   FE.
+4. Press **Start** and leave the program open.
+5. Next morning, read the table from the top. The variants that fall short come
+   first, each with the check that holds it back.
+
+The coarse mesh is enough to sort the ideas. Save the fine one for the few that
+are left.
 
 ## Before you sign the report
 

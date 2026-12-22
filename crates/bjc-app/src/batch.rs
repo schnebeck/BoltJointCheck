@@ -88,7 +88,7 @@ pub fn job(arguments: &[OsString]) -> Option<Job> {
 }
 
 /// Waits for the calculations; false when the time is over before.
-fn finished(session: &mut Session, limit: Duration) -> bool {
+pub(crate) fn finished(session: &mut Session, limit: Duration) -> bool {
     let start = Instant::now();
     let mut told = start;
     session.poll();

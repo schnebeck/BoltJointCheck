@@ -15,7 +15,7 @@ ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
 Diese Anleitung geht die vier Punkte an drei Beispielen durch. Alle drei
 stecken im Programm und lassen sich über **Datei → Beispiele** laden; die
 Projektdateien liegen auch im Ordner `samples/`. Die Zahlen unten hat
-Version 2.8.0 mit diesen Dateien gerechnet.
+Version 2.9.0 mit diesen Dateien gerechnet.
 
 ## Der Ablauf in Kürze
 
@@ -248,6 +248,25 @@ Protokoll gehört deshalb sie, mit der Starrkörpermechanik als Gegenprobe
 und einem Satz dazu, warum das Abheben hier hingenommen wird. Wäre es umgekehrt gekommen, hätten also die Schrauben im
 Modell mehr getragen als starr, dann gälte der Nachweis mit den
 Modellkräften.
+
+## Varianten über Nacht vergleichen
+
+Welche Dicke, welcher Lochkreis, welche Schraube? Solche Fragen klärt ein
+Stapel:
+
+1. Die Verbindung eingeben, prüfen und speichern.
+2. Einen Wert ändern und **Datei → Als Variante in den Stapel …** wählen. Der
+   Dateiname sagt am besten, was die Variante ausmacht, etwa
+   `Flansch 20 mm`. Für jede Variante wiederholen.
+3. **Datei → Stapel rechnen …** öffnen. Steht irgendwo „Eingabefehler“, den
+   Zeiger darauf stellen und den Fehler beheben. In der Spalte „Rechnung“
+   nachsehen, ob die FE-Rechnung dort eingeschaltet ist, wo sie gebraucht wird.
+4. **Starten** und das Programm geöffnet lassen.
+5. Am Morgen oben in der Tabelle beginnen: Dort stehen die Varianten, die nicht
+   genügen, mit der Prüfung, an der es liegt.
+
+Für einen ersten Überblick reicht das grobe Netz. Mit dem feinen rechnet man
+danach die Varianten, die in die engere Wahl kommen.
 
 ## Vor dem Protokoll
 

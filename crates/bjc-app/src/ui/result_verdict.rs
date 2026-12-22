@@ -41,7 +41,7 @@ pub(super) fn color_of(visuals: &Visuals, text: &str) -> Option<Color32> {
     color(visuals, &Cell::Label(key))
 }
 
-fn green(visuals: &Visuals) -> Color32 {
+pub(super) fn green(visuals: &Visuals) -> Color32 {
     if visuals.dark_mode {
         Color32::from_rgb(110, 200, 120)
     } else {

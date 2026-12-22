@@ -28,6 +28,7 @@ use bjc_core::fem_solid::ThreadDiameter;
 use fem_contact::friction::Slide;
 use fem_contact::kernel::{gap, springs, Contact, Run, HOLD};
 use fem_contact::{Model, Pair};
+use serde::{Deserialize, Serialize};
 
 use crate::bolt_entries::{beams, preload_entries};
 use crate::fem_bolts::{stiffnesses, BoltMode, FemBolt};
@@ -40,7 +41,7 @@ use crate::steps::{tighten, working_loads, Stage, Steps};
 use crate::watch::Watch;
 
 /// F_SA and M_SA of every bolt with d_S in the free thread.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct ThreadSpan {
     pub added: Vec<f64>,
     pub bending: Vec<f64>,

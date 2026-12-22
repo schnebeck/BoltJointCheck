@@ -21,10 +21,16 @@ fn main() -> eframe::Result {
     {
         std::process::exit(bjc_app::speed::headless::blocking());
     }
+    if bjc_app::queue::job::requested(&arguments) {
+        std::process::exit(bjc_app::queue::job::from_input());
+    }
     // Messages before the window and the samples follow the system's language.
     bjc_app::i18n::set(bjc_app::i18n::choose(None));
     if bjc_app::examples::requested(arguments.clone()) {
         std::process::exit(bjc_app::examples::write_known());
+    }
+    if bjc_app::queue::command::requested(&arguments) {
+        std::process::exit(bjc_app::queue::command::from_arguments(&arguments));
     }
     if bjc_app::batch::requested(&arguments) {
         std::process::exit(bjc_app::batch::from_arguments(&arguments));

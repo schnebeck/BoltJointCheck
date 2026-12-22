@@ -22,6 +22,7 @@ use std::collections::HashMap;
 
 use fem_contact::element::gradients;
 use fem_contact::{Model, Pair};
+use serde::{Deserialize, Serialize};
 
 use crate::fem_bolts::FemBolt;
 use crate::fem_setup::Setup;
@@ -30,7 +31,7 @@ use crate::steps::Steps;
 use crate::washers::WasherPart;
 
 /// What a triangle of the surface belongs to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Part {
     /// A clamped body with its adjoining structure, by its index.
     Body(usize),
@@ -40,7 +41,7 @@ pub enum Part {
 }
 
 /// State of an interface at a point of the surface.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 pub enum Contact {
     /// The point belongs to no interface pair.
     #[default]
@@ -53,7 +54,7 @@ pub enum Contact {
 }
 
 /// A bolt that the calculation holds as a beam.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Rod {
     /// Index of the bolt.
     pub bolt: usize,
@@ -64,7 +65,7 @@ pub struct Rod {
 }
 
 /// The surface of the mesh, values in single precision.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Surface {
     pub points: Vec<[f32; 3]>,
     /// Displacement of every point under the preload and under the load.

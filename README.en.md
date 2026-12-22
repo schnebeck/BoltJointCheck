@@ -325,6 +325,32 @@ the time of each run, the deviation of the bolt results from the reference and
 the fastest setting with equal results, which one click takes over.
 `boltjointcheck --speed-test` runs the same test without the window.
 
+### Running a batch overnight
+
+Set up as many variants as you like in the evening and read the results in the
+morning. **File → Run a batch …** opens a list of projects that are calculated
+one after the other.
+
+Fill it with project files or a whole folder, or change the present input and
+choose **File → Add to the batch as a variant …**, which saves a copy and leaves
+your open project alone. Each input is checked as soon as it is listed, so
+mistakes come up before you leave.
+
+Quick calculations run first and the long FE runs last. Every project has a
+process of its own: if one breaks off or hits its time limit, the rest carries
+on. The program has to stay open, and it can keep the computer awake.
+
+Afterwards the projects that need attention are at the top, with their tightest
+check and its margin. Double-click a name to open the project complete with its
+FE result; nothing is calculated again. Finished results are saved at once. After
+a stop or a power cut, the next start only calculates what is still open or has
+changed.
+
+Reports, tables and a result file `.bjcr` per project go into the folder
+`Results` beside the first project unless you choose another one. A result file is
+valid only for the input and the program version that made it. Project files are
+only read.
+
 ### Calculating without a window
 
 Scripts can have a project calculated and get the report or its tables:
@@ -340,6 +366,18 @@ needs your judgement, 2 a wrong call, 3 unusable input or an output that cannot
 be written, and 4 that time ran out. The Windows program has no console, so
 use `start /wait` in batch files and read `%ERRORLEVEL%`; no messages show up
 there.
+
+`--batch` takes a whole folder:
+
+```sh
+boltjointcheck --batch variants --limit 1800
+```
+
+It calculates every project in the folder that has no valid result yet and
+puts reports, tables and an overview, `Overview.csv`, into the subfolder
+`Results`. Here `--limit` applies to each project. Exit code 0 means that all
+projects pass all checks, 1 that at least one fails, needs your judgement or
+ended without a result; 2 and 3 mean the same as above.
 
 ## Layout
 
