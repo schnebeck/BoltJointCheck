@@ -82,8 +82,9 @@ you whether 15 and 20 mm of steel are stiff enough for that.
 **Step 2: finite elements, coarse mesh.** Under **Calculations**,
 pick “Load distribution by finite elements”. The section
 **Finite elements** opens with the mesh grade “coarse”. Calculate again. A few seconds later
-the verification reappears with the forces of the model, and again all 8
-checks pass. The table “Comparison with rigid-body mechanics” puts the two methods side by side:
+the verification reappears with the forces of the model. A ninth check has
+joined the eight, the share of the interface that only the load opens, and
+all of them pass. The table “Comparison with rigid-body mechanics” puts the two methods side by side:
 
 | Bolt | F_A FE | F_A rigid | F_Q FE | F_Q rigid | S_G FE | S_G rigid |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

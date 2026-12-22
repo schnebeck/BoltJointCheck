@@ -87,7 +87,8 @@ nicht, denn die Starrkörpermechanik setzt starre Platten voraus. Ob 15 und
 „Lastverteilung mit Finiten Elementen“ wählen. Der Abschnitt
 **Finite Elemente** öffnet sich mit der Netzstufe „grob“; dann erneut
 berechnen. Nach wenigen Sekunden steht der Nachweis mit den Kräften des
-Modells da, wieder sind alle 8 Prüfungen erfüllt. Die Tabelle
+Modells da. Zu den 8 Prüfungen kommt eine neunte, die Fläche der Trennfuge,
+die erst die Last öffnet; alle 9 sind erfüllt. Die Tabelle
 „Vergleich mit der Starrkörpermechanik“ legt beide Verfahren nebeneinander:
 
 | Schraube | F_A FE | F_A starr | F_Q FE | F_Q starr | S_G FE | S_G starr |
