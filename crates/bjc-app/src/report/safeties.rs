@@ -152,7 +152,7 @@ fn margin(entry: &Entry, control: Option<&[ResultTable]>) -> Option<f64> {
 /// that decides. With the loads of the finite element model the control
 /// calculation stands beside the value, or the ground of the check where
 /// there is none. Each line comes with its reserve for the sentence below.
-pub(super) fn table(
+pub(crate) fn table(
     session: &Session,
     checked: &Checked,
     tables: &[ResultTable],

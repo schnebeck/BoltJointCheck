@@ -29,6 +29,7 @@ fn perform(context: &Context, session: &mut Session, pending: Pending) {
             session.closing = true;
             context.send_viewport_cmd(ViewportCommand::Close);
         }
+        Pending::New => session.start_new(),
         Pending::Open => files::open(session),
         Pending::Dropped { path, skipped } => file_drop::open(session, &path, &skipped),
         Pending::Sample(sample) => files::load_sample(session, sample),

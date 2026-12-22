@@ -9,7 +9,7 @@
 
 use eframe::egui::{self, Ui};
 
-use super::{cells, input_issues, result_diagram, result_fem, result_verdict};
+use super::{cells, input_issues, result_checks, result_diagram, result_fem, result_verdict};
 use bjc_core::calc::CalcKind;
 use bjc_core::model::Joint;
 use bjc_core::table::{Cell, ResultTable};
@@ -86,17 +86,23 @@ pub(super) fn table(ui: &mut Ui, id: (usize, usize), table: &ResultTable) {
         });
 }
 
-/// What the calculation takes as given and what it leaves out, as points.
+/// What the calculation takes as given and what it leaves out, as points;
+/// folded, since the results come first.
 fn points(ui: &mut Ui, joint: &Joint, kind: CalcKind) {
-    for point in basis::taken(kind, joint) {
-        cells::formula(ui, &fill("basis.point", &[point]));
-    }
-    if kind == CalcKind::SingleBolt {
-        ui.label(tr("basis.omitted"));
-        for point in basis::omitted(joint, false) {
-            cells::formula(ui, &fill("basis.point", &[point]));
+    let folded = egui::CollapsingHeader::new(tr("result.basis")).id_salt(("basis", kind.key()));
+    folded.show(ui, |ui| {
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+        let plain = ui.visuals().text_color();
+        for point in basis::taken(kind, joint) {
+            cells::formula_text(ui, &fill("basis.point", &[point]), plain);
         }
-    }
+        if kind == CalcKind::SingleBolt {
+            ui.label(tr("basis.omitted"));
+            for point in basis::omitted(joint, false) {
+                cells::formula_text(ui, &fill("basis.point", &[point]), plain);
+            }
+        }
+    });
 }
 
 fn run(ui: &mut Ui, joint: &Joint, run_index: usize, run: &CalcRun) {
@@ -129,13 +135,16 @@ fn run(ui: &mut Ui, joint: &Joint, run_index: usize, run: &CalcRun) {
     }
 }
 
-pub fn show(ui: &mut Ui, session: &Session) {
+pub fn show(ui: &mut Ui, session: &mut Session) {
     egui::ScrollArea::both()
         .auto_shrink([false, false])
         .show(ui, |ui| {
             // Tables keep their width; what does not fit is reached by scrolling.
             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-            ui.heading(tr("result.title"));
+            ui.horizontal(|ui| {
+                ui.heading(tr("result.title"));
+                result_checks::exports(ui, session);
+            });
             let Some(checked) = session.checked() else {
                 ui.weak(tr("result.pending"));
                 return;
@@ -148,6 +157,7 @@ pub fn show(ui: &mut Ui, session: &Session) {
                 ui.label(tr("result.blocked"));
                 return;
             }
+            result_checks::show(ui, session, checked);
             // The load distribution of the method comes first, then the
             // verification with its loads, then the further calculations.
             result_fem::show(ui, session);

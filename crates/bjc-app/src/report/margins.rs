@@ -17,7 +17,7 @@ use crate::texts::format_number;
 const PERCENT: f64 = 100.0;
 
 /// A line of the table of the safeties with its reserve.
-pub(super) struct Margin {
+pub(crate) struct Margin {
     pub step: String,
     pub quantity: String,
     /// The fastener type of the line; empty in a joint of one type.

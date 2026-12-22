@@ -16,11 +16,15 @@ use std::f32::consts::FRAC_PI_2;
 
 use eframe::egui::{Pos2, Rect, Vec2};
 
+use super::scene_bounds::Extent;
+
 /// Radians of rotation per point of pointer travel.
 const TURN_RATE: f32 = 0.008;
 const ZOOM_RANGE: [f32; 2] = [0.2, 20.0];
-/// Free space in points between the fitted model and the edge of the surface.
+/// Free space in points between the fitted model and the edge of the surface,
+/// and its largest share of a small surface.
 const MARGIN: f32 = 30.0;
+const MARGIN_SHARE: f32 = 0.1;
 /// Direction of the light in right, up and towards-the-eye components.
 const LIGHT: [f64; 3] = [0.35, 0.55, 0.76];
 
@@ -111,19 +115,24 @@ impl Camera {
         self.zoom = zoom;
     }
 
-    /// Projection that shows a sphere of `radius` about `center` completely
-    /// at zoom 1, whatever the orientation.
-    pub fn projection(&self, center: [f64; 3], radius: f64, surface: Rect) -> Projection {
+    /// Projection that shows the cylinder `extent` completely at zoom 1. A
+    /// turn about the bolt axis leaves its outline and so the scale as is.
+    pub fn projection(&self, extent: &Extent, surface: Rect) -> Projection {
         let (sin_yaw, cos_yaw) = f64::from(self.yaw).sin_cos();
         let (sin_pitch, cos_pitch) = f64::from(self.pitch).sin_cos();
         let level = [-cos_yaw, 0.0, -sin_yaw];
-        let usable = (surface.width().min(surface.height()) - 2.0 * MARGIN).max(1.0);
+        let rise = extent.across * sin_pitch.abs() + extent.upright * cos_pitch;
+        let share = |length: f32, half: f64| {
+            let usable = f64::from((length - 2.0 * MARGIN.min(MARGIN_SHARE * length)).max(1.0));
+            usable / (2.0 * half.max(1.0))
+        };
+        let fitted = share(surface.width(), extent.across).min(share(surface.height(), rise));
         Projection {
             right: [-sin_yaw, 0.0, cos_yaw],
             up: [-sin_pitch * level[0], cos_pitch, -sin_pitch * level[2]],
             out: [cos_pitch * level[0], sin_pitch, cos_pitch * level[2]],
-            scale: f64::from(usable * self.zoom) / (2.0 * radius.max(1.0)),
-            center,
+            scale: fitted * f64::from(self.zoom),
+            center: extent.center,
             origin: surface.center() + self.pan,
         }
     }

@@ -19,10 +19,11 @@ use bjc_core::model::{Body, Joint};
 use bjc_core::validate::{Issue, Section};
 use eframe::egui::{self, Rect, Ui};
 
-use super::input_fastener::EmbeddingGuide;
+use super::input_group::Usual;
+use super::input_tightening::EmbeddingGuide;
 use super::{
     bolt_line, hint, input_counterbore, input_countersink, input_eccentric, input_fastener,
-    input_fittings, input_issues, input_outer,
+    input_fittings, input_group, input_issues, input_outer, input_tightening,
 };
 use crate::i18n::tr;
 use crate::texts::size_name;
@@ -88,16 +89,28 @@ fn details(ui: &mut Ui, joint: &mut Joint, index: usize) {
     let eccentric = input_eccentric::View::of(joint, index);
     let fastener = &mut joint.fasteners[index];
     hint::text(ui, "input.fasteners_hint");
-    input_fastener::show(ui, fastener, &guides);
-    input_outer::show(ui, fastener, &outer);
-    if fastener.head_kind == HeadKind::Countersunk {
-        input_countersink::show(ui, fastener);
-    } else {
-        fastener.countersunk = None;
-        input_counterbore::show(ui, fastener);
-    }
-    input_fittings::show(ui, fastener, through, limits);
-    input_eccentric::show(ui, fastener, &eccentric);
+    input_group::show(ui, "group.tightening", Usual::Always, |ui| {
+        input_tightening::show(ui, fastener, &guides);
+    });
+    input_group::show(ui, "group.sizes", Usual::Always, |ui| {
+        input_fastener::dimensions(ui, fastener);
+        input_outer::show(ui, fastener, &outer);
+        if fastener.head_kind == HeadKind::Countersunk {
+            input_countersink::show(ui, fastener);
+        } else {
+            fastener.countersunk = None;
+            input_counterbore::show(ui, fastener);
+        }
+    });
+    input_group::show(ui, "input.fittings", Usual::Always, |ui| {
+        input_fittings::show(ui, fastener, through, limits);
+    });
+    input_fastener::temperature(ui, fastener);
+    let off_centre = Usual::Seldom(fastener.eccentric.is_some());
+    input_group::show(ui, "group.eccentric", off_centre, |ui| {
+        input_eccentric::show(ui, fastener, &eccentric);
+    });
+    input_fastener::special(ui, fastener);
 }
 
 /// Colour of the edge of a bolt card and of its stem: the colour of a

@@ -26,13 +26,15 @@ Ready-built programs are attached to the
 ![Circular flange with eight bolts under bending: input tables on the left, the 3D view with the bolt forces and the results on the right](docs/screenshots/en/flange-circle.png)
 
 The left half of the window holds the input, one table each for the parts,
-materials, bolts and loads, with a short explanation above every table;
-a click on the small (i) beside the title hides the text, and the text stays
-hidden until the next click, also after a restart. The right half draws the
+materials, bolts and loads. One sentence above each table says what belongs
+there; “Show more” or the small (i) beside the title opens the rest. A bar on
+top numbers the steps from the bodies to the calculation. Steps with errors or
+warnings are coloured and counted, and a click takes you there. The right half draws the
 joint as you type. Once you press “Check and calculate the joint” below
 the view, the bolts are coloured by their axial load F_A and the results
 appear below the view, headed by a green “Verification fulfilled” or a red
-“Verification not fulfilled” that names the failing checks. Shown here is the sample `flange-circle.bjc`, where
+“Verification not fulfilled” that names the failing checks. Every check with
+its value, the required value and the reserve comes right after that. Shown here is the sample `flange-circle.bjc`, where
 the bending moment pulls on one side of the bolt circle and relieves the
 other.
 
@@ -117,6 +119,13 @@ are hidden to show the holes and bearing faces.
   alloy NiCr20TiAl of DIN EN 10269, or the titanium alloy TiAl6V4.
   Strengths, Young's modulus and thermal expansion come along, so nothing has
   to be looked up.
+- **Tightening method:** choose among twelve, from the torque wrench to the
+  hydraulic tensioner. The tightening factor α_A moves to the cautious end of
+  the range in VDI 2230 Part 1, Table A8, and a note tells you what the better
+  end takes. Your own value stays possible.
+- **Bolts in the heat:** away from 20 °C the checks on yielding and shearing
+  use the proof stress at service temperature, from DIN EN 10269 for the named
+  materials and from DIN EN ISO 3506-1 for stainless classes.
 - **Bolt row on an elastic foundation:** VDI 2230 Part 2, section 6.4.5.
   The flange over a row of bolts is a beam carried by the bolts as springs.
 - **Finite elements:** an elastic model of the clamped bodies with contact
@@ -129,7 +138,7 @@ are hidden to show the holes and bearing faces.
     of mixed sizes, adjoining tubes and O-ring seals.
 
 Results come as tables and joint diagrams in the program and as a PDF
-report. A diagram also shows how the axial load splits between bolt and
+report. The tables can also go into a CSV file for a spreadsheet. A diagram also shows how the axial load splits between bolt and
 interface. It is left out for bolts tightened beyond the yield point, for a
 working moment M_B and for bolt loads from finite elements. Page one of the
 report is made for signing: title block, verdict, each safety margin next to
@@ -206,9 +215,12 @@ program, so you can tell whether a report belongs to the file in front of you.
 - **Elastic and linear:** the bodies stay elastic and deformations stay
   small. Plasticity, yielding of the bolts and dynamic loads are outside the
   model.
-- **Bolt strength at room temperature:** heat-resistant bolt materials count
-  with the strength they have at 20 °C. Above 150 °C the input check warns,
-  because loss of strength, creep and relaxation are not included.
+- **Heat:** steel bolts of the property classes have standard strengths up to
+  150 °C, titanium only at 20 °C. Beyond that the input check asks for a value
+  of your own. The bodies always count with their strength at room
+  temperature, and the slow loss of preload by creep and relaxation, which
+  matters for steel from about 240 °C, is not included. For shearing in the
+  heat the shear strength is assumed to fall as the proof stress does.
 - **Rigid load face:** the face where the loads enter the FE model stays
   plane and rigid. A softer adjoining part in reality spreads the load less
   evenly over the bolts.
@@ -264,7 +276,7 @@ Versions 1.x go by the name MCalc. BoltJointCheck opens and saves their
 `.mcalc` files as they are and picks up their settings on its first start; both
 installers remove the MCalc program and leave your own files alone.
 
-The menus hold the file commands (open, save, export the PDF report) and the
+The menus hold the file commands (new, open, save, export as PDF or CSV) and the
 edit commands (undo, redo, clear everything). Closing the window, opening
 another file or loading a sample never drops work silently: with unsaved
 input BoltJointCheck first asks whether to save or discard it. A status line along the
@@ -302,6 +314,22 @@ drivers, every library tried in the search for a card with the system's answer,
 the time of each run, the deviation of the bolt results from the reference and
 the fastest setting with equal results, which one click takes over.
 `boltjointcheck --speed-test` runs the same test without the window.
+
+### Calculating without a window
+
+Scripts can have a project calculated and get the report or its tables:
+
+```sh
+boltjointcheck --report joint.bjc result.pdf
+boltjointcheck --report joint.bjc result.csv --limit 600
+```
+
+An existing result file is replaced. The run stops after one hour, or after the
+seconds given with `--limit`. Exit code 0 means that every check is fulfilled, 1 that a check fails or
+needs your judgement, 2 a wrong call, 3 unusable input or an output that cannot
+be written, and 4 that time ran out. The Windows program has no console, so
+use `start /wait` in batch files and read `%ERRORLEVEL%`; no messages show up
+there.
 
 ## Layout
 

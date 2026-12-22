@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::assembly::{Counterbore, HeadKind, JointKind, StrengthClass};
 use crate::countersunk::Countersunk;
+use crate::data::hot_strength::hot_proof_stress;
 use crate::data::parts;
 use crate::data::{strength, thread};
 use crate::eccentric::Eccentric;
@@ -19,6 +20,7 @@ use crate::fittings::{Nut, NutClass, Turned, Washer};
 use crate::model::{room_temperature, ROOM_TEMPERATURE};
 use crate::shank::ShankSection;
 use crate::shearing::Shearing;
+use crate::tightening_method::TighteningMethod;
 use crate::yielding::BeyondYield;
 
 /// One type of bolting point. Lengths in mm, stresses in N/mm^2.
@@ -73,6 +75,9 @@ pub struct Fastener {
     pub friction_head: f64,
     /// Tightening factor alpha_A.
     pub tightening_factor: f64,
+    /// How the bolt is tightened; none for a tightening factor of one's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tightening_method: Option<TighteningMethod>,
     /// Utilization nu of the yield point during tightening.
     pub utilization: f64,
     /// Tightening beyond the yield point, yield- or angle-controlled; none
@@ -124,6 +129,10 @@ pub struct Fastener {
     /// takes the derived value of `Fastener::hot_modulus`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub modulus_hot: Option<f64>,
+    /// Smallest proof stress R_p0,2/T of the bolt at the operating
+    /// temperature; none takes that of `data::hot_strength`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof_stress_hot: Option<f64>,
 }
 
 /// Coefficient of thermal expansion of the heat-treated low-alloy
@@ -147,6 +156,30 @@ impl Fastener {
     pub fn derived_hot_modulus(&self) -> f64 {
         let row = strength::hot_row(self.strength);
         self.modulus_bolt * row.map_or(1.0, |row| row.ratio(self.temperature))
+    }
+
+    /// R_p0,2/T that the standards give for the bolt; none for a temperature
+    /// above their range.
+    pub fn derived_hot_proof_stress(&self) -> Option<f64> {
+        hot_proof_stress(self.strength, self.diameter, self.temperature)
+    }
+
+    /// Smallest proof stress of the bolt in service: the own value, that of
+    /// the standards, or that at room temperature where neither exists; the
+    /// input check then warns.
+    pub fn working_proof_stress(&self) -> f64 {
+        let cold = strength::proof_stress(self.strength, self.diameter);
+        self.proof_stress_hot
+            .or(self.derived_hot_proof_stress())
+            .unwrap_or(cold)
+    }
+
+    /// Share of the shear strength that the bolt keeps in service. The
+    /// proof stress stands for it, since the standards list no shear
+    /// strength at higher temperatures; the tensile strength falls less.
+    pub fn hot_strength_share(&self) -> f64 {
+        let cold = strength::proof_stress(self.strength, self.diameter);
+        (self.working_proof_stress() / cold).min(1.0)
     }
 }
 
@@ -174,6 +207,7 @@ impl Fastener {
             friction_thread: 0.12,
             friction_head: 0.12,
             tightening_factor: 1.6,
+            tightening_method: None,
             utilization: 0.9,
             endurance: Endurance::default(),
             shearing: Shearing::default(),
@@ -195,6 +229,7 @@ impl Fastener {
             expansion: BOLT_EXPANSION,
             temperature: ROOM_TEMPERATURE,
             modulus_hot: None,
+            proof_stress_hot: None,
         }
     }
 

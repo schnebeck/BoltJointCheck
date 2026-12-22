@@ -23,8 +23,11 @@ fn main() -> eframe::Result {
     }
     // Messages before the window and the samples follow the system's language.
     bjc_app::i18n::set(bjc_app::i18n::choose(None));
-    if bjc_app::examples::requested(arguments) {
+    if bjc_app::examples::requested(arguments.clone()) {
         std::process::exit(bjc_app::examples::write_known());
+    }
+    if bjc_app::batch::requested(&arguments) {
+        std::process::exit(bjc_app::batch::from_arguments(&arguments));
     }
     bjc_app::run()
 }

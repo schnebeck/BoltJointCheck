@@ -10,6 +10,7 @@
 use bjc_core::assembly::{Assembly, JointKind};
 use eframe::egui::{self, Ui};
 
+use super::input_group::{self, Usual};
 use super::{cells, list_choice};
 use crate::i18n::tr;
 use crate::texts::joint_kind_text;
@@ -77,7 +78,43 @@ pub(super) fn fine(ui: &mut Ui, key: &'static str, value: &mut f64) {
     row(ui, key, "", |ui| cells::number(ui, value));
 }
 
-/// The values that hold for every bolting point of the joint.
+/// Whether one of the rare values departs from its preset.
+fn departs(assembly: &Assembly) -> bool {
+    let usual = Assembly::default();
+    assembly.interfaces != usual.interfaces
+        || assembly.bedding_height != usual.bedding_height
+        || assembly.point_symmetric != usual.point_symmetric
+        || assembly.tilt_edge != usual.tilt_edge
+        || assembly.row_shear != usual.row_shear
+}
+
+/// Values that only few joints need.
+fn seldom(ui: &mut Ui, assembly: &mut Assembly) {
+    let keys = ["assembly.interfaces", "assembly.interfaces_hint"];
+    hinted_row(ui, keys[0], keys[1], "", |ui| {
+        cells::number(ui, &mut assembly.interfaces);
+    });
+    let keys = ["assembly.bedding_height", "assembly.bedding_height_hint"];
+    hinted_row(ui, keys[0], keys[1], "mm", |ui| {
+        cells::number(ui, &mut assembly.bedding_height);
+    });
+    if assembly.joint_kind == JointKind::Through {
+        let keys = ["assembly.point_symmetric", "assembly.point_symmetric_hint"];
+        hinted_row(ui, keys[0], keys[1], "", |ui| {
+            let text = tr("assembly.point_symmetric_on");
+            ui.checkbox(&mut assembly.point_symmetric, text);
+        });
+    }
+    let keys = ["assembly.tilt_edge", "assembly.tilt_edge_hint"];
+    hinted_row(ui, keys[0], keys[1], "", |ui| {
+        ui.checkbox(&mut assembly.tilt_edge, tr("assembly.tilt_edge_on"));
+    });
+    let keys = ["assembly.row_shear", "assembly.row_shear_hint"];
+    hinted_row(ui, keys[0], keys[1], "", |ui| {
+        ui.checkbox(&mut assembly.row_shear, tr("assembly.row_shear_on"));
+    });
+}
+
 pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
     egui::Grid::new("assembly").striped(true).show(ui, |ui| {
         choice(
@@ -87,12 +124,10 @@ pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
             &JointKind::ALL,
             joint_kind_text,
         );
-        fine(
-            ui,
-            "assembly.friction_interface",
-            &mut assembly.friction_interface,
-        );
-        coarse(ui, "assembly.interfaces", "", &mut assembly.interfaces);
+        let keys = ["assembly.friction_interface", "assembly.friction_hint"];
+        hinted_row(ui, keys[0], keys[1], "", |ui| {
+            cells::number(ui, &mut assembly.friction_interface);
+        });
         let keys = ["assembly.slip_required", "assembly.slip_required_hint"];
         hinted_row(ui, keys[0], keys[1], "", |ui| {
             cells::number(ui, &mut assembly.slip_required);
@@ -101,26 +136,11 @@ pub fn show(ui: &mut Ui, assembly: &mut Assembly) {
         hinted_row(ui, keys[0], keys[1], "", |ui| {
             cells::number(ui, &mut assembly.load_ratio);
         });
-        coarse(
-            ui,
-            "assembly.bedding_height",
-            "mm",
-            &mut assembly.bedding_height,
-        );
-        if assembly.joint_kind == JointKind::Through {
-            let keys = ["assembly.point_symmetric", "assembly.point_symmetric_hint"];
-            hinted_row(ui, keys[0], keys[1], "", |ui| {
-                let text = tr("assembly.point_symmetric_on");
-                ui.checkbox(&mut assembly.point_symmetric, text);
-            });
-        }
-        let keys = ["assembly.tilt_edge", "assembly.tilt_edge_hint"];
-        hinted_row(ui, keys[0], keys[1], "", |ui| {
-            ui.checkbox(&mut assembly.tilt_edge, tr("assembly.tilt_edge_on"));
-        });
-        let keys = ["assembly.row_shear", "assembly.row_shear_hint"];
-        hinted_row(ui, keys[0], keys[1], "", |ui| {
-            ui.checkbox(&mut assembly.row_shear, tr("assembly.row_shear_on"));
-        });
+    });
+    let used = Usual::Seldom(departs(assembly));
+    input_group::show(ui, "group.assembly", used, |ui| {
+        egui::Grid::new("assembly_seldom")
+            .striped(true)
+            .show(ui, |ui| seldom(ui, assembly));
     });
 }

@@ -21,6 +21,7 @@ use crate::i18n::{fill, tr};
 use crate::markup;
 use crate::session::Session;
 use crate::texts::{head_kind_text, plain_number as number, thread_name, turned_text};
+use crate::tightening_texts::method_text;
 use crate::verified;
 
 /// Largest number of types in one table.
@@ -105,6 +106,11 @@ fn table(entries: &[Entry]) -> TextTable {
     let rows = vec![
         row("sym.torque", &|entry| entry.torque()),
         row("card.preload", &|entry| entry.preload()),
+        row("tightening.method", &|entry| {
+            let method = entry.kind.tightening_method;
+            let named = method.map(|_| method_text(method));
+            named.unwrap_or(tr("tightening.open")).to_string()
+        }),
         row("assembly.tightening_factor", &|entry| {
             number(entry.kind.tightening_factor)
         }),

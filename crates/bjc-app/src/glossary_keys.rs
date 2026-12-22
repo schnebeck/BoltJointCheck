@@ -115,6 +115,7 @@ fn explained(key: &str) -> Option<&'static str> {
         "sym.torque" => "glossary.torque",
         "sym.preload_ratio" => "glossary.preload_ratio",
         "sym.working_stress" => "glossary.working_stress",
+        "sym.proof_stress_working" => "glossary.proof_stress_working",
         "sym.yield_safety" => "glossary.yield_safety",
         "sym.amplitude" => "glossary.amplitude",
         "sym.fatigue_limit" => "glossary.fatigue_limit",

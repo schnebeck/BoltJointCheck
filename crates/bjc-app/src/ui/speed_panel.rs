@@ -9,6 +9,7 @@
 
 use eframe::egui::Ui;
 
+use super::hint;
 use crate::acceleration::Acceleration;
 use crate::i18n::{fill, tr};
 use crate::session::Session;
@@ -56,7 +57,8 @@ fn switches(best: Setup) -> Acceleration {
 /// Heading, explanation, the start or cancel button and the outcome.
 pub fn show(ui: &mut Ui, session: &mut Session) {
     ui.strong(tr("speed.title"));
-    ui.weak(fill("speed.hint", &[tr("sample.flange")]));
+    let words = fill("speed.hint", &[tr("sample.flange")]);
+    hint::words(ui, "speed.hint", &words);
     let test = &mut session.speed;
     if test.running() {
         if ui.button(tr("speed.cancel")).clicked() {

@@ -12,6 +12,7 @@ pub mod embedding;
 pub mod fastener;
 pub mod heads;
 pub mod hot_moduli;
+pub mod hot_strength;
 pub mod materials;
 pub mod oring;
 pub mod parts;

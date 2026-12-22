@@ -47,6 +47,13 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
                 UNIT_STRESS,
                 None,
             ),
+            check(
+                "R8",
+                "sym.proof_stress_working",
+                checks.proof_stress,
+                UNIT_STRESS,
+                None,
+            ),
             check("R8", "sym.yield_safety", safety, "", Some(safety >= 1.0)),
         ]);
         return rows;

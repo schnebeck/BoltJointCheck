@@ -15,7 +15,7 @@ ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
 Diese Anleitung geht die vier Punkte an drei Beispielen durch. Alle drei
 stecken im Programm und lassen sich über **Datei → Beispiele** laden; die
 Projektdateien liegen auch im Ordner `samples/`. Die Zahlen unten hat
-Version 2.6.0 mit diesen Dateien gerechnet.
+Version 2.7.0 mit diesen Dateien gerechnet.
 
 ## Der Ablauf in Kürze
 
@@ -32,7 +32,7 @@ Version 2.6.0 mit diesen Dateien gerechnet.
    gefordert.
 4. **Gegenrechnen**: die Lastverteilung mit dem zweiten Verfahren, die
    FE-Rechnung mit der zweiten Netzstufe.
-5. **Protokoll** mit **Datei → Als PDF-Protokoll exportieren**. Die erste
+5. **Protokoll** mit dem Knopf **PDF-Protokoll** über den Ergebnissen oder im Menü **Datei**. Die erste
    Seite ist zum Unterschreiben gedacht; ihr Schriftfeld füllen
    **Angaben zum Projekt** oben in der Eingabe und die Angaben zum
    Bearbeiter in den Einstellungen. Die
@@ -49,7 +49,7 @@ die Tabellen von VDI 2230 Blatt 1.
 | Eingabe | Wo | Warum sie zählt |
 | --- | --- | --- |
 | Reibungszahlen im Gewinde μ_G und unter dem Kopf μ_K | Schraube, „Weitere Angaben“ | Die kleinste Reibungszahl bestimmt die zulässige Montagevorspannkraft F_Mzul und das Anziehdrehmoment. Wer eine zu große Reibungszahl einträgt, zieht die Schraube in Wirklichkeit über F_Mzul an. |
-| Anziehfaktor α_A | Schraube, „Weitere Angaben“ | Die Streuung des Anziehverfahrens. Die kleinste Vorspannkraft im Betrieb ist F_Mzul/α_A − F_Z; ein zu kleines α_A täuscht Klemmkraft vor, die nicht da ist. |
+| Anziehfaktor α_A | Schraube, „Weitere Angaben“ | Die Streuung des Anziehverfahrens. Wählen Sie das Verfahren, dann trägt das Programm den vorsichtigen Richtwert ein. Die kleinste Vorspannkraft im Betrieb ist F_Mzul/α_A − F_Z; ein zu kleines α_A täuscht Klemmkraft vor, die nicht da ist. |
 | Setzbetrag f_Z | Schraube, „Weitere Angaben“, mit dem Richtwert nach Tabelle 5 | Der Vorspannkraftverlust durch Setzen F_Z hängt an jeder Fuge und Auflage. Eine Scheibe zählt als weitere Fuge. |
 | Reibungszahl in der Trennfuge μ_Tmin | Verbindung | Sie allein entscheidet, wie viel Querkraft und Torsionsmoment die Fuge durch Reibung trägt. Den kleinsten zu erwartenden Wert eintragen, nicht den mittleren. |
 | Erforderliche Sicherheit gegen Gleiten S_G,erf | Verbindung | Üblich ist 1,2 bei ruhender und 1,8 bei wechselnder Querkraft. Darunter erscheint eine Warnung. |

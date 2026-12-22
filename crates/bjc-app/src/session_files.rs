@@ -9,6 +9,8 @@
 
 use std::path::Path;
 
+use bjc_core::document::Document;
+use bjc_core::model::Joint;
 use bjc_core::project::{Project, ProjectError};
 
 use crate::samples::Sample;
@@ -27,6 +29,16 @@ impl Session {
         self.file = None;
         self.keep();
         Ok(())
+    }
+
+    /// Starts an empty project that belongs to no file yet.
+    pub fn start_new(&mut self) {
+        self.joint = Joint::default();
+        self.document = Document::default();
+        self.checked = None;
+        self.file = None;
+        self.notice = None;
+        self.begin();
     }
 
     /// The input as a project document.

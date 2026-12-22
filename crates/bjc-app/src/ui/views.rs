@@ -16,12 +16,13 @@
 
 use bjc_core::model::Joint;
 use bjc_fem::surface::Surface;
-use eframe::egui::{Align2, Color32, Painter, Pos2, Sense, Stroke, Ui, Vec2, Visuals};
+use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Sense, Stroke, Ui, Vec2, Visuals};
 
 use super::camera::{Camera, Preset, Projection};
 use super::mesh_view::{self, MeshShown};
 use super::navigation::{self, Navigation};
 use super::scene::{self, Scene};
+use super::scene_bounds::Extent;
 use super::{bolt_marks, canvas, hint, load_marks, mesh_paint, solid_paint, support_marks};
 use crate::bolt_loads::BoltLoads;
 use crate::i18n::tr;
@@ -130,6 +131,9 @@ fn marks(
     shown: Shown,
 ) {
     let unit = scene.mark_unit;
+    let bolt_loads = model.bolt_loads.as_ref().filter(|_| shown.bolt_loads);
+    let scale_area = bolt_loads.map(|_| bolt_marks::scale_area(painter.clip_rect()));
+    let mut taken: Vec<Rect> = scale_area.into_iter().collect();
     if shown.loads {
         if model.held {
             support_marks::paint(painter, projection, model.joint, unit);
@@ -140,11 +144,12 @@ fn marks(
             .iter()
             .map(|mark| projection.point(mark.top))
             .collect();
-        load_marks::paint(painter, visuals, projection, (model.joint, &heads), &scale);
+        let what = (model.joint, heads.as_slice());
+        taken = load_marks::paint(painter, visuals, projection, what, &scale, taken);
     }
-    if let (true, Some(loads)) = (shown.bolt_loads, &model.bolt_loads) {
+    if let Some(loads) = bolt_loads {
         let heads = &scene.marks;
-        bolt_marks::paint(painter, visuals, projection, heads, (loads, unit));
+        bolt_marks::paint(painter, visuals, projection, heads, (loads, unit), taken);
     }
 }
 
@@ -182,10 +187,9 @@ pub fn show(
     let visuals = ui.visuals();
     painter.rect_filled(response.rect, 4.0, visuals.extreme_bg_color);
     let scene = scene::build(joint);
-    let (center, radius) = scene
-        .as_ref()
-        .map_or(([0.0; 3], 1.0), |scene| (scene.center, scene.radius));
-    let projection = camera.projection(center, radius, response.rect);
+    let nothing = Extent::about([0.0; 3], std::iter::empty());
+    let extent = scene.as_ref().map_or(nothing, |scene| scene.extent);
+    let projection = camera.projection(&extent, response.rect);
     if let Some(scene) = &scene {
         match model.surface.filter(|_| shown.mesh.on) {
             Some(surface) => {
@@ -199,7 +203,11 @@ pub fn show(
                 }
             }
         }
-        names(&painter, visuals, &projection, scene);
+        // A tag with the load carries the name of its bolt.
+        let tags = model.bolt_loads.as_ref().filter(|_| shown.bolt_loads);
+        if !tags.is_some_and(bolt_marks::tags_all) {
+            names(&painter, visuals, &projection, scene);
+        }
         marks(&painter, visuals, &projection, (model, scene), *shown);
     }
     axes(&painter, &projection);

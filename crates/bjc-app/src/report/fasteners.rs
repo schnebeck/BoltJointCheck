@@ -22,6 +22,7 @@ use super::fastener_lines::Lines;
 use crate::i18n::{fill, tr};
 use crate::markup;
 use crate::texts::{head_kind_text, plain_number as number, thread_name, turned_text};
+use crate::tightening_texts::method_text;
 
 /// Largest number of types in one table.
 const TYPES_PER_TABLE: usize = 3;
@@ -76,6 +77,10 @@ fn bolt_lines(lines: &mut Lines) {
     lines.value("assembly.friction_head", "", |kind| {
         Some(kind.friction_head)
     });
+    lines.text(tr("tightening.method"), "", |kind| {
+        kind.tightening_method
+            .map(|method| method_text(Some(method)).to_string())
+    });
     lines.value("assembly.tightening_factor", "", |kind| {
         Some(kind.tightening_factor)
     });
@@ -113,6 +118,9 @@ fn shank_lines(lines: &mut Lines) {
     });
     lines.value("endurance.cycles", "", |kind| kind.endurance.cycles);
     lines.value("assembly.bolt_modulus_hot", "MPa", |kind| kind.modulus_hot);
+    lines.value("assembly.bolt_proof_hot", UNIT_STRESS, |kind| {
+        kind.proof_stress_hot
+    });
     lines.value("shank.friction_radius", UNIT_LENGTH, |kind| {
         kind.friction_radius
     });
