@@ -126,33 +126,47 @@ fn utilisation(row: &[Cell]) -> Option<f64> {
     }
 }
 
+/// The judged rows of the checks with the fastener type they belong to.
+fn judged_rows(tables: &[ResultTable]) -> Vec<(&str, &[Cell])> {
+    let checks = tables.iter().filter(|table| table.title == CHECKS);
+    let rows = checks.flat_map(|table| {
+        let rows = table.rows.iter().filter(|row| judged(row));
+        rows.map(move |row| (table.subject.as_str(), row.as_slice()))
+    });
+    rows.collect()
+}
+
+/// Step and quantity of a row in words.
+fn row_name(row: &[Cell]) -> String {
+    let leading = row.iter().take(VALUE);
+    let texts: Vec<String> = leading.map(|cell| cell_text(cell, 0)).collect();
+    texts.join(" ")
+}
+
 /// The largest change of a utilisation between two sets of tables, or the
-/// check with another verdict.
+/// check that has another verdict or stands in one of the sets alone.
 pub fn mesh_change(one: &[ResultTable], two: &[ResultTable]) -> Result<f64, String> {
     let mut largest = 0.0_f64;
-    for table in one.iter().filter(|table| table.title == CHECKS) {
-        let others = two
-            .iter()
-            .filter(|other| other.title == CHECKS && other.subject == table.subject);
-        let others: Vec<&Vec<Cell>> = others.flat_map(|other| &other.rows).collect();
-        for row in table.rows.iter().filter(|row| judged(row)) {
-            let name = || {
-                let leading = row.iter().take(VALUE);
-                let texts: Vec<String> = leading.map(|cell| cell_text(cell, 0)).collect();
-                texts.join(" ")
-            };
-            let twin = others
-                .iter()
-                .find(|other| other.get(QUANTITY) == row.get(QUANTITY));
-            let Some(twin) = twin.filter(|twin| twin.get(VERDICT) == row.get(VERDICT)) else {
-                return Err(name());
-            };
-            if let (Some(here), Some(there)) = (utilisation(row), utilisation(twin)) {
-                largest = worse(largest, (here - there).abs());
-            }
+    let mut others = judged_rows(two);
+    for (subject, row) in judged_rows(one) {
+        let is_twin = |(other_subject, other): &(&str, &[Cell])| {
+            *other_subject == subject && other[..VALUE] == row[..VALUE]
+        };
+        let Some(place) = others.iter().position(is_twin) else {
+            return Err(row_name(row));
+        };
+        let (_, twin) = others.remove(place);
+        if twin.get(VERDICT) != row.get(VERDICT) {
+            return Err(row_name(row));
+        }
+        if let (Some(here), Some(there)) = (utilisation(row), utilisation(twin)) {
+            largest = worse(largest, (here - there).abs());
         }
     }
-    Ok(largest)
+    match others.first() {
+        Some((_, row)) => Err(row_name(row)),
+        None => Ok(largest),
+    }
 }
 
 /// What a run that gives no analysis says; none with an analysis.

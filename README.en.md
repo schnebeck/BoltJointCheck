@@ -108,8 +108,10 @@ are hidden to show the holes and bearing faces.
 - **Single-bolt verification:** VDI 2230 Part 1, calculation steps R2 to
   R13. Concentric and eccentric clamping and loading are covered, for
   tapped and through-bolt joints. Loads may rest, pulsate or reverse; where
-  they reverse, every bolt is checked in the worse of both states. The
-  fatigue check goes by the bolt with the widest swing, pulled or pressed.
+  they reverse, every bolt is checked in the worse of both states. Each
+  bolt has its own resilience, embedding loss and share of the load, and each
+  check looks at the bolt that is worst for it; for fatigue that is the one
+  with the widest swing, pulled or pressed.
 - **Bolt materials with their data:** pick a property class (4.6 to 12.9,
   stainless A2 and A4) or a material: eight steels and the nickel
   alloy NiCr20TiAl of DIN EN 10269, or the titanium alloy TiAl6V4.
@@ -202,7 +204,10 @@ program, so you can tell whether a report belongs to the file in front of you.
   with the strength they have at 20 °C. Above 150 °C the input check warns,
   because loss of strength, creep and relaxation are not included.
 - **Fatigue:** VDI 2230 gives fatigue limits for the classes 8.8, 10.9 and
-  12.9 only. For every other bolt the report says “not checked”.
+  12.9 only. For every other bolt the report says “not checked”. The limits
+  hold for coarse threads. A fine thread endures less: class 12.9 counts with
+  the 30 % reduction the guideline names, and for 8.8 and 10.9, where it gives
+  no figure, the input check asks for a reserve.
 - **Simplified bolts:** the FE kernel does not model thread flanks, and
   the solid bolt is a smooth body of revolution. Its engaged thread takes
   the resilience δ_G + δ_M from Part 1, as Part 2, 7.3.1.3, asks, so δ_S of

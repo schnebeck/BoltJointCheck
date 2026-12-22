@@ -163,3 +163,16 @@ fn the_meshes_are_compared_by_utilisation_and_verdict() {
     let other = checks(1.25, "verdict.failed");
     assert!(proofs::mesh_change(&checks(1.25, held), &other).is_err());
 }
+
+/// A check that only one of the meshes brings up, such as an interface
+/// that opens on the fine mesh alone, is a difference whichever comes first.
+#[test]
+fn a_check_of_one_mesh_alone_is_a_difference() {
+    let one = checks(1.25, "verdict.fulfilled");
+    let mut two = one.clone();
+    let mut extra = two[0].rows[0].clone();
+    extra[1] = Cell::Label("sym.clamp_safety");
+    two[0].rows.push(extra);
+    assert!(proofs::mesh_change(&one, &two).is_err());
+    assert!(proofs::mesh_change(&two, &one).is_err());
+}
