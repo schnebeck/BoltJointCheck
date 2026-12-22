@@ -21,37 +21,35 @@
 //!
 //! A joint inside the model calculation has that as its control and needs
 //! the equilibrium alone.
+//!
+//! What weakens the model itself stands beside them as a proof that does
+//! not hold, see `fem_doubts`.
 
 use bjc_core::coverage::covered;
 use bjc_core::model::Joint;
-use bjc_core::table::{Cell, ResultTable};
 use bjc_fem::Analysis;
 
 use crate::evidence::Evidence;
+use crate::fem_doubts::doubts;
 use crate::fem_messages::failure_text;
 use crate::fem_run::State;
 use crate::fem_verify;
 use crate::i18n::{fill, tr};
+use crate::mesh_change::{mesh_change, worse};
 use crate::session::Session;
-use crate::texts::{cell_text, format_number};
-use crate::verdict::CHECKS;
-use crate::verified::judged;
+use crate::texts::format_number;
 
 /// Largest relative difference of force and moment at the cut.
 pub const BALANCE_LIMIT: f64 = 0.02;
 /// Largest change of a utilisation between the meshes.
 pub const MESH_LIMIT: f64 = 0.05;
+/// Least ratio of the interface pairs of both meshes: meshes that hardly
+/// differ show nothing.
+pub const MESH_STEP: f64 = 1.2;
 /// Largest relative difference of an axial load in the comparison case.
 pub const CASE_LIMIT: f64 = 0.1;
 
 const PERCENT: f64 = 100.0;
-const OPENED: Cell = Cell::Label("sym.opened_share");
-/// Places of quantity, value, bound and verdict in a row of the checks.
-const QUANTITY: usize = 1;
-const VALUE: usize = 2;
-const BOUND: usize = 3;
-const VERDICT: usize = 5;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Found {
     Holds,
@@ -105,47 +103,6 @@ pub fn balance(analysis: &Analysis) -> Proof {
     }
 }
 
-/// The required safety over the safety found; none for a row without both.
-fn utilisation(row: &[Cell]) -> Option<f64> {
-    if row.get(QUANTITY) == Some(&OPENED) {
-        return None;
-    }
-    match (row.get(VALUE)?, row.get(BOUND)?) {
-        (Cell::Number(value), Cell::AtLeast(bound)) if *value > 0.0 => Some(bound / value),
-        (Cell::Number(value), Cell::AtMost(bound)) if *bound > 0.0 => Some(value / bound),
-        _ => None,
-    }
-}
-
-/// The largest change of a utilisation between two sets of tables, or the
-/// check with another verdict.
-pub fn mesh_change(one: &[ResultTable], two: &[ResultTable]) -> Result<f64, String> {
-    let mut largest = 0.0_f64;
-    for table in one.iter().filter(|table| table.title == CHECKS) {
-        let others = two
-            .iter()
-            .filter(|other| other.title == CHECKS && other.subject == table.subject);
-        let others: Vec<&Vec<Cell>> = others.flat_map(|other| &other.rows).collect();
-        for row in table.rows.iter().filter(|row| judged(row)) {
-            let name = || {
-                let leading = row.iter().take(VALUE);
-                let texts: Vec<String> = leading.map(|cell| cell_text(cell, 0)).collect();
-                texts.join(" ")
-            };
-            let twin = others
-                .iter()
-                .find(|other| other.get(QUANTITY) == row.get(QUANTITY));
-            let Some(twin) = twin.filter(|twin| twin.get(VERDICT) == row.get(VERDICT)) else {
-                return Err(name());
-            };
-            if let (Some(here), Some(there)) = (utilisation(row), utilisation(twin)) {
-                largest = largest.max((here - there).abs());
-            }
-        }
-    }
-    Ok(largest)
-}
-
 /// What a run that gives no analysis says; none with an analysis.
 fn unanswered(state: &State, open: bool) -> Option<(Found, String)> {
     match state {
@@ -157,12 +114,21 @@ fn unanswered(state: &State, open: bool) -> Option<(Found, String)> {
     }
 }
 
+/// Whether two meshes with these numbers of pairs are nearly the same.
+fn alike(one: usize, other: usize) -> bool {
+    let (least, most) = (one.min(other) as f64, one.max(other) as f64);
+    least > 0.0 && most < MESH_STEP * least
+}
+
 fn mesh(joint: &Joint, analysis: &Analysis, evidence: &Evidence) -> Proof {
     let state = evidence.mesh();
     let answer = || {
         let State::Done(Ok(other)) = &state else {
             return None;
         };
+        if alike(analysis.sizes.pairs, other.sizes.pairs) {
+            return Some((Found::Missing, tr("proof.mesh_alike").to_string()));
+        }
         let here = fem_verify::tables(joint, analysis).ok()?;
         let there = fem_verify::tables(joint, other).ok()?;
         Some(match mesh_change(&here, &there) {
@@ -190,9 +156,7 @@ pub fn case_deviation(analysis: &Analysis, pull: f64) -> f64 {
         .bolts
         .iter()
         .map(|bolt| bolt.added + bolt.plate_relief);
-    axial
-        .map(|load| (load / pull - 1.0).abs())
-        .fold(0.0, f64::max)
+    axial.map(|load| (load / pull - 1.0).abs()).fold(0.0, worse)
 }
 
 fn case(evidence: &Evidence) -> Proof {
@@ -231,5 +195,12 @@ pub fn of(session: &Session) -> Vec<Proof> {
         found.push(mesh(&session.joint, analysis, &session.evidence));
         found.push(case(&session.evidence));
     }
+    let doubts = doubts(&session.joint, analysis);
+    found.extend(doubts.into_iter().map(|value| Proof {
+        name: tr("proof.model"),
+        found: Found::Fails,
+        value,
+        allowed: String::new(),
+    }));
     found
 }

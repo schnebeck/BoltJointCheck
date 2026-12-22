@@ -12,11 +12,17 @@
 //! is tied to the point of the plate surface nearest to it: three springs
 //! pull its displacement to the displacement of that point, which the
 //! six nodes of the plate face give through their shape functions. The
-//! springs carry ten times the contact stiffness of the interface times
-//! the face area each bolt node stands for. Stiffer springs make the bolt
-//! resilience delta_S approach a limit: on an M12 between two plates ten
-//! times stiffer springs lower it by 1.1 %, a hundred times stiffer ones
-//! by 1.6 %.
+//! node lies off that point in the tapped hole, whose wall stands outside
+//! the core of the thread, and on faces with curved edges. The
+//! displacement then goes on from the point to the node with the gradient
+//! that the four corners of the element behind the face give. A rigid turn
+//! of bolt and plate strains no spring, and force and moment pass from one
+//! to the other in full.
+//!
+//! The springs carry ten times the contact stiffness of the interface times
+//! the face area each bolt node stands for. Stiffer springs hardly change
+//! the bolt resilience delta_S: on an M12 between two plates ten times and
+//! a hundred times stiffer ones lower it by 0.1 %.
 
 use fem_contact::element::shapes;
 use fem_contact::kernel::{Base, Entry};
@@ -28,6 +34,14 @@ use crate::finding::Finding;
 /// Stiffness of a tie over the contact stiffness of the interface.
 const TIE: f64 = 10.0;
 
+/// A face of an element and the corner of the element opposite to it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Face {
+    /// Corners, then mid-side nodes.
+    pub nodes: [usize; 6],
+    pub apex: usize,
+}
+
 /// Corners and mid-side nodes of the four faces of a ten-node tetrahedron.
 const FACES: [[usize; 6]; 4] = [
     [0, 1, 2, 4, 5, 6],
@@ -35,6 +49,8 @@ const FACES: [[usize; 6]; 4] = [
     [1, 2, 3, 5, 9, 8],
     [0, 2, 3, 6, 9, 7],
 ];
+/// The corner opposite to each of these faces.
+const APEX: [usize; 4] = [3, 2, 0, 1];
 
 type Vector = [f64; 3];
 
@@ -45,8 +61,24 @@ pub struct Tie {
     pub face: [usize; 6],
     /// Shape function values of the face nodes at the point.
     pub weights: [f64; 6],
+    /// Fourth corner of the element behind the face.
+    pub apex: usize,
+    /// What the way from the point to the node adds to the weights of the
+    /// three corners of the face and gives the fourth one.
+    pub lift: [f64; 4],
     /// Contact stiffness of the interface times the area of the node, in N/mm.
     pub stiffness: f64,
+}
+
+impl Tie {
+    /// The nodes that lead the tied node, each once, and their weights.
+    pub fn holders(&self) -> [(usize, f64); 7] {
+        std::array::from_fn(|place| match place {
+            0..3 => (self.face[place], self.weights[place] + self.lift[place]),
+            3..6 => (self.face[place], self.weights[place]),
+            _ => (self.apex, self.lift[3]),
+        })
+    }
 }
 
 fn sub(a: Vector, b: Vector) -> Vector {
@@ -58,17 +90,20 @@ fn dot(a: Vector, b: Vector) -> f64 {
 }
 
 /// Faces of the elements whose six nodes all lie in the set.
-pub fn faces_in(elements: &[[usize; 10]], set: &[usize], count: usize) -> Vec<[usize; 6]> {
+pub fn faces_in(elements: &[[usize; 10]], set: &[usize], count: usize) -> Vec<Face> {
     let mut inside = vec![false; count];
     for node in set {
         inside[*node] = true;
     }
     let mut found = Vec::new();
     for element in elements {
-        for face in FACES {
+        for (face, apex) in FACES.iter().zip(APEX) {
             let nodes = face.map(|place| element[place]);
             if nodes.iter().all(|node| inside[*node]) {
-                found.push(nodes);
+                found.push(Face {
+                    nodes,
+                    apex: element[apex],
+                });
             }
         }
     }
@@ -111,31 +146,45 @@ fn nearest(p: Vector, [a, b, c]: [Vector; 3]) -> [f64; 3] {
     [va / total, vb / total, vc / total]
 }
 
-fn area([a, b, c]: [Vector; 3]) -> f64 {
-    let (u, v) = (sub(b, a), sub(c, a));
-    let n = [
+fn cross(u: Vector, v: Vector) -> Vector {
+    [
         u[1] * v[2] - u[2] * v[1],
         u[2] * v[0] - u[0] * v[2],
         u[0] * v[1] - u[1] * v[0],
-    ];
+    ]
+}
+
+/// Change of the four volume coordinates of the element with the corners
+/// `a`, `b`, `c` and `d` along the way `way`.
+fn lift([a, b, c]: [Vector; 3], d: Vector, way: Vector) -> [f64; 4] {
+    let (ab, ac, ad) = (sub(b, a), sub(c, a), sub(d, a));
+    let volume = dot(ab, cross(ac, ad));
+    let to_b = dot(way, cross(ac, ad)) / volume;
+    let to_c = dot(way, cross(ad, ab)) / volume;
+    let to_d = dot(way, cross(ab, ac)) / volume;
+    [-(to_b + to_c + to_d), to_b, to_c, to_d]
+}
+
+fn area([a, b, c]: [Vector; 3]) -> f64 {
+    let n = cross(sub(b, a), sub(c, a));
     0.5 * dot(n, n).sqrt()
 }
 
 /// Ties of the bolt nodes `nodes` to the faces. A node farther than
 /// `reach` from every face stays free. The faces share their area evenly
 /// among the tied nodes.
-pub fn ties(points: &[Vector], faces: &[[usize; 6]], nodes: &[usize], reach: f64) -> Vec<Tie> {
-    let corners = |face: &[usize; 6]| [0, 1, 2].map(|place| points[face[place]]);
+pub fn ties(points: &[Vector], faces: &[Face], nodes: &[usize], reach: f64) -> Vec<Tie> {
+    let corners = |face: &Face| [0, 1, 2].map(|place| points[face.nodes[place]]);
     let mut found = Vec::new();
     for node in nodes {
         let p = points[*node];
-        let mut best: Option<(f64, [usize; 6], [f64; 3])> = None;
+        let mut best: Option<(f64, Face, [f64; 3])> = None;
         for face in faces {
             let l = nearest(p, corners(face));
             let c = corners(face);
             let q = [0, 1, 2].map(|axis| l[0] * c[0][axis] + l[1] * c[1][axis] + l[2] * c[2][axis]);
             let distance = dot(sub(p, q), sub(p, q)).sqrt();
-            if distance <= reach && best.is_none_or(|(least, _, _)| distance < least) {
+            if distance <= reach && best.is_none_or(|(least, ..)| distance < least) {
                 best = Some((distance, *face, l));
             }
         }
@@ -144,10 +193,19 @@ pub fn ties(points: &[Vector], faces: &[[usize; 6]], nodes: &[usize], reach: f64
             let weights = [
                 values[0], values[1], values[2], values[4], values[5], values[6],
             ];
+            let sum = |axis: usize| {
+                let parts = face.nodes.iter().zip(weights);
+                parts
+                    .map(|(node, weight)| weight * points[*node][axis])
+                    .sum::<f64>()
+            };
+            let way = sub(p, [sum(0), sum(1), sum(2)]);
             found.push(Tie {
                 node: *node,
-                face,
+                face: face.nodes,
                 weights,
+                apex: face.apex,
+                lift: lift(corners(&face), points[face.apex], way),
                 stiffness: 0.0,
             });
         }
@@ -167,8 +225,8 @@ pub fn tie_entries(base: &Base, ties: &[Tie], scale: f64) -> Result<Vec<Entry>, 
         for axis in 0..3 {
             let node = |node: usize| Dof::Node { node, axis };
             let mut terms = base.terms(node(tie.node))?;
-            for (face_node, weight) in tie.face.iter().zip(tie.weights) {
-                let more = base.terms(node(*face_node))?;
+            for (other, weight) in tie.holders() {
+                let more = base.terms(node(other))?;
                 terms.extend(
                     more.into_iter()
                         .map(|(unknown, factor)| (unknown, -weight * factor)),

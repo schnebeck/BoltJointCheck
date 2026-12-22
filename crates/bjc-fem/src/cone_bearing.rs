@@ -41,11 +41,11 @@ use crate::mesh::Mesh;
 /// mid-side node for a quarter of its area.
 fn node_areas(mesh: &Mesh, body: usize, cone: &Fitted, top: f64) -> HashMap<usize, f64> {
     let mut areas = HashMap::new();
-    let bears = |node: [f64; 3]| cone.bears(node, top);
+    let touches = |node: &[f64; 3]| cone.touches(*node, top);
     for face in boundary(mesh, body) {
         let corners = [face[0], face[1], face[2]].map(|node| mesh.nodes[node]);
         let middle = [0, 1, 2].map(|axis| corners.iter().map(|node| node[axis]).sum::<f64>() / 3.0);
-        if !corners.iter().all(|node| bears(*node)) || !bears(middle) {
+        if !corners.iter().all(touches) || !cone.bears(middle, top) {
             continue;
         }
         let area = triangle_area(corners);

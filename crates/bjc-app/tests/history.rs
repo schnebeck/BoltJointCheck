@@ -121,3 +121,20 @@ fn session_undoes_rows_examples_and_withdraws_the_confirmation() {
     let row = samples::ROW.project().expect("sample").joint;
     assert_eq!(session.joint, row);
 }
+
+/// The entries that name the joint go back with the joint they belong to.
+#[test]
+fn undo_after_a_sample_brings_the_project_data_back() {
+    let mut session = Session::default();
+    session.document.project = "Crane".to_string();
+    session.begin();
+    let joint = session.joint.clone();
+    session.show_sample(samples::ALL[1]).expect("sample");
+    session.settle(false);
+    assert_eq!(session.document.project, "");
+    assert!(session.undo());
+    assert_eq!(session.joint, joint);
+    assert_eq!(session.document.project, "Crane");
+    assert!(session.redo());
+    assert_eq!(session.document.project, "");
+}

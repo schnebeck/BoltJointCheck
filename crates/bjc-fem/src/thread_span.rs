@@ -17,7 +17,7 @@
 //! steps: the difference of the element stiffness of the bolts with both
 //! radii joins each solve. Pairs that would change their state under the
 //! loads of the second solve, where they keep it under the main run, are
-//! counted. With a load ratio above zero a third solve takes the lower
+//! counted. With a load ratio other than zero a third solve takes the lower
 //! working loads with the contact state of the lower step of the main run.
 
 use std::time::Instant;

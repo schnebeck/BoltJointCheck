@@ -7,7 +7,6 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use bjc_core::calc::single::yielding::smallest_in_service;
 use bjc_core::calc::single::{verify, Verification};
 use bjc_core::eccentric::Eccentric;
 use bjc_core::model::Joint;
@@ -69,9 +68,8 @@ fn the_opening_limit_ends_the_pressure_at_the_edge() {
     let found = verify(&joint(9.1, [8.0, 12.0], Some(MOMENT))).unwrap();
     let eccentric = found.eccentric.unwrap();
     let layout = eccentric.layout;
-    let fastener = &Joint::example().fasteners[0];
-    let preload = smallest_in_service(fastener, &found.preload);
-    let axial = eccentric.opening_limit.unwrap();
+    let preload = found.preload.demands[0].preload_service();
+    let axial = found.lifting.unwrap().limit.unwrap();
     let factor = found.resilience.factor_clamp;
     let per = eccentric.moment_relief;
     let offset = layout.offset;
@@ -98,7 +96,7 @@ fn a_moment_loads_the_bolt_and_moves_the_opening_limit() {
     );
     let added = opening.checks.additional_load - plain.checks.additional_load;
     near(added, found.moment_load, 1e5);
-    let limit = |result: &Verification| result.eccentric.unwrap().opening_limit.unwrap();
+    let limit = |result: &Verification| result.lifting.unwrap().limit.unwrap();
     assert!(limit(&opening) < limit(&plain));
     assert!(limit(&closing) > limit(&plain));
     let axial = governing_axial(&plain);

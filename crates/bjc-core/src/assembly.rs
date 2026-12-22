@@ -55,6 +55,7 @@ impl HeadKind {
 /// Cylindrical counterbore for the head. The head bears on its floor, so the
 /// clamp length ends there.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Counterbore {
     /// Depth t of the floor below the surface of the body.
     pub depth: f64,
@@ -75,6 +76,7 @@ pub fn slip_required_default() -> f64 {
 
 /// Data of the single-bolt verification that hold for the whole joint.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Assembly {
     pub joint_kind: JointKind,
     /// Smallest coefficient of friction in the interface, mu_Tmin.

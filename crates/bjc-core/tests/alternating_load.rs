@@ -65,7 +65,7 @@ fn same_result(joint: &Joint) {
     close(smallest(&one, residual), smallest(&other, residual));
     let slip = |found: &Verification| found.checks.slip.map_or(0.0, |(_, safety)| safety);
     close(slip(&one), slip(&other));
-    let limit = |found: &Verification| found.eccentric.and_then(|found| found.opening_limit);
+    let limit = |found: &Verification| found.lifting.and_then(|found| found.limit);
     close(limit(&one).unwrap_or(0.0), limit(&other).unwrap_or(0.0));
 }
 
@@ -150,6 +150,7 @@ fn supplied() -> (Joint, Supplied) {
         lower_thread: None,
         clamps: None,
         opened: Some(0.0),
+        shears: None,
     };
     (joint, loads)
 }

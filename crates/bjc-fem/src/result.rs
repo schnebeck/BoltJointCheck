@@ -59,11 +59,13 @@ pub struct BoltResult {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SlipAt {
     /// Clamp force that would just hold the loads at the bolt by friction,
-    /// F_KQ in N; zero without a transverse load.
+    /// F_KQ in N; zero without a transverse load, infinite where the
+    /// interface has no friction left at the bolt.
     pub friction_clamp: f64,
     /// Residual clamp force F_KR at that interface in N.
     pub residual: f64,
-    /// S_G = F_KR / F_KQ; infinite without a transverse load.
+    /// S_G = F_KR / F_KQ; infinite without a transverse load, zero where
+    /// the interface is open at the bolt.
     pub safety: f64,
 }
 
@@ -85,6 +87,10 @@ pub struct InterfaceResult {
     pub clamp: f64,
     /// Share of the interface area that is open.
     pub open_share: f64,
+    /// Share of the interface area that is closed under the preload alone
+    /// and open under the loads. Area that the loads close elsewhere does
+    /// not count against it.
+    pub opened_share: f64,
     /// Largest pressure in N/mm^2.
     pub pressure_max: f64,
     /// Size of the sum of the shear forces in the plane of the interface in N.
@@ -143,11 +149,12 @@ pub struct Sizes {
     /// Rounds of the contact iteration under preload and under load.
     pub rounds: [usize; 2],
     /// Pairs at the edge of the closed area that were left open because
-    /// they changed with every round, under preload and under load.
-    pub undecided: [usize; 2],
+    /// they changed with every round, under preload, under load and under
+    /// the lower loads.
+    pub undecided: [usize; 3],
     /// The rounds ended on steady results while edge pairs still changed,
-    /// under preload and under load.
-    pub steady: [bool; 2],
+    /// under preload, under load and under the lower loads.
+    pub steady: [bool; 3],
     /// Relative tolerance of steady results; zero when the rounds end only
     /// on an unchanged state.
     pub steady_tolerance: f64,
@@ -162,6 +169,8 @@ pub struct Sizes {
     pub threads: usize,
     /// The mesher fell back to a coarser mesh.
     pub coarsened: bool,
+    /// The mesh lacks the fine bearing rings under head and nut.
+    pub plain_rings: bool,
     /// The node ceiling of the level if the mesh stays above it.
     pub above: Option<usize>,
     /// Largest distance in mm by which the mesher moved an outline, a bore,

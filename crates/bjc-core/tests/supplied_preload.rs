@@ -54,6 +54,7 @@ fn case(friction: f64, relief: f64) -> (Joint, Supplied) {
         lower_thread: None,
         clamps: Some(clamps),
         opened: Some(0.0),
+        shears: None,
     };
     (joint, loads)
 }

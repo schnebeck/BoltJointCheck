@@ -121,7 +121,7 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<SolidPart>, Finding>
                 Some(HeadCone {
                     cone,
                     top,
-                    shank: thread.d / 2.0,
+                    shank: fastener.shank_diameter() / 2.0,
                 })
             }
             None => None,

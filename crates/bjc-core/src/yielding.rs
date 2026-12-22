@@ -29,6 +29,7 @@ pub const HARDENING: f64 = 1.15;
 pub const FRICTION_SPREAD: f64 = 0.06;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BeyondYield {
     /// Largest coefficient of friction in the thread, mu_Gmax.
     pub friction_thread_max: f64,

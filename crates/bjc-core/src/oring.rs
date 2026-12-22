@@ -83,6 +83,7 @@ fn is_false(value: &bool) -> bool {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ORing {
     /// Size code of DIN ISO 3601-1, e.g. 240.
     pub size: u16,

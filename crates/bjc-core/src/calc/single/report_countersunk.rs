@@ -11,7 +11,7 @@
 //! the last column, so the report keeps them apart from the guideline.
 
 use super::bearing::Face;
-use super::preload::friction_seat;
+use super::tightening::friction_seat;
 use super::Verification;
 use crate::fastener::Fastener;
 use crate::model::Joint;

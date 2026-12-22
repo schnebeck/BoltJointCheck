@@ -13,7 +13,7 @@ exist. Its numbers only carry weight when four things hold:
 
 This guide works through these points with three examples. All of them ship
 with the program: load them through **File → Samples**, or open the project files in the
-folder `samples/`. The numbers quoted here are what version 1.0.0 calculates
+folder `samples/`. The numbers quoted here are what version 2.6.0 calculates
 for those files. The labels are those of the English interface; under
 **Settings** the program switches to German as well.
 
@@ -82,18 +82,19 @@ you whether 15 and 20 mm of steel are stiff enough for that.
 **Step 2: finite elements, coarse mesh.** Under **Calculations**,
 pick “Load distribution by finite elements”. The section
 **Finite elements** opens with the mesh grade “coarse”. Calculate again. A few seconds later
-the verification reappears with the forces of the model, and again all 8
-checks pass. The table “Comparison with rigid-body mechanics” puts the two methods side by side:
+the verification reappears with the forces of the model. A ninth check has
+joined the eight, the share of the interface that only the load opens, and
+all of them pass. The table “Comparison with rigid-body mechanics” puts the two methods side by side:
 
 | Bolt | F_A FE | F_A rigid | F_Q FE | F_Q rigid | S_G FE | S_G rigid |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1.49 | 1.48 |
-| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1.31 | 1.67 |
+| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1.50 | 1.48 |
+| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1.32 | 1.67 |
 
 In the model the most loaded bolt carries 11 % more axial force. The
 transverse load also shifts: S3 takes 12 % more, S2 2 % less. So the
 lowest safety against slipping moves from S2 to S3 and drops from 1.48 to
-1.31, still above 1.2.
+1.32, still above 1.2.
 
 At S1 the row ΔX/|X_starr| under F_A shows a dash. In rigid-body mechanics its shares of
 2000 N, −3200 N and 1125 N leave only −75 N; the model gives −478 N. As a
@@ -113,11 +114,11 @@ rigid-body value stands.
 
 **Step 3: the same on the fine mesh.** Switch the mesh grade to “fine” and
 calculate. With 28 701 nodes instead of 22 152, the axial force
-of S2 changes by 1 %, that of S3 by 3 %, and S_G goes from 1.309 to 1.305.
+of S2 changes by 1 %, that of S3 by 3 %, and S_G goes from 1.318 to 1.316.
 The load distribution hardly depends on the mesh.
 
 **What you can rely on.** Both methods pass, and the fine mesh confirms
-the coarse one. The joint holds against slipping with S_G = 1.30 from the
+the coarse one. The joint holds against slipping with S_G = 1.32 from the
 model, less than the 1.48 of rigid-body mechanics. Rigid-body mechanics
 alone would have overstated the margin by more than 10 %. Had you asked
 for S_G,erf = 1.4, the joint would pass the rigid-body check and fail the
@@ -197,7 +198,8 @@ tension side carry about a third less than with rigid flanges, and the
 bolts on the neutral axis join in. Here rigid-body mechanics errs on the
 safe side. The lifted share of the interface looks large because about a
 third of it is open between the bolts already under preload: the pressure
-does not reach that far. Another fifth, though, opens only under the load.
+does not reach that far. Only the load, though, opens another 30 %, while it
+closes about 10 % on the compressed side.
 That is why the verdict turns amber here although every safety margin holds.
 The residual clamp load stays positive at each bolt, lowest at S-1 with
 5.9 kN, so the bolts do keep the flanges together. Whether the gap matters

@@ -57,6 +57,7 @@ pub fn quick(joint: &Joint, _: &Stop) -> Result<Analysis, Finding> {
         friction_force: 150.0,
         clamp_preload: 10_000.0,
         open_share_preload: 0.0,
+        opened_share: 0.4,
     };
     Ok(Analysis {
         mode: BoltMode::Guideline,

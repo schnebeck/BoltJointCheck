@@ -26,6 +26,10 @@
 //! deformation of the parts and sums to nothing, and the safety is
 //! infinite.
 //!
+//! An interface that has opened over the whole part of the bolt has no
+//! friction left there. Under a load that drives a slip its safety is zero,
+//! and no clamp force F_KQ follows from it.
+//!
 //! Every closed pair takes friction up to mu p, and the pairs reach that
 //! limit already while the preload is applied, as the parts spread
 //! radially against each other. That share of sliding pairs says nothing
@@ -41,19 +45,24 @@ use crate::result::{BoltResult, SlipAt};
 pub fn slip_at(clamp: &BoltClamp, shear: f64, torsion: f64) -> SlipAt {
     let mut found = SlipAt::UNKNOWN;
     let mut most = -1.0;
-    for face in &clamp.faces {
+    let clamped = clamp.faces.iter().filter(|face| face.preload > 0.0);
+    for face in clamped {
         let demand = face.demand.max(0.0) + face.speed * shear + face.turn * torsion;
-        let eta = if demand <= 0.0 {
-            0.0
-        } else if face.capacity > 0.0 {
+        let eta = if face.clamp <= 0.0 || (demand > 0.0 && face.capacity <= 0.0) {
+            f64::INFINITY
+        } else if demand > 0.0 {
             demand / face.capacity
         } else {
-            f64::INFINITY
+            0.0
         };
         if eta > most {
             most = eta;
             found = SlipAt {
-                friction_clamp: eta * face.clamp,
+                friction_clamp: if eta.is_finite() {
+                    eta * face.clamp
+                } else {
+                    f64::INFINITY
+                },
                 residual: face.clamp,
                 safety: 1.0 / eta,
             };

@@ -58,6 +58,15 @@ impl Thermal {
     pub fn at(&self, preload: f64) -> f64 {
         preload * self.modulus_loss + self.change
     }
+
+    /// The loss Delta F_Vth that the preload in service of `needed` asks to
+    /// add at room temperature, so that `needed` is left at the operating
+    /// temperature: F_VRT - Delta F_Vth(F_VRT) = needed with Eq. (117). A
+    /// gain counts as none.
+    pub fn loss_to_keep(&self, needed: f64) -> f64 {
+        let at_room = (needed + self.change) / (1.0 - self.modulus_loss);
+        (at_room - needed).max(0.0)
+    }
 }
 
 /// True when every body away from room temperature has an expansion

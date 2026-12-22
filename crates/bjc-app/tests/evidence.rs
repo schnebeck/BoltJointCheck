@@ -13,6 +13,7 @@ use std::time::Instant;
 
 use bjc_app::evidence::Evidence;
 use bjc_app::i18n::tr;
+use bjc_app::mesh_change::mesh_change;
 use bjc_app::proofs::{self, Found, MESH_LIMIT};
 use bjc_app::report::{self, Block, Meta};
 use bjc_app::samples::COUNTERSUNK;
@@ -155,11 +156,24 @@ fn checks(safety: f64, verdict: &'static str) -> Vec<ResultTable> {
 #[test]
 fn the_meshes_are_compared_by_utilisation_and_verdict() {
     let held = "verdict.fulfilled";
-    let change = |one, two| proofs::mesh_change(&checks(one, held), &checks(two, held));
+    let change = |one, two| mesh_change(&checks(one, held), &checks(two, held));
     assert!(change(1.25, 1.2).expect("change") < MESH_LIMIT);
     assert!(change(1.25, 1.1).expect("change") > MESH_LIMIT);
     // A large reserve may scatter: its utilisation hardly moves.
     assert!(change(180.0, 170.0).expect("change") < MESH_LIMIT);
     let other = checks(1.25, "verdict.failed");
-    assert!(proofs::mesh_change(&checks(1.25, held), &other).is_err());
+    assert!(mesh_change(&checks(1.25, held), &other).is_err());
+}
+
+/// A check that only one of the meshes brings up, such as an interface
+/// that opens on the fine mesh alone, is a difference whichever comes first.
+#[test]
+fn a_check_of_one_mesh_alone_is_a_difference() {
+    let one = checks(1.25, "verdict.fulfilled");
+    let mut two = one.clone();
+    let mut extra = two[0].rows[0].clone();
+    extra[1] = Cell::Label("sym.clamp_safety");
+    two[0].rows.push(extra);
+    assert!(mesh_change(&one, &two).is_err());
+    assert!(mesh_change(&two, &one).is_err());
 }

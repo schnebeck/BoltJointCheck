@@ -72,7 +72,7 @@ pub fn notes(joint: &Joint, analysis: &Analysis) -> Vec<String> {
         let numbers = [format_number(model, 2), format_number(check, 2)];
         found.push(fill(
             "fem.note_introduction",
-            &[name, &numbers[0], &numbers[1]],
+            &[&crate::markup::literal(name), &numbers[0], &numbers[1]],
         ));
     }
     found

@@ -23,6 +23,8 @@ use crate::ui::method_choice::limit_text;
 const PERCENT: f64 = 100.0;
 /// Smallest shift of an outline in mm that the notes name.
 const WELD_NOTICE: f64 = 0.005;
+/// Shift in mm from which the note is a warning.
+const WELD_WARNING: f64 = 0.5;
 
 pub fn mesh_text(level: MeshLevel) -> &'static str {
     match level {
@@ -107,7 +109,7 @@ pub fn notes(joint: &Joint, analysis: &Analysis) -> Vec<Note> {
     };
     notes.push(plain(tr(model).to_string()));
     if away_from_room(joint) {
-        notes.push(warning(tr("fem.note_thermal").to_string()));
+        notes.push(plain(tr("fem.note_thermal").to_string()));
     }
     if analysis.seals.iter().any(|seal| seal.follows) {
         notes.push(plain(tr("fem.note_seal").to_string()));
@@ -132,17 +134,20 @@ pub fn notes(joint: &Joint, analysis: &Analysis) -> Vec<Note> {
     let sizes = &analysis.sizes;
     let level = mesh_text(joint.fem.mesh);
     notes.push(plain(fill("fem.note_run", &[level])));
-    let undecided = sizes.undecided[0].max(sizes.undecided[1]);
+    let undecided = sizes.undecided.into_iter().max().unwrap_or(0);
     if undecided > 0 {
         let count = undecided.to_string();
         notes.push(plain(fill("fem.note_undecided", &[&count])));
     }
-    if sizes.steady[0] || sizes.steady[1] {
+    if sizes.steady.contains(&true) {
         let percent = format_number(100.0 * sizes.steady_tolerance, 2);
         notes.push(plain(fill("fem.note_steady", &[&percent])));
     }
     if sizes.coarsened {
         notes.push(warning(tr("fem.note_coarsened").to_string()));
+    }
+    if sizes.plain_rings {
+        notes.push(warning(tr("fem.note_plain_rings").to_string()));
     }
     notes.extend(pair_note(sizes, analysis.bolts.len()));
     if let Some(ceiling) = sizes.above {
@@ -161,7 +166,9 @@ pub fn notes(joint: &Joint, analysis: &Analysis) -> Vec<Note> {
     }
     if sizes.welded >= WELD_NOTICE {
         let moved = format_number(sizes.welded, 2);
-        notes.push(plain(fill("fem.note_welded", &[&moved])));
+        let text = fill("fem.note_welded", &[&moved]);
+        let far = sizes.welded >= WELD_WARNING;
+        notes.push(if far { warning(text) } else { plain(text) });
     }
     if let Some(bolt) = least_slip(analysis).filter(|_| analysis.sliding != Sliding::Followed) {
         let safety = format_number(bolt.slip.safety, 2);

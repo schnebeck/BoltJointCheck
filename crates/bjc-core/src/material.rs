@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 /// the checks that need them are left out.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(from = "StoredMaterial")]
+#[serde(deny_unknown_fields)]
 pub struct Material {
     pub name: String,
     /// Young's modulus E_P.
@@ -47,6 +48,7 @@ pub const NOT_GIVEN: f64 = 0.0;
 /// Material as written in a project file; the optional properties may be
 /// missing.
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct StoredMaterial {
     name: String,
     modulus: f64,

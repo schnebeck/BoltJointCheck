@@ -11,9 +11,10 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use bjc_app::app::BjcApp;
-use bjc_app::opening::{self, Choice};
+use bjc_app::opening::{self, with_extension, Choice};
 use bjc_app::session::Session;
 use bjc_app::ui::files;
+use bjc_core::project::READ_EXTENSIONS;
 
 fn paths(names: &[&str]) -> Vec<PathBuf> {
     names.iter().map(PathBuf::from).collect()
@@ -104,4 +105,29 @@ fn sample_file_opens_by_path() {
     assert!(!notice.failed, "{}", notice.text);
     assert_eq!(session.file.as_deref(), Some(path.as_path()));
     let _window = BjcApp::new(Some(&path), None);
+}
+
+#[test]
+fn a_chosen_name_gets_the_extension_it_lacks() {
+    let named = |name: &str| with_extension(Path::new(name), &READ_EXTENSIONS);
+    assert_eq!(named("dir/flange"), Path::new("dir/flange.bjc"));
+    assert_eq!(named("dir/M12x1.5"), Path::new("dir/M12x1.5.bjc"));
+    assert_eq!(named("dir/flange.BJC"), Path::new("dir/flange.BJC"));
+    assert_eq!(named("dir/flange.mcalc"), Path::new("dir/flange.mcalc"));
+}
+
+/// A project calculated with the finite element method opens with it.
+#[test]
+fn a_project_brings_its_load_distribution() {
+    let folder = std::env::temp_dir().join(format!("bjc-method-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).expect("folder");
+    let path = folder.join("joint.bjc");
+    let mut session = Session::default();
+    session.fem.enabled = true;
+    session.save(&path).expect("saved");
+    let mut other = Session::default();
+    assert!(!other.fem.enabled);
+    other.open(&path).expect("opened");
+    assert!(other.fem.enabled);
+    std::fs::remove_dir_all(&folder).expect("cleaned");
 }

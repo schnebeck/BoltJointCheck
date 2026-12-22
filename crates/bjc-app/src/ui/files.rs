@@ -15,6 +15,7 @@ use chrono::Local;
 use eframe::egui::{Button, Ui};
 
 use crate::i18n::{fill, tr};
+use crate::opening::with_extension;
 use crate::report::{self, Meta, ReportError};
 use crate::samples::{self, Sample};
 use crate::session::{Notice, Session};
@@ -41,6 +42,7 @@ fn project_error(path: &Path, error: &ProjectError) -> String {
         ProjectError::File(kind) => fill("file.error_file", &[&name, reason(*kind)]),
         ProjectError::TooLarge => fill("file.error_large", &[&name]),
         ProjectError::Syntax(detail) => fill("file.error_syntax", &[&name, detail]),
+        ProjectError::Unknown(detail) => fill("file.error_unknown", &[&name, detail]),
         ProjectError::Number(key) => fill("file.error_number", &[&name, key]),
         ProjectError::Format(found) => {
             let numbers = [found.to_string(), FORMAT.to_string()];
@@ -66,13 +68,21 @@ fn note(session: &mut Session, outcome: Result<String, String>) {
     session.notice = Some(Notice { text, failed });
 }
 
-/// The chosen path with the extension that the dialog filters for.
-fn with_extension(path: PathBuf, extension: &str) -> PathBuf {
-    if path.extension().is_some() {
-        path
-    } else {
-        path.with_extension(extension)
+/// The chosen path with its extension. The dialog has asked before it names
+/// a file that exists; where the extension leads to another file that
+/// exists, the question follows here. None when the answer is no.
+fn chosen(path: PathBuf, extensions: &[&str]) -> Option<PathBuf> {
+    let full = with_extension(&path, extensions);
+    if full == path || !full.exists() {
+        return Some(full);
     }
+    let answer = rfd::MessageDialog::new()
+        .set_title(tr("app.title"))
+        .set_description(fill("file.replace_question", &[&shown(&full)]))
+        .set_level(rfd::MessageLevel::Warning)
+        .set_buttons(rfd::MessageButtons::YesNo)
+        .show();
+    (answer == rfd::MessageDialogResult::Yes).then_some(full)
 }
 
 /// File name without extension that a dialog proposes.
@@ -127,8 +137,9 @@ fn save_as(session: &mut Session) {
     let dialog = rfd::FileDialog::new()
         .add_filter(tr("file.filter_project"), &[EXTENSION])
         .set_file_name(format!("{}.{EXTENSION}", proposed_stem(session)));
-    if let Some(path) = dialog.save_file() {
-        save_to(session, &with_extension(path, EXTENSION));
+    let path = dialog.save_file();
+    if let Some(path) = path.and_then(|path| chosen(path, &READ_EXTENSIONS)) {
+        save_to(session, &path);
     }
 }
 
@@ -136,10 +147,10 @@ fn write_report(session: &mut Session) {
     let dialog = rfd::FileDialog::new()
         .add_filter(tr("file.filter_report"), &[REPORT_EXTENSION])
         .set_file_name(format!("{}.{REPORT_EXTENSION}", proposed_stem(session)));
-    let Some(path) = dialog.save_file() else {
+    let path = dialog.save_file();
+    let Some(path) = path.and_then(|path| chosen(path, &[REPORT_EXTENSION])) else {
         return;
     };
-    let path = with_extension(path, REPORT_EXTENSION);
     let meta = Meta {
         file: session.file_name(),
         date: Local::now().format(tr("format.date")).to_string(),

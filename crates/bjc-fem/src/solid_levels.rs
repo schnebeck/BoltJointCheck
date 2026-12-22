@@ -47,8 +47,9 @@ pub(crate) fn graded(plane: f64, [below, above]: [f64; 2], d: f64) -> Vec<f64> {
 
 /// The lower ends of the sections of the shank from the head downwards,
 /// each with its radius: the listed sections, then the plain shank of the
-/// radius `plain`. An end near a level in `keys` moves onto it, any other
-/// end above `base` becomes a level of its own.
+/// radius `plain`. An end near a level in `keys` moves onto the nearest one
+/// unless its section would vanish; any other end above `base` becomes a
+/// level of its own.
 pub(crate) fn section_ends(
     fastener: &Fastener,
     head: f64,
@@ -64,16 +65,22 @@ pub(crate) fn section_ends(
         ends.push((head - depth, section.diameter / 2.0));
     }
     ends.push((head - fastener.shank_length.max(0.0), plain));
+    let mut above = head;
     for end in ends.iter_mut() {
+        let wanted = end.0;
+        let apart = |key: &f64| (key - wanted).abs();
         let near = keys
             .iter()
             .copied()
-            .find(|key| (key - end.0).abs() < 0.15 * d);
+            .filter(|key| apart(key) < 0.15 * d)
+            .filter(|key| *key < above || wanted >= above)
+            .min_by(|one, other| apart(one).total_cmp(&apart(other)));
         match near {
             Some(key) => end.0 = key,
             None if end.0 > base => keys.push(end.0),
             None => {}
         }
+        above = end.0;
     }
     ends
 }

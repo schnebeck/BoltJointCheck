@@ -39,24 +39,18 @@
 //!
 //! Lifting off follows from the model at that preload (Blatt 2, 7.4, R2):
 //! the working loads must not open more of the interface than the preload
-//! alone leaves open. A mesh places the edge of the contact no finer than
+//! alone leaves open, and some clamp load must remain at every bolt, see
+//! `OPEN_CLAMP`. A mesh places the edge of the contact no finer than
 //! its elements, so a small share counts as none, see `OPENED_LIMIT`.
-
-use std::f64::consts::PI;
-
-use super::loading::{furthest, Loading};
-use super::reversal::{self, reverses, Added};
-use crate::calc::rigid::resultant;
-use crate::calc::CalcError;
-use crate::data::thread::Thread;
-use crate::model::Joint;
-
-/// Transverse forces and torsional moments below this size count as none.
-const NEGLIGIBLE: f64 = 1e-6;
 
 /// Share of the interface area that may open under the working loads. The
 /// value covers the resolution of the mesh; the guideline states none.
 pub const OPENED_LIMIT: f64 = 0.02;
+
+/// Share of the preload below which a residual clamp load counts as none.
+/// Contact holds no tension, so the clamp load of an open interface stays
+/// at zero, and at the edge of its closed area some pressure remains.
+pub const OPEN_CLAMP: f64 = 0.01;
 
 /// Results of the model for the bolts of one fastener type, in the order of
 /// the joint.
@@ -87,6 +81,10 @@ pub struct Supplied {
     /// Share of the interface area that the working loads open beyond the
     /// state under preload alone, the largest one of all interfaces.
     pub opened: Option<f64>,
+    /// Transverse force at every bolt in N, that of the interface and of
+    /// the bolt together. It serves where the rigid body mechanics cannot
+    /// distribute the loads.
+    pub shears: Option<Vec<f64>>,
 }
 
 /// Clamp loads of the model at one bolt in N.
@@ -98,7 +96,8 @@ pub struct ClampAt {
     /// residual clamp load.
     pub relief: f64,
     /// Clamp load F_KQ that would just hold the transverse forces and the
-    /// torques passed on at the bolt by friction.
+    /// torques passed on at the bolt by friction; infinite where the
+    /// interface has no friction left.
     pub friction: f64,
     /// Safety against slipping S_G = F_KR / F_KQ at the bolt, at the
     /// interface where it is smallest; infinite without a transverse load.
@@ -160,163 +159,13 @@ pub struct Taken {
     pub slip_model: Option<(usize, f64)>,
     /// Clamp load F_KP that the joint asks for at every bolting point.
     pub clamp_required: f64,
+    /// Residual clamp load below which the interface counts as open at a
+    /// bolt, `OPEN_CLAMP` times the preload.
+    pub clamp_open: f64,
     /// Share of the interface area that the working loads open.
     pub opened: Option<f64>,
     /// The bolt with the smallest residual clamp load F_KR and that load.
     pub residual: Option<(usize, f64)>,
     /// What R5 asks of the governing bolt; none without clamp loads.
     pub required: Option<super::supplied_preload::Required>,
-}
-
-impl Taken {
-    /// F_SAmax, the alternating stress and the mean additional force.
-    pub fn loading(&self) -> Loading {
-        Loading {
-            additional: self.force.max(0.0),
-            amplitude: self.swing.map_or(0.0, |(_, stress)| stress),
-            mean: self.mean,
-            bending: self.bending_stress,
-            axial: 0.0,
-            stress: self.stress,
-            swing_bolt: self.swing.map(|(bolt, _)| bolt),
-        }
-    }
-}
-
-impl Taken {
-    /// Takes the governing bolts of loads that reverse; unchanged without
-    /// the lower state. The bending of the other state has the opposite
-    /// sign, so its stress is that of the same fibre.
-    fn reversed(mut self, states: &[[Added; 2]], section: [f64; 2]) -> Taken {
-        let Some(found) = reversal::governing(states, section) else {
-            return self;
-        };
-        let [area, modulus] = section;
-        let [force, moment] = found.other;
-        self.bolt = found.bolt;
-        self.force = found.upper[0];
-        self.moment = found.upper[1].abs();
-        self.stress = reversal::nominal(found.upper, section);
-        self.bending_stress = self.moment / modulus;
-        self.lower = Some([force, force / area - moment.abs() / modulus]);
-        self
-    }
-
-    /// Takes the bolt with the largest range between its `states` and the
-    /// largest mean additional force; a bolt below its preload counts with
-    /// the preload alone.
-    fn swinging(mut self, states: &[[Added; 2]], section: [f64; 2], ratio: f64) -> Taken {
-        let range = |state: &[Added; 2]| reversal::half_range(*state, section, ratio);
-        let ranges: Vec<f64> = states.iter().map(range).collect();
-        self.swing = furthest(&ranges, self.bolt);
-        let mean = |[one, other]: &[Added; 2]| (one[0].max(0.0) + other[0].max(0.0)) / 2.0;
-        self.mean = states.iter().map(mean).fold(0.0, f64::max);
-        self
-    }
-}
-
-/// The loads of every bolt under the upper and the lower working loads. The
-/// lower state is the preload alone for a load ratio of zero; none where the
-/// model has to give it and does not.
-fn states(supplied: &Supplied, ratio: f64) -> Option<Vec<[Added; 2]>> {
-    let upper = supplied.forces.iter().zip(&supplied.moments);
-    let upper = upper.map(|(force, moment)| [*force, *moment]);
-    if ratio == 0.0 {
-        return Some(upper.map(|state| [state, [0.0; 2]]).collect());
-    }
-    let [forces, moments] = supplied.lower.as_ref()?;
-    let count = supplied.forces.len();
-    if forces.len() != count || moments.len() != count {
-        return None;
-    }
-    let lower = forces.iter().zip(moments);
-    let lower = lower.map(|(force, moment)| [*force, *moment]);
-    Some(
-        upper
-            .zip(lower)
-            .map(|(upper, lower)| [upper, lower])
-            .collect(),
-    )
-}
-
-fn slip(joint: &Joint, clamp: f64) -> Slip {
-    let Ok(total) = resultant(joint) else {
-        return Slip::Open;
-    };
-    let transverse = total.force[0].hypot(total.force[2]);
-    if total.moment[1].abs() > NEGLIGIBLE {
-        return Slip::Open;
-    }
-    if transverse <= NEGLIGIBLE {
-        return Slip::NoLoad;
-    }
-    Slip::Safety(joint.assembly.friction_interface * clamp / transverse)
-}
-
-/// Picks the bolt with the largest nominal stress of the additional loads.
-pub(super) fn take(
-    joint: &Joint,
-    thread: &Thread,
-    supplied: &Supplied,
-) -> Result<Taken, CalcError> {
-    let complete = supplied.forces.len() == supplied.moments.len();
-    if supplied.forces.is_empty() || !complete {
-        return Err(CalcError::NoBolts);
-    }
-    let area = thread.stress_area();
-    let modulus = PI / 32.0 * thread.stress_diameter().powi(3);
-    let nominal = |force: f64, moment: f64| reversal::nominal([force, moment], [area, modulus]);
-    let stress = |index: usize| nominal(supplied.forces[index], supplied.moments[index]);
-    let mut bolt = 0;
-    for index in 1..supplied.forces.len() {
-        if stress(index) > stress(bolt) {
-            bolt = index;
-        }
-    }
-    let ratio = joint.assembly.load_ratio;
-    let states = states(supplied, ratio);
-    let lower = states.as_ref().filter(|_| ratio != 0.0).map(|states| {
-        let [_, [force, moment]] = states[bolt];
-        [force, nominal(force, moment)]
-    });
-    let found = Taken {
-        bolt,
-        preload: supplied.preload,
-        force: supplied.forces[bolt],
-        moment: supplied.moments[bolt].abs(),
-        stress: stress(bolt),
-        bending_stress: supplied.moments[bolt].abs() / modulus,
-        fatigue: states.is_some(),
-        lower,
-        swing: None,
-        mean: supplied.forces[bolt].max(0.0),
-        slip: slip(joint, supplied.clamp),
-        opened: supplied.opened,
-        slip_model: supplied.clamps.as_deref().and_then(|clamps| {
-            let safeties: Vec<f64> = clamps.iter().map(|clamp| clamp.slip).collect();
-            smallest(&safeties)
-        }),
-        clamp_required: joint.assembly.clamp_load,
-        required: None,
-        residual: supplied.clamps.as_deref().and_then(|clamps| {
-            let residuals: Vec<f64> = clamps.iter().map(|clamp| clamp.residual).collect();
-            smallest(&residuals)
-        }),
-    };
-    let Some(states) = states else {
-        return Ok(found);
-    };
-    let section = [area, modulus];
-    let found = match reverses(ratio) {
-        true => found.reversed(&states, section),
-        false => found,
-    };
-    Ok(found.swinging(&states, section, ratio))
-}
-
-/// Index and value of the smallest entry; none for no entry.
-fn smallest(values: &[f64]) -> Option<(usize, f64)> {
-    let pairs = values.iter().copied().enumerate();
-    let pairs = pairs.filter(|(_, value)| value.is_finite());
-    pairs.reduce(|found, next| if next.1 < found.1 { next } else { found })
 }

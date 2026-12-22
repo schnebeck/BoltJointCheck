@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-boltjointcheck">
+    <comment>BoltJointCheck project</comment>
+    <comment xml:lang="de">BoltJointCheck-Projekt</comment>
+    <sub-class-of type="text/plain"/>
+    <icon name="boltjointcheck"/>
+    <glob pattern="*.bjc"/>
+    <glob pattern="*.mcalc"/>
+  </mime-type>
+</mime-info>

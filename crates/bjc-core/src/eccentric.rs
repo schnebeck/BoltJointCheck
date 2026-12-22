@@ -24,6 +24,7 @@ fn is_false(value: &bool) -> bool {
 
 /// Eccentric clamping and loading of a fastener type. Lengths in mm.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Eccentric {
     /// Distance from the bolt axis to the line of action of the axial
     /// working load. The load lies on the side of `edge_load`.

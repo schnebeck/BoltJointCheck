@@ -59,7 +59,7 @@ pub fn check(joint: &Joint, kind: usize, issues: &mut Vec<Issue>) {
         report(IssueKind::EccentricLever, [0.0, 0.0]);
         return;
     };
-    if found.inertia + found.offset * found.edge * found.area <= 0.0 {
+    if found.opened_by_clamping() {
         report(IssueKind::EccentricOpens, [found.offset, found.width]);
     }
     let limit = width_limit(joint, fastener.bearing_diameter());

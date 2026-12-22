@@ -69,7 +69,7 @@ fn main() -> ExitCode {
         println!("clamp_opening = {:e}", demand.clamp_opening);
         println!("clamp_required = {:e}", demand.clamp_required);
         println!("amplitude = {:e}", verification.checks.amplitude);
-        if let Some(limit) = eccentric.opening_limit {
+        if let Some(limit) = verification.lifting.and_then(|found| found.limit) {
             println!("opening_limit = {limit:e}");
         }
     }

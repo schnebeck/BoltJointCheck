@@ -40,19 +40,15 @@
 //!   outline of the two bodies at y = 0; the edge is the inner one of
 //!   their two edges, which is exact where one outline lies within the
 //!   other. A single bolt or a bolt row then carries a moment about its
-//!   own line as well.
+//!   own line as well. A moment that turns around presses the opposite
+//!   edge, so the lower loads of a load ratio below zero have lever arms
+//!   of their own.
 
+use super::rigid_axial::axial_loads;
 use super::row_shear::row_shear;
+use super::single::reversal::reverses;
 use super::CalcError;
-use crate::geometry::lowest_along;
 use crate::model::Joint;
-
-/// Share below which a second moment of the array counts as zero.
-const DEGENERATE: f64 = 1e-9;
-/// Share F_AM / F_A of the plate moment under internal pressure, Eq. (44).
-const PLATE_SHARE: f64 = 0.25;
-/// Share of the acting moment below which a component counts as zero.
-const NEGLIGIBLE: f64 = 1e-6;
 
 /// All loads reduced to the centroid S of the bolt array.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -68,10 +64,25 @@ pub struct Resultant {
     pub plate_force: f64,
 }
 
+impl Resultant {
+    /// The same loads times `ratio`.
+    fn scaled(&self, ratio: f64) -> Resultant {
+        Resultant {
+            centroid: self.centroid,
+            force: self.force.map(|part| ratio * part),
+            moment: self.moment.map(|part| ratio * part),
+            plate_force: ratio * self.plate_force,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoltLoad {
-    /// Axial force F_A, tension positive.
+    /// Axial force F_A under the upper loads, tension positive.
     pub axial: f64,
+    /// Axial force under the lower loads, the upper ones times the load
+    /// ratio.
+    pub axial_lower: f64,
     /// Transverse force F_q as components along x and z.
     pub shear: [f64; 2],
     /// Torque M_Y about the bolt axis that the interface of the bolt
@@ -134,20 +145,21 @@ pub fn distribute(joint: &Joint) -> Result<(Resultant, Vec<BoltLoad>), CalcError
         .map(|bolt| [bolt.x - total.centroid[0], bolt.z - total.centroid[1]])
         .collect();
     let count = offsets.len() as f64;
-    let (slope, shift) = match joint.assembly.tilt_edge {
-        true => edge_slope(joint, &offsets, &total)?,
-        false => (axial_slope(&offsets, &total)?, 0.0),
+    let ratio = joint.assembly.load_ratio;
+    let upper = axial_loads(joint, &offsets, &total)?;
+    let lower = match joint.assembly.tilt_edge && reverses(ratio) {
+        true => axial_loads(joint, &offsets, &total.scaled(ratio))?,
+        false => upper.iter().map(|load| ratio * load).collect(),
     };
     let (twist, torque) = twist_rate(&offsets, &total);
     let uneven = uneven_shear(joint, &total);
     let loads = offsets
         .iter()
         .zip(uneven)
-        .map(|(offset, extra)| BoltLoad {
-            axial: (total.force[1] + PLATE_SHARE * total.plate_force) / count
-                + shift
-                + slope[0] * offset[0]
-                + slope[1] * offset[1],
+        .zip(upper.into_iter().zip(lower))
+        .map(|((offset, extra), (axial, axial_lower))| BoltLoad {
+            axial,
+            axial_lower,
             shear: [
                 total.force[0] / count + twist * offset[1] + extra[0],
                 total.force[2] / count - twist * offset[0] + extra[1],
@@ -191,77 +203,6 @@ fn twist_rate(offsets: &[[f64; 2]], total: &Resultant) -> (f64, f64) {
         return (torsion / polar, 0.0);
     }
     (0.0, torsion)
-}
-
-/// Gradient of the axial force over x and z caused by the moments about z and x.
-///
-/// Equilibrium demands sum(x * F_A) = M_z and sum(z * F_A) = -M_x. In the
-/// principal axes this is Eq. (19). A bolt row carries the moment about the
-/// axis normal to it and rejects the moment about its own line.
-fn axial_slope(offsets: &[[f64; 2]], total: &Resultant) -> Result<[f64; 2], CalcError> {
-    let sxx: f64 = offsets.iter().map(|o| o[0] * o[0]).sum();
-    let szz: f64 = offsets.iter().map(|o| o[1] * o[1]).sum();
-    let sxz: f64 = offsets.iter().map(|o| o[0] * o[1]).sum();
-    let demand = [total.moment[2], -total.moment[0]];
-    let angle = 0.5 * (2.0 * sxz).atan2(sxx - szz);
-    let (sin, cos) = angle.sin_cos();
-    let axes = [[cos, sin], [-sin, cos]];
-    let second_moments = [
-        sxx * cos * cos + 2.0 * sxz * sin * cos + szz * sin * sin,
-        sxx * sin * sin - 2.0 * sxz * sin * cos + szz * cos * cos,
-    ];
-    let limit = DEGENERATE * (sxx + szz);
-    let mut slope = [0.0; 2];
-    for (axis, second_moment) in axes.iter().zip(second_moments) {
-        let component = demand[0] * axis[0] + demand[1] * axis[1];
-        if second_moment > limit {
-            slope[0] += component / second_moment * axis[0];
-            slope[1] += component / second_moment * axis[1];
-        } else if component.abs() > NEGLIGIBLE * moment_scale(total) {
-            return Err(CalcError::TiltNotCarried);
-        }
-    }
-    Ok(slope)
-}
-
-/// Gradient of the axial force over x and z and its value in S when the
-/// bending moment turns about the edge of the interface, Eq. (23). The
-/// force grows along g = (M_z, -M_x) / |M| from the edge on the pressed
-/// side, where g . p is least.
-fn edge_slope(
-    joint: &Joint,
-    offsets: &[[f64; 2]],
-    total: &Resultant,
-) -> Result<([f64; 2], f64), CalcError> {
-    let demand = [total.moment[2], -total.moment[0]];
-    let size = demand[0].hypot(demand[1]);
-    if size <= NEGLIGIBLE * moment_scale(total) {
-        return Ok(([0.0; 2], 0.0));
-    }
-    let direction = demand.map(|component| component / size);
-    let bodies = joint.bodies.iter().take(2);
-    let edge = bodies
-        .map(|body| lowest_along(body, direction))
-        .fold(f64::MIN, f64::max);
-    let centre = direction[0] * total.centroid[0] + direction[1] * total.centroid[1];
-    let distances = offsets
-        .iter()
-        .map(|o| direction[0] * o[0] + direction[1] * o[1] + centre - edge);
-    let squares: f64 = distances.map(|distance| distance * distance).sum();
-    if squares <= 0.0 {
-        return Err(CalcError::TiltNotCarried);
-    }
-    let rate = size / squares;
-    Ok((
-        direction.map(|component| rate * component),
-        rate * (centre - edge),
-    ))
-}
-
-/// Reference size of the acting moments; never zero.
-fn moment_scale(total: &Resultant) -> f64 {
-    let squares: f64 = total.moment.iter().map(|m| m * m).sum();
-    1.0 + squares.sqrt()
 }
 
 fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {

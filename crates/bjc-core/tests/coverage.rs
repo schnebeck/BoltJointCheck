@@ -117,10 +117,7 @@ fn concentric_lift_off_needs_the_fem_calculation() {
 fn eccentric_lift_off_needs_the_fem_calculation() {
     let mut joint = sample("vdi-2230-1-b4.bjc");
     let found = verify(&joint).unwrap();
-    let limit = found
-        .eccentric
-        .and_then(|e| e.opening_limit)
-        .expect("F_Aab");
+    let limit = found.lifting.and_then(|found| found.limit).expect("F_Aab");
     // B4 carries 5 kN below the opening limit of Eq. (104).
     assert!(limit > 5000.0, "{limit}");
     joint.loads[0].force[1] = 1.05 * limit;

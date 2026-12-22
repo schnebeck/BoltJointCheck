@@ -17,6 +17,7 @@ pub mod breaks;
 pub mod card;
 pub mod content;
 pub mod cover;
+mod fastener_lines;
 mod fasteners;
 mod fem;
 mod inputs;

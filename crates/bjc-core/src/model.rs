@@ -36,6 +36,7 @@ impl ShapeKind {
 
 /// One clamped body. Bodies are stacked along y in the order of the list.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Body {
     pub name: String,
     pub shape: ShapeKind,
@@ -86,6 +87,7 @@ pub fn room_temperature() -> f64 {
 
 /// External load: a force and a moment acting at one point.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Load {
     pub name: String,
     /// Point of application as x, y, z; y is the height above the interface plane.
@@ -101,6 +103,7 @@ pub struct Load {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Joint {
     pub bodies: Vec<Body>,
     /// The fastener types; a pattern names its type by the index here.
@@ -139,6 +142,19 @@ impl Joint {
     pub fn used_fasteners(&self) -> Vec<usize> {
         let used = |index: &usize| self.patterns.iter().any(|row| row.fastener == *index);
         (0..self.fasteners.len()).filter(used).collect()
+    }
+
+    /// Name of the fastener type `index` that no other type has: a name given
+    /// twice, or none, gets the place of the type in the list behind it.
+    pub fn fastener_label(&self, index: usize) -> String {
+        let name = |index: usize| self.fasteners.get(index).map_or("", |kind| &kind.name);
+        let own = name(index);
+        let twice = (0..self.fasteners.len()).any(|other| other != index && name(other) == own);
+        if twice || own.trim().is_empty() {
+            format!("{own} #{}", index + 1).trim().to_string()
+        } else {
+            own.to_string()
+        }
     }
 
     /// Adds a copy of the fastener type `index` behind the last type. The

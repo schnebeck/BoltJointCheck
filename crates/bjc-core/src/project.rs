@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::calc::CalcKind;
 use crate::document::Document;
 use crate::model::Joint;
+use crate::replace_file::replace_file;
 
 pub const FORMAT: u32 = 1;
 /// File name extension without the dot.
@@ -31,10 +32,15 @@ pub const READ_EXTENSIONS: [&str; 2] = [EXTENSION, "mcalc"];
 const SIZE_LIMIT: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Project {
     pub format: u32,
     /// Calculations that run on confirmation.
     pub calculations: Vec<CalcKind>,
+    /// The finite element calculation distributes the loads; without the
+    /// entry rigid body mechanics does.
+    #[serde(default, skip_serializing_if = "is_off")]
+    pub finite_elements: bool,
     /// What names the joint on the report.
     #[serde(default, skip_serializing_if = "Document::is_empty")]
     pub document: Document,
@@ -53,6 +59,14 @@ pub enum ProjectError {
     Format(u32),
     /// The number under the key given here is `nan` or `inf`.
     Number(String),
+    /// The document holds entries that this program does not know, as the
+    /// file of a later version can; the detail names them and the place.
+    /// Reading on without them would calculate another joint.
+    Unknown(String),
+}
+
+fn is_off(switch: &bool) -> bool {
+    !switch
 }
 
 /// Key of the first number in `table` that is not finite, with the keys of
@@ -74,6 +88,17 @@ fn not_finite_under(key: &str, value: &toml::Value) -> Option<String> {
     }
 }
 
+/// The error of a document whose text is sound but does not fit.
+fn unread(error: toml::de::Error) -> ProjectError {
+    let detail = error.to_string();
+    let unknown = ["unknown field", "unexpected keys", "unknown variant"];
+    if unknown.iter().any(|mark| detail.contains(mark)) {
+        ProjectError::Unknown(detail)
+    } else {
+        ProjectError::Syntax(detail)
+    }
+}
+
 /// Only the format number of a document; everything else is ignored.
 #[derive(Deserialize)]
 struct Header {
@@ -85,6 +110,7 @@ impl Project {
         Project {
             format: FORMAT,
             calculations,
+            finite_elements: false,
             document: Document::default(),
             joint,
         }
@@ -109,7 +135,7 @@ impl Project {
         if let Some(key) = not_finite(&document) {
             return Err(ProjectError::Number(key));
         }
-        let mut project: Project = toml::from_str(text).map_err(syntax)?;
+        let mut project: Project = toml::from_str(text).map_err(unread)?;
         let bodies = project.joint.bodies.iter_mut();
         for groove in bodies.filter_map(|body| body.groove.as_mut()) {
             groove.fit();
@@ -117,9 +143,11 @@ impl Project {
         Ok(project)
     }
 
+    /// Writes the document. The file at `path` stays whole when the writing
+    /// fails halfway.
     pub fn save(&self, path: &Path) -> Result<(), ProjectError> {
         let text = self.to_text()?;
-        fs::write(path, text).map_err(|error| ProjectError::File(error.kind()))
+        replace_file(path, text.as_bytes()).map_err(|error| ProjectError::File(error.kind()))
     }
 
     pub fn load(path: &Path) -> Result<Project, ProjectError> {

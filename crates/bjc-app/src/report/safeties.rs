@@ -46,12 +46,13 @@ fn with_unit(value: &Cell, unit: &Cell) -> String {
 fn kind_of<'a>(session: &'a Session, table: &ResultTable) -> Option<&'a Fastener> {
     let joint = &session.joint;
     let used = joint.used_fasteners();
-    let mut kinds = used.iter().filter_map(|&index| joint.fasteners.get(index));
-    if table.subject.is_empty() {
+    let mut kinds = used.iter();
+    let index = if table.subject.is_empty() {
         kinds.next()
     } else {
-        kinds.find(|kind| kind.name == table.subject)
-    }
+        kinds.find(|&&index| joint.fastener_label(index) == table.subject)
+    };
+    joint.fasteners.get(*index?)
 }
 
 /// The same check in the control calculation.

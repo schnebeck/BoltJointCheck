@@ -93,6 +93,6 @@ fn b5_working_and_alternating_stress_match_r8_and_r9() {
 
 #[test]
 fn b5_does_not_open_at_the_largest_load() {
-    let found = verify(&cover()).unwrap().eccentric.unwrap();
-    assert!(found.opening_limit.unwrap() > 20_530.0);
+    let found = verify(&cover()).unwrap().lifting.unwrap();
+    assert!(found.limit.unwrap() > 20_530.0);
 }

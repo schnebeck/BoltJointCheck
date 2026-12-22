@@ -131,6 +131,28 @@ pub fn interface_state(
     ]
 }
 
+/// Share of the area of the interface `face` that is closed under the
+/// preload and open under the loads.
+fn opened_share(pairs: &[Pair], closed: &[Vec<bool>; 2], face: usize) -> f64 {
+    let [before, after] = closed;
+    let mut whole = 0.0;
+    let mut opened = 0.0;
+    for (index, pair) in pairs.iter().enumerate() {
+        if pair.group != face {
+            continue;
+        }
+        whole += pair.area;
+        if before[index] && !after[index] {
+            opened += pair.area;
+        }
+    }
+    if whole > 0.0 {
+        opened / whole
+    } else {
+        0.0
+    }
+}
+
 /// The interfaces under load next to their state under preload.
 pub fn interface_results(
     bodies: &[[usize; 2]],
@@ -156,6 +178,7 @@ pub fn interface_results(
             bodies: *bodies,
             clamp: after[0],
             open_share: after[1],
+            opened_share: opened_share(pairs, &steps.closed, index),
             pressure_max: after[3],
             friction_force: after[4],
             clamp_preload: before[0],

@@ -21,6 +21,7 @@ pub const ENDURANCE_CYCLES: f64 = 2.0e6;
 pub const FEWEST_CYCLES: f64 = 1.0e4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Endurance {
     /// The thread is rolled after heat treatment (SG); otherwise before
     /// it (SV).

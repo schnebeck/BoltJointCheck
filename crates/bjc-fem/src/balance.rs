@@ -12,8 +12,9 @@
 //! moments of the bolts, the change of the contact stresses and the change
 //! of the O-ring force. The balance uses results only, not the equations of
 //! the solver, so it shows whether the printed values carry the loads that
-//! were entered. Every interface between the held and the loaded body is
-//! cut; the one with the largest deviation counts.
+//! were entered, those of the lower state as well where it has a step.
+//! Every interface between the held and the loaded body is cut; the one
+//! with the largest deviation counts.
 //!
 //! Forces and moments refer to the point in the plane of the cut under the
 //! centroid of the bolts.
@@ -45,6 +46,7 @@ pub struct Balance {
 }
 
 /// What the balance reads from the calculation.
+#[derive(Clone, Copy)]
 pub struct Cut<'a> {
     pub joint: &'a Joint,
     pub model: &'a Model,
@@ -52,6 +54,8 @@ pub struct Cut<'a> {
     pub pairs: &'a [Pair],
     pub steps: &'a Steps,
     pub seals: &'a [SealResult],
+    /// Factor on the working loads: one, or the load ratio.
+    pub scale: f64,
 }
 
 /// A force and a moment that act at a place.
@@ -59,6 +63,11 @@ struct Action {
     place: [f64; 3],
     force: [f64; 3],
     moment: [f64; 3],
+}
+
+/// The larger deviation wins, and one that is no number before all others.
+fn exceeds(one: f64, other: f64) -> bool {
+    !other.is_nan() && (one.is_nan() || one > other)
 }
 
 /// Adds the action to the sum about `origin`.
@@ -150,6 +159,18 @@ fn contact_part(cut: &Cut, interface: usize, origin: [f64; 3], total: &mut Wrenc
     }
 }
 
+/// The balance with the larger deviation of the upper and the lower loads.
+pub fn worse(upper: Option<Balance>, lower: Option<Balance>) -> Option<Balance> {
+    let both = upper.into_iter().chain(lower);
+    both.reduce(|known, next| {
+        if exceeds(next.deviation, known.deviation) {
+            next
+        } else {
+            known
+        }
+    })
+}
+
 /// The balance of the interface with the largest deviation; none without
 /// an interface between the held and the loaded body.
 pub fn balance(cut: &Cut, interfaces: &[[usize; 2]]) -> Result<Option<Balance>, Finding> {
@@ -181,8 +202,8 @@ pub fn balance(cut: &Cut, interfaces: &[[usize; 2]]) -> Result<Option<Balance>, 
         for load in &cut.joint.loads {
             let action = Action {
                 place: load.point,
-                force: load.force,
-                moment: load.moment,
+                force: load.force.map(|part| cut.scale * part),
+                moment: load.moment.map(|part| cut.scale * part),
             };
             add(&mut applied, origin, &action);
         }
@@ -193,7 +214,13 @@ pub fn balance(cut: &Cut, interfaces: &[[usize; 2]]) -> Result<Option<Balance>, 
         }
         contact_part(cut, interface, origin, &mut carried);
         for seal in cut.seals.iter().filter(|seal| seal.body == *lower) {
-            carried[1] -= seal.force[1] - seal.force[0];
+            let body = &cut.joint.bodies[seal.body];
+            let action = Action {
+                place: [body.x, origin[1], body.z],
+                force: [0.0, seal.force[0] - seal.force[1], 0.0],
+                moment: [0.0; 3],
+            };
+            add(&mut carried, origin, &action);
         }
         let found = Balance {
             interface,
@@ -201,7 +228,7 @@ pub fn balance(cut: &Cut, interfaces: &[[usize; 2]]) -> Result<Option<Balance>, 
             carried,
             deviation: deviation(&applied, &carried, reach),
         };
-        if worst.is_none_or(|known| found.deviation > known.deviation) {
+        if worst.is_none_or(|known| exceeds(found.deviation, known.deviation)) {
             worst = Some(found);
         }
     }

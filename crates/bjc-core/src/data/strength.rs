@@ -41,6 +41,12 @@ const STEEL: [f64; 2] = [205_000.0, BOLT_EXPANSION];
 /// The same of the heat-resistant tempering steels of DIN EN 10269.
 const TEMPERING: [f64; 2] = [211_000.0, 11.1];
 
+/// Largest thread of DIN EN ISO 898-1 and DIN EN ISO 3506-1, M39.
+const LARGEST_CLASS: f64 = 39.0;
+
+/// Diameter up to which the bars of DIN EN 10269 have the strengths here.
+const LARGEST_BAR: f64 = 65.0;
+
 /// Diameter up to which the lower values of class 8.8 apply.
 const SMALL_DIAMETER_LIMIT: f64 = 16.0;
 
@@ -82,6 +88,16 @@ fn elastic(class: StrengthClass) -> [f64; 2] {
         StrengthClass::NiCr20TiAl => [216_000.0, 12.9],
         StrengthClass::TiAl6V4 => [110_000.0, 8.6],
         _ => STEEL,
+    }
+}
+
+/// Largest nominal diameter for which the source states the strengths of
+/// `class`; none where it names no limit.
+pub fn largest_diameter(class: StrengthClass) -> Option<f64> {
+    match class {
+        StrengthClass::TiAl6V4 => None,
+        _ if class.number().is_some() => Some(LARGEST_BAR),
+        _ => Some(LARGEST_CLASS),
     }
 }
 

@@ -47,6 +47,7 @@ fn loads(joint: &Joint) -> Supplied {
         lower_thread: None,
         clamps: None,
         opened: Some(0.0),
+        shears: None,
     }
 }
 
@@ -89,8 +90,9 @@ fn bolt_load_and_alternating_stress_follow_the_supplied_loads() {
     let (area, modulus) = sections(&joint);
     let result = verify_supplied(&joint, 0, &loads(&joint)).unwrap();
     let permitted = verify(&joint).unwrap().preload.permitted;
-    close(result.checks.additional_load, 600.0);
-    close(result.checks.bolt_load, permitted + 600.0);
+    // The largest force belongs to another bolt than the largest stress.
+    close(result.checks.additional_load, 900.0);
+    close(result.checks.bolt_load, permitted + 900.0);
     close(
         result.checks.amplitude,
         (600.0 / area + 4000.0 / modulus) / 2.0,
@@ -107,9 +109,9 @@ fn the_working_stress_of_r8_adds_the_bending_of_m_sa() {
     let joint = joint();
     let (area, modulus) = sections(&joint);
     let mut loads = loads(&joint);
+    loads.forces[1] = 0.0;
     let bent = verify_supplied(&joint, 0, &loads).unwrap().checks;
     loads.moments[2] = 0.0;
-    loads.forces[1] = 0.0;
     let straight = verify_supplied(&joint, 0, &loads).unwrap().checks;
     close(straight.bolt_load, bent.bolt_load);
     let tension = bent.bolt_load / area;

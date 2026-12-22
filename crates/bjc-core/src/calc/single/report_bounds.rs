@@ -13,7 +13,7 @@
 
 use super::shear::SHEAR_SAFETY_REQUIRED;
 use super::supplied::OPENED_LIMIT;
-use super::{supplied_report, Verification};
+use super::{report_yielding, supplied_report, Verification};
 use crate::model::Bolt;
 use crate::table::Cell;
 
@@ -45,21 +45,19 @@ fn largest(values: &[f64]) -> Governing {
     }
 }
 
-/// The bolt with the largest additional load.
-fn highest_loaded(result: &Verification) -> Governing {
-    if let Some(taken) = &result.taken {
-        return Governing::One(taken.bolt);
-    }
-    let demands = result.preload.demands.iter();
-    let axial: Vec<f64> = demands.map(|demand| demand.axial).collect();
-    largest(&axial)
+/// The bolt of a check that knows it; every bolt where none stands out.
+fn known(bolt: Option<usize>) -> Governing {
+    bolt.map_or(Governing::Every, Governing::One)
 }
 
-/// The bolt with the largest alternating stress. A bolt that the loads
-/// press can swing further than the one that they pull hardest.
-fn swinging(result: &Verification) -> Governing {
-    let bolt = result.checks.swing_bolt;
-    bolt.map_or(Governing::Every, Governing::One)
+/// The bolt of the preload after the first loading, and the one with the
+/// least room of its residual clamp load.
+fn yielding_bolt(result: &Verification, key: &str) -> Governing {
+    let bolt = match key {
+        "sym.after_yield_ratio" => result.checks.yielding.map(|found| found.bolt),
+        _ => report_yielding::least_clamped(result).map(|(bolt, _)| bolt),
+    };
+    bolt.map_or(Governing::Unknown, Governing::One)
 }
 
 fn preload_bolt(result: &Verification) -> Governing {
@@ -96,11 +94,13 @@ fn shear_bolt(result: &Verification) -> Governing {
 
 fn governing(result: &Verification, key: &str) -> Governing {
     match key {
-        "sym.preload_ratio" | "sym.after_yield_ratio" => preload_bolt(result),
-        "sym.opening_ratio" | "sym.yield_safety" | "sym.pressure_safety" | "sym.head_safety" => {
-            highest_loaded(result)
-        }
-        "sym.fatigue_safety" => swinging(result),
+        "sym.preload_ratio" => preload_bolt(result),
+        "sym.after_yield_ratio" | "sym.clamp_yield_min" => yielding_bolt(result, key),
+        "sym.opening_ratio" => known(result.lifting.and_then(|found| found.bolt)),
+        "sym.yield_safety" => known(result.checks.loads.tension_bolt),
+        "sym.head_safety" => known(result.checks.loads.load_bolt),
+        "sym.pressure_safety" => known(result.checks.loads.pressing_bolt),
+        "sym.fatigue_safety" => known(result.checks.swing_bolt),
         "sym.nut_class" | "sym.engagement_ratio" | "sym.slip_global" => Governing::Every,
         "sym.slip_safety" => slip_bolt(result),
         "sym.shear_safety" | "sym.shear_interaction" | "sym.hole_safety" => shear_bolt(result),
@@ -120,8 +120,14 @@ fn required(result: &Verification, key: &str) -> Cell {
         "sym.shear_interaction" => Cell::AtMost(1.0),
         "sym.clamp_residual_min" => {
             let taken = result.taken.as_ref();
-            taken.map_or(Cell::text(""), |taken| Cell::AtLeast(taken.clamp_required))
+            taken.map_or(Cell::text(""), |taken| {
+                Cell::AtLeast(taken.clamp_required.max(taken.clamp_open))
+            })
         }
+        "sym.clamp_yield_min" => report_yielding::least_clamped(result)
+            .map_or(Cell::text(""), |(_, demand)| {
+                Cell::AtLeast(demand.clamp_required)
+            }),
         "sym.opened_share" => Cell::AtMost(supplied_report::PERCENT * OPENED_LIMIT),
         "sym.nut_class" => Cell::text(""),
         _ => Cell::AtLeast(1.0),

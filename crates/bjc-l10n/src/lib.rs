@@ -137,9 +137,29 @@ pub fn tr(key: &'static str) -> &'static str {
 
 /// Text for the key with "{0}", "{1}", ... replaced by the arguments.
 pub fn fill(key: &'static str, arguments: &[&str]) -> String {
-    let mut text = tr(key).to_string();
-    for (index, argument) in arguments.iter().enumerate() {
-        text = text.replace(&format!("{{{index}}}"), argument);
+    filled(tr(key), arguments)
+}
+
+/// The place of the argument at the start of `text`, such as "{1}", and
+/// what follows it.
+fn place(text: &str) -> Option<(usize, &str)> {
+    let (digits, rest) = text.strip_prefix('{')?.split_once('}')?;
+    digits.parse().ok().map(|index| (index, rest))
+}
+
+/// `text` with its places filled. The arguments are words of the user, too:
+/// braces in them stay as they are.
+pub fn filled(text: &str, arguments: &[&str]) -> String {
+    let mut found = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('{') {
+        found.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let known = place(rest).and_then(|(index, after)| Some((arguments.get(index)?, after)));
+        let (piece, after) = known.map_or((&rest[..1], &rest[1..]), |(word, after)| (*word, after));
+        found.push_str(piece);
+        rest = after;
     }
-    text
+    found.push_str(rest);
+    found
 }

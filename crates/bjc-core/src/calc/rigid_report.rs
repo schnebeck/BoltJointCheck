@@ -9,17 +9,22 @@
 
 use super::rigid::{distribute, BoltLoad, Resultant};
 use super::row_shear::row_shear;
+use super::single::reversal::reverses;
 use super::CalcError;
 use crate::model::{Bolt, Joint};
 use crate::table::{Cell, Column, ResultTable};
 
 /// Moments are stored in N mm and reported in N m.
 const NMM_PER_NM: f64 = 1000.0;
+/// Column of the lower axial load, beside the upper one.
+const LOWER_COLUMN: usize = 4;
 
 pub fn tables(joint: &Joint) -> Result<Vec<ResultTable>, CalcError> {
     let (total, loads) = distribute(joint)?;
+    // About the edges the lower loads are no share of the upper ones.
+    let lower = joint.assembly.tilt_edge && reverses(joint.assembly.load_ratio);
     let mut tables = vec![
-        bolt_table(&joint.bolts(), &loads),
+        bolt_table(&joint.bolts(), &loads, lower),
         extremes_table(&joint.bolts(), &loads),
         resultant_table(&total),
     ];
@@ -88,8 +93,9 @@ fn resultant_table(total: &Resultant) -> ResultTable {
     table
 }
 
-/// The loads per bolt; the torque M_Y only when a bolt carries one.
-fn bolt_table(bolts: &[Bolt], loads: &[BoltLoad]) -> ResultTable {
+/// The loads per bolt; the torque M_Y only when a bolt carries one, the
+/// axial load of the lower loads only with `lower`.
+fn bolt_table(bolts: &[Bolt], loads: &[BoltLoad], lower: bool) -> ResultTable {
     let twisted = loads.iter().any(|load| load.torque != 0.0);
     let rows = bolts
         .iter()
@@ -104,6 +110,9 @@ fn bolt_table(bolts: &[Bolt], loads: &[BoltLoad]) -> ResultTable {
                 Cell::Number(load.shear[1]),
                 Cell::Number(load.shear_magnitude()),
             ];
+            if lower {
+                row.insert(LOWER_COLUMN, Cell::Number(load.axial_lower));
+            }
             if twisted {
                 row.push(Cell::Number(load.torque / NMM_PER_NM));
             }
@@ -119,6 +128,9 @@ fn bolt_table(bolts: &[Bolt], loads: &[BoltLoad]) -> ResultTable {
         Column::number("col.shear_z", "N", 1),
         Column::number("col.shear", "N", 1),
     ];
+    if lower {
+        columns.insert(LOWER_COLUMN, Column::number("col.axial_lower", "N", 1));
+    }
     if twisted {
         columns.push(Column::number("col.torque", "Nm", 1));
     }

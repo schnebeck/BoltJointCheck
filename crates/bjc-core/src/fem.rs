@@ -57,6 +57,7 @@ impl Face {
 
 /// A face of the body with the index `body`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BodyFace {
     pub body: usize,
     pub face: Face,
@@ -142,6 +143,7 @@ impl HeadCoupling {
 /// Settings of the finite element calculation of a joint.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[serde(deny_unknown_fields)]
 pub struct FemSetup {
     /// Face that is held; without a value the lower face of the first body.
     pub support: Option<BodyFace>,

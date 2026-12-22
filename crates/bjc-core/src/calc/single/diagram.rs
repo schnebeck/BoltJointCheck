@@ -15,7 +15,7 @@
 //! Two states bound the joint in service. With the smallest preload, after
 //! embedding, thermal loss and the scatter of tightening, the bolt with the
 //! smallest residual clamp load F_KRmin decides, (R12/1). With the largest
-//! preload the bolt with the largest axial load decides, and its load is
+//! preload the bolt with the largest bolt load decides, and its load is
 //! F_Smax of (R8/1). The load introduction factor of each state is the one
 //! its check takes, so without a given factor the split of F_A differs
 //! between both states.
@@ -86,10 +86,8 @@ fn of_type(joint: &Joint, found: &Verification) -> Option<JointDiagram> {
     let (least, least_bolt) = demands
         .clone()
         .min_by(|a, b| a.0.clamp_residual.total_cmp(&b.0.clamp_residual))?;
-    // The first one of bolts with the same load.
-    let (most, most_bolt) = demands
-        .rev()
-        .max_by(|a, b| a.0.axial.total_cmp(&b.0.axial))?;
+    let most_loaded = found.checks.loads.load_bolt.unwrap_or(0);
+    let (most, most_bolt) = demands.clone().nth(most_loaded)?;
     let additional = found.checks.additional_load;
     Some(JointDiagram {
         fastener: joint.fasteners[found.fastener].name.clone(),

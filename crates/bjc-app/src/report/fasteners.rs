@@ -14,74 +14,24 @@
 use bjc_core::assembly::JointKind;
 use bjc_core::countersunk::Countersunk;
 use bjc_core::fastener::Fastener;
-use bjc_core::fittings::Washer;
 use bjc_core::model::Joint;
 use bjc_core::shank::MAX_SECTIONS;
 
 use super::content::TextTable;
+use super::fastener_lines::Lines;
 use crate::i18n::{fill, tr};
+use crate::markup;
 use crate::texts::{head_kind_text, plain_number as number, thread_name, turned_text};
 
 /// Largest number of types in one table.
 const TYPES_PER_TABLE: usize = 3;
 /// The amount of embedding is stored in mm and reported in micrometres.
 const MM_PER_MICROMETRE: f64 = 0.001;
-const UNIT_LENGTH: &str = "mm";
-const UNIT_STRESS: &str = "MPa";
+pub(super) const UNIT_LENGTH: &str = "mm";
+pub(super) const UNIT_STRESS: &str = "MPa";
 
 /// Name and value of one size of a countersunk head.
 type CountersinkField = (&'static str, fn(&Countersunk) -> f64);
-/// Name, unit and value of one size of a washer.
-type WasherField = (&'static str, &'static str, fn(&Washer) -> f64);
-
-/// The lines of one table and the types of its columns.
-struct Lines<'a> {
-    kinds: &'a [Fastener],
-    rows: Vec<Vec<String>>,
-}
-
-impl Lines<'_> {
-    fn text(&mut self, name: &str, unit: &str, cell: impl Fn(&Fastener) -> Option<String>) {
-        let cells: Vec<Option<String>> = self.kinds.iter().map(cell).collect();
-        if cells.iter().all(Option::is_none) {
-            return;
-        }
-        let mut row = vec![name.to_string()];
-        row.extend(cells.into_iter().map(Option::unwrap_or_default));
-        row.push(unit.to_string());
-        self.rows.push(row);
-    }
-
-    fn value(&mut self, key: &'static str, unit: &str, cell: impl Fn(&Fastener) -> Option<f64>) {
-        self.text(tr(key), unit, |kind| cell(kind).map(number));
-    }
-
-    fn label(&mut self, key: &'static str, cell: impl Fn(&Fastener) -> &'static str) {
-        self.text(tr(key), "", |kind| Some(cell(kind).to_string()));
-    }
-
-    /// Lines of the washer that `pick` finds at a type; every name carries
-    /// the place of the washer.
-    fn washer(&mut self, place: &'static str, pick: impl Fn(&Fastener) -> Option<&Washer>) {
-        let fields: [WasherField; 5] = [
-            ("assembly.washer_inner", UNIT_LENGTH, |washer| washer.inner),
-            ("assembly.washer_outer", UNIT_LENGTH, |washer| washer.outer),
-            ("assembly.washer_thickness", UNIT_LENGTH, |washer| {
-                washer.thickness
-            }),
-            ("assembly.washer_limit", UNIT_STRESS, |washer| {
-                washer.limit_pressure
-            }),
-            ("assembly.washer_modulus", UNIT_STRESS, |washer| {
-                washer.modulus
-            }),
-        ];
-        for (key, unit, field) in fields {
-            let name = fill("report.washer_value", &[tr(place), tr(key)]);
-            self.text(&name, unit, |kind| pick(kind).map(field).map(number));
-        }
-    }
-}
 
 fn bolt_lines(lines: &mut Lines) {
     let length = UNIT_LENGTH;
@@ -233,7 +183,7 @@ fn table(joint: &Joint, first: usize, kinds: &[Fastener]) -> TextTable {
     bolt_lines(&mut lines);
     fitting_lines(&mut lines, joint.assembly.joint_kind);
     let mut head = vec![tr("col.quantity").to_string()];
-    head.extend(kinds.iter().map(|kind| kind.name.clone()));
+    head.extend(kinds.iter().map(|kind| markup::literal(&kind.name)));
     head.push(tr("col.unit").to_string());
     let last = head.len() - 1;
     TextTable {

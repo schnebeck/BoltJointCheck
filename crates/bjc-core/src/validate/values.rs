@@ -56,6 +56,12 @@ fn check_assembly(joint: &Joint, issues: &mut Vec<Issue>) {
     }
     if !at_least_one(assembly.interfaces) {
         report(IssueKind::InterfaceCount, [assembly.interfaces, 1.0]);
+    } else if joint.bodies.len() >= 2 {
+        // Friction acts in the interfaces that the stack has, no others.
+        let there = (joint.bodies.len() - 1) as f64;
+        if assembly.interfaces > there || assembly.interfaces.fract() != 0.0 {
+            report(IssueKind::InterfacesMissing, [assembly.interfaces, there]);
+        }
     }
     if !load_ratio(assembly.load_ratio) {
         report(IssueKind::LoadRatio, [assembly.load_ratio, 1.0]);
@@ -71,6 +77,9 @@ fn check_assembly(joint: &Joint, issues: &mut Vec<Issue>) {
             if !(not_negative(offset) && not_negative(lever)) =>
         {
             report(IssueKind::IntroductionLengths, [offset, lever]);
+        }
+        Introduction::Table { case, .. } if !case.fits(assembly.joint_kind) => {
+            report(IssueKind::IntroductionTapped, [0.0, 0.0]);
         }
         _ => {}
     }
@@ -114,6 +123,11 @@ fn check_fastener(joint: &Joint, fastener: &Fastener, issues: &mut Vec<Issue>) {
     if let Some(interface) = fastener.interface_bearing {
         if !positive(interface - hole) {
             report(IssueKind::InterfaceBearing, [interface, hole]);
+        }
+    }
+    if let Some(row) = fastener.shearing.row {
+        if !(at_least_one(row.count) && positive(row.pitch)) {
+            report(IssueKind::ShearRow, [row.count, row.pitch]);
         }
     }
     for washer in fastener.washers(kind) {

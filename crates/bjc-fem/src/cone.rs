@@ -97,13 +97,24 @@ impl Fitted {
         1.0 - push / (self.cone.zone() - hole) >= SLOPE
     }
 
+    /// Whether the node lies on the cone between the top face and its bottom.
+    pub fn touches(&self, node: [f64; 3], top: f64) -> bool {
+        let depth = top - node[1];
+        let within = depth >= -TOLERANCE && depth <= self.cone.depth() + TOLERANCE;
+        within && self.on_wall(node, depth)
+    }
+
+    fn on_wall(&self, node: [f64; 3], depth: f64) -> bool {
+        let radius = (node[0] - self.center[0]).hypot(node[2] - self.center[1]);
+        (radius - self.wall(depth)).abs() <= BAND * self.cone.bottom
+    }
+
     /// Whether the node lies on the cone between the edges of the bearing ring.
     pub fn bears(&self, node: [f64; 3], top: f64) -> bool {
         let depth = top - node[1];
         let [outer, inner] = self.cone.bearing_depths();
         let within = depth >= outer - TOLERANCE && depth <= inner + TOLERANCE;
-        let radius = (node[0] - self.center[0]).hypot(node[2] - self.center[1]);
-        within && (radius - self.wall(depth)).abs() <= BAND * self.cone.bottom
+        within && self.on_wall(node, depth)
     }
 }
 
@@ -155,10 +166,12 @@ pub fn fit<'a>(
     Ok(())
 }
 
-/// Nodes of the boundary faces of the body that lie on the cone between
-/// the edges of the bearing ring.
+/// Nodes of the boundary faces of the body on the cone whose centre lies
+/// between the edges of the bearing ring. Where the mesh has no nodes along
+/// an edge of the ring, since it runs close to the rim or to the bottom of
+/// the cone, the faces reach on to that neighbour.
 pub fn bearing_nodes(mesh: &Mesh, body: usize, cone: &Fitted, top: f64) -> Vec<usize> {
     let faces = boundary(mesh, body);
-    let on = |node: [f64; 3]| cone.bears(node, top);
-    faces_on(&faces, mesh, on, on)
+    let on = |node: [f64; 3]| cone.touches(node, top);
+    faces_on(&faces, mesh, on, |centre| cone.bears(centre, top))
 }

@@ -60,8 +60,8 @@ fn opening_clamps(joint: &Joint, kind: usize) -> Option<Vec<f64>> {
 }
 
 /// Sets F_Mmin, F_Mmax and the governing bolt of `preload` from `clamps`
-/// and returns what the governing bolt asks for; none without a usable
-/// value.
+/// and returns what the governing bolt asks for; none where a bolt has no
+/// usable value, since that one could ask for the most.
 pub(super) fn require(
     joint: &Joint,
     kind: usize,
@@ -80,7 +80,9 @@ pub(super) fn require(
         let opening = openings.as_ref().and_then(|found| found.get(bolt).copied());
         let required = friction.max(assembly.clamp_load + opening.unwrap_or(0.0));
         let relief = clamp.relief.max(0.0);
-        let least = equations::min_assembly_preload(required, relief, preload.embedding_loss, 0.0);
+        let thermal = preload.thermal.loss_to_keep(required + relief);
+        let least =
+            equations::min_assembly_preload(required, relief, preload.embedding_loss, thermal);
         let found = Required {
             bolt,
             friction,
@@ -91,8 +93,10 @@ pub(super) fn require(
         (found, least)
     };
     let usable = |clamp: &ClampAt| clamp.friction.is_finite() && clamp.relief.is_finite();
-    let pairs = clamps.iter().enumerate();
-    let mut demands = pairs.filter(|(_, clamp)| usable(clamp)).map(demand);
+    if transverse && !clamps.iter().all(usable) {
+        return None;
+    }
+    let mut demands = clamps.iter().enumerate().map(demand);
     let first = demands.next()?;
     let (found, least) = demands.fold(
         first,

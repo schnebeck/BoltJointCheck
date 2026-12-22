@@ -44,6 +44,7 @@ use crate::assembly::JointKind;
 use crate::calc::CalcError;
 use crate::data::thread::Thread;
 use crate::eccentric::Eccentric;
+use crate::fastener::Fastener;
 use crate::model::Joint;
 
 /// Upper factor of G' = (1.5 ... 2) d_W for a tapped thread joint, Eq. (55).
@@ -95,15 +96,14 @@ pub struct Eccentricity {
     /// Stress area A_S in mm^2 and section modulus W_S = 2 I_3 / d_S in
     /// mm^3 of the thread, Eq. (186).
     pub section: [f64; 2],
-    /// Axial load F_Aab at which opening starts under the smallest preload
-    /// F_Mzul / alpha_A - F_Z, Eq. (104); none where it does not open.
-    pub opening_limit: Option<f64>,
+    /// Load factor of the relief of the interface, n Phi*_eK.
+    pub relief_factor: f64,
 }
 
 impl Eccentricity {
     /// F_Aab of Eq. (104) for the preload `preload` and the load factor of
     /// the relief `factor`, with the working moment `working`.
-    fn opening_limit(&self, preload: f64, factor: f64, working: f64) -> Option<f64> {
+    fn limit_with(&self, preload: f64, factor: f64, working: f64) -> Option<f64> {
         let Layout {
             offset,
             lever,
@@ -119,39 +119,43 @@ impl Eccentricity {
         (below > 0.0).then(|| (preload * above - working * moment) / below)
     }
 
-    /// Takes the smallest preload of the verification into account. Loads
-    /// that reverse with the load ratio `ratio` turn M_B as well; the
-    /// smaller limit of both states counts.
-    pub fn with_preload(mut self, preload: f64, factor: f64, ratio: f64) -> Eccentricity {
-        let limit = |working: f64| self.opening_limit(preload, factor, working);
+    /// F_Aab at the smallest preload in service `preload`. Loads that
+    /// reverse with the load ratio `ratio` turn M_B as well; the smaller
+    /// limit of both states counts.
+    pub fn opening_limit_at(&self, preload: f64, ratio: f64) -> Option<f64> {
+        let limit = |working: f64| self.limit_with(preload, self.relief_factor, working);
         let upper = limit(self.moment);
-        self.opening_limit = if reverses(ratio) {
-            let lower = limit(ratio * self.moment);
-            upper.zip(lower).map(|(upper, lower)| upper.min(lower))
-        } else {
-            upper
-        };
-        self
+        if !reverses(ratio) {
+            return upper;
+        }
+        let lower = limit(ratio * self.moment);
+        upper.zip(lower).map(|(upper, lower)| upper.min(lower))
     }
 
     /// Amount of the additional bending moment M_Sb of the bolt in N mm at
-    /// the axial load `axial` together with M_B, Eq. (184).
-    pub fn bolt_moment(&self, axial: f64) -> f64 {
-        (self.bending[0] * axial + self.bending[1]).abs()
+    /// the axial load `axial` together with the share `share` of M_B, Eq.
+    /// (184).
+    pub fn bolt_moment(&self, axial: f64, share: f64) -> f64 {
+        (self.bending[0] * axial + self.bending[1] * share).abs()
     }
 
     /// Additional bolt load F_SA in N at the axial load `axial` together
-    /// with M_B, Eq. (96).
-    pub fn added_load(&self, axial: f64) -> f64 {
-        self.additional_factor * axial + self.moment_load
+    /// with the share `share` of M_B, Eq. (96).
+    pub fn added_load(&self, axial: f64, share: f64) -> f64 {
+        self.additional_factor * axial + self.moment_load * share
     }
 
     /// Amount of the additional stress sigma_SAb in N/mm^2 at the axial
     /// load `axial` together with M_B, Eq. (186), in the fibre where
     /// tension and bending add up; also where the load relieves the bolt.
     pub fn stress(&self, axial: f64) -> f64 {
+        self.stress_at(axial, 1.0)
+    }
+
+    /// `stress` with the share `share` of M_B.
+    pub fn stress_at(&self, axial: f64, share: f64) -> f64 {
         let [area, modulus] = self.section;
-        self.added_load(axial).abs() / area + self.bolt_moment(axial) / modulus
+        self.added_load(axial, share).abs() / area + self.bolt_moment(axial, share) / modulus
     }
 }
 
@@ -167,11 +171,13 @@ pub fn width_limit(joint: &Joint, bearing: f64) -> f64 {
     }
 }
 
-/// Stress area A_S and section modulus W_S = 2 I_3 / d_S of `thread`.
-fn thread_section(thread: &Thread) -> [f64; 2] {
-    let core_inertia = std::f64::consts::PI / 64.0 * thread.d3.powi(4);
+/// Stress area A_S and section modulus W_S = 2 I_3 / d_S of the thread,
+/// both less the bore of a hollow bolt.
+fn thread_section(fastener: &Fastener, thread: &Thread) -> [f64; 2] {
+    let core = thread.d3.powi(4) - fastener.bore_diameter().powi(4);
+    let core_inertia = std::f64::consts::PI / 64.0 * core;
     [
-        thread.stress_area(),
+        fastener.thread_section(thread).area(),
         2.0 * core_inertia / thread.stress_diameter(),
     ]
 }
@@ -201,8 +207,7 @@ pub fn eccentric(
         resilience.bolt,
         parts_clamping,
     );
-    let below = found.inertia + offset * found.edge * found.area;
-    if below <= 0.0 {
+    if found.opened_by_clamping() {
         return Err(CalcError::EccentricOpens);
     }
     let [bolt_share, clamp_share] = joint.assembly.introduction.factors(resilience.clamp_length);
@@ -237,7 +242,7 @@ pub fn eccentric(
         },
         limit: width_limit(joint, resilience.bearing),
         bending: [ratio * lever, ratio * moment * turned],
-        section: thread_section(thread),
-        opening_limit: None,
+        section: thread_section(fastener, thread),
+        relief_factor: resilience.factor_clamp,
     })
 }

@@ -29,8 +29,8 @@ pub fn tables(joint: &Joint) -> Result<Vec<ResultTable>, CalcError> {
     let several = results.len() > 1;
     let mut tables = Vec::new();
     for result in &results {
-        let fastener = &joint.fasteners[result.fastener];
-        let subject = if several { fastener.name.as_str() } else { "" };
+        let label = joint.fastener_label(result.fastener);
+        let subject = if several { label.as_str() } else { "" };
         let found = type_tables(result, joint);
         tables.extend(found.into_iter().map(|table| table.about(subject)));
     }
@@ -54,7 +54,7 @@ fn type_tables(result: &Verification, joint: &Joint) -> Vec<ResultTable> {
     tables.extend(super::report_yielding::table(result));
     tables.push(resilience_table(result));
     tables.extend(super::report_outer::table(result, &bolts));
-    tables.extend(report_eccentric::table(result, joint.assembly.load_ratio));
+    tables.extend(report_eccentric::table(result));
     tables.push(demands_table(result, &bolts));
     tables.extend(report_countersunk::table(result, fastener, joint));
     tables

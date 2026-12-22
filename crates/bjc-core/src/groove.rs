@@ -32,6 +32,7 @@ const START_DEPTH: f64 = 2.7;
 const DEPTH_SHARE: f64 = 0.5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Groove {
     /// Diameter of the centre line of the groove.
     pub diameter: f64,

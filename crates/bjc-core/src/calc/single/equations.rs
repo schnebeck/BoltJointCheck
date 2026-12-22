@@ -30,7 +30,7 @@ pub fn cone_tangent_through(length_ratio: f64, diameter_ratio: f64) -> f64 {
     0.362 + 0.032 * (length_ratio / 2.0).ln() + 0.153 * diameter_ratio.ln()
 }
 
-/// Tangent of the cone angle of a tapped thread joint, Eq. (44).
+/// Tangent of the cone angle of a tapped thread joint, Eq. (42).
 pub fn cone_tangent_tapped(length_ratio: f64, diameter_ratio: f64) -> f64 {
     0.348 + 0.013 * length_ratio.ln() + 0.193 * diameter_ratio.ln()
 }

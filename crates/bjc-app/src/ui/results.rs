@@ -121,6 +121,10 @@ fn run(ui: &mut Ui, joint: &Joint, run_index: usize, run: &CalcRun) {
                 ui.add_space(TABLE_GAP);
                 cells::formula(ui, text);
             }
+            if let Some(text) = crate::bedded_note::note(tables) {
+                ui.add_space(TABLE_GAP);
+                ui.colored_label(ui.visuals().warn_fg_color, text);
+            }
         }
     }
 }

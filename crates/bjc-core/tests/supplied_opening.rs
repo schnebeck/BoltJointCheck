@@ -38,6 +38,7 @@ fn loads(joint: &Joint, opened: f64) -> Supplied {
         lower_thread: None,
         clamps: Some(vec![clamp; count]),
         opened: Some(opened),
+        shears: None,
     }
 }
 

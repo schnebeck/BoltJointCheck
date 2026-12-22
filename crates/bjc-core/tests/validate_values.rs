@@ -49,7 +49,12 @@ fn interfaces_and_load_ratio_have_their_ranges() {
     joint.assembly.load_ratio = 1.5;
     let kinds = [IssueKind::InterfaceCount, IssueKind::LoadRatio];
     assert_eq!(raised(&joint), kinds);
-    joint.assembly.interfaces = 2.0;
+    for count in [2.0, 0.5 + 1.0] {
+        joint.assembly.interfaces = count;
+        joint.assembly.load_ratio = 0.0;
+        assert_eq!(raised(&joint), [IssueKind::InterfacesMissing]);
+    }
+    joint.assembly.interfaces = 1.0;
     for ratio in [1.0, 0.0, -1.0] {
         joint.assembly.load_ratio = ratio;
         assert_eq!(raised(&joint), Vec::new());

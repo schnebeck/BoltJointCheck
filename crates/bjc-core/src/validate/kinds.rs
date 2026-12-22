@@ -17,6 +17,9 @@ impl IssueKind {
             | IssueKind::HeadOverlap
             | IssueKind::MixedDiameters
             | IssueKind::BoltTooLong
+            | IssueKind::NutPartly
+            | IssueKind::StrengthRange
+            | IssueKind::FineThreadFatigue
             | IssueKind::FemBody
             | IssueKind::FemSameBody
             | IssueKind::FemPreload
@@ -93,12 +96,14 @@ impl IssueKind {
             | IssueKind::PlateCircle
             | IssueKind::PlateEccentric
             | IssueKind::RowShearLine => Section::Loads,
-            IssueKind::FrictionInterface | IssueKind::InterfaceCount | IssueKind::LoadRatio => {
-                Section::Assembly
-            }
+            IssueKind::FrictionInterface
+            | IssueKind::InterfaceCount
+            | IssueKind::InterfacesMissing
+            | IssueKind::LoadRatio => Section::Assembly,
             IssueKind::ClampLoad
             | IssueKind::IntroductionFactor
-            | IssueKind::IntroductionLengths => Section::Loading,
+            | IssueKind::IntroductionLengths
+            | IssueKind::IntroductionTapped => Section::Loading,
             IssueKind::FemBody
             | IssueKind::FemSameBody
             | IssueKind::FemPreload

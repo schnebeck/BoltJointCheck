@@ -36,6 +36,10 @@ pub const CORDS: [[f64; 7]; 5] = [
 ];
 
 /// Size code, d_7, d_8, d_1 and d_2 in mm; Table 7 in its order.
+/// The values are the printed ones. In the sizes 044, 282, 348 and 354 d_7
+/// and in the sizes 131, 271, 272 and 473 d_8 stands out from the
+/// neighbouring rows by 0.6 to 3 mm; in 131 and 271 it is smaller than d_1,
+/// so a ring under pressure from outside does not touch that wall.
 pub const SIZES: [(u16, [f64; 4]); 346] = [
     (4, [5.33, 1.80, 1.78, 1.78]),
     (5, [6.12, 2.59, 2.57, 1.78]),

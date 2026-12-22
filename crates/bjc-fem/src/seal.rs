@@ -16,13 +16,13 @@
 //! Every node of the body above pairs with the nearest floor node in plan;
 //! their gap is the groove depth plus the difference of their motions
 //! along y. The force per length at the node follows the law of the groove
-//! (`SealLaw`) for that gap, and the node takes it times an equal share of
-//! the centre line. Every floor node takes the force per length of its
-//! nearest node above, scaled so that the floor carries the same total as
-//! the face above. The contact rounds renew the forces from the motions of
-//! the round before (`contact::JointRounds`); the soft ring changes its force
-//! little over the small motions of the steel, so the renewal settles in a
-//! few rounds.
+//! (`SealLaw`) for that gap, and the node takes it times its share of the
+//! centre line. Every floor node takes the force per length of its nearest
+//! node above, adjusted so that the floor carries the same force and the
+//! same moments as the face above (see `seal_share`). The contact rounds
+//! renew the forces from the motions of the round before
+//! (`contact::JointRounds`); the soft ring changes its force little over
+//! the small motions of the steel, so the renewal settles in a few rounds.
 
 use bjc_core::geometry::stack_layers;
 use bjc_core::groove::SealLaw;
@@ -33,6 +33,7 @@ use fem_contact::{Dof, Error};
 
 use crate::finding::Finding;
 use crate::mesh::Mesh;
+use crate::seal_share::{adjusted, around, resultant, Arm};
 
 /// Height tolerance of a face node in mm.
 const LEVEL: f64 = 1e-6;
@@ -59,6 +60,12 @@ pub struct Seal {
     below: Vec<usize>,
     /// Place in `lid` of the nearest node above of every node in `floor`.
     above: Vec<usize>,
+    /// Plan places of `lid` and `floor` from the centre of the groove and
+    /// the shares of the centre line they stand for.
+    lid_arms: Vec<Arm>,
+    lid_shares: Vec<f64>,
+    floor_arms: Vec<Arm>,
+    floor_shares: Vec<f64>,
 }
 
 /// All grooves of the joint that carry a ring.
@@ -132,7 +139,17 @@ impl Seals {
                 .iter()
                 .map(|node| nearest(mesh, *node, &lid))
                 .collect();
+            let arm = |node: &usize| {
+                let [x, _, z] = mesh.nodes[*node];
+                [x - center[0], z - center[1]]
+            };
+            let lid_arms: Vec<Arm> = lid.iter().map(arm).collect();
+            let floor_arms: Vec<Arm> = floor.iter().map(arm).collect();
             list.push(Seal {
+                lid_shares: around(&lid_arms),
+                floor_shares: around(&floor_arms),
+                lid_arms,
+                floor_arms,
                 body: index,
                 law,
                 depth: groove.depth,
@@ -206,22 +223,30 @@ impl Seal {
         (0..self.lid.len()).map(line).collect()
     }
 
+    /// Force on every node above for the forces per length `lines`.
+    fn lifting(&self, lines: &[f64]) -> Vec<f64> {
+        let shares = lines.iter().zip(&self.lid_shares);
+        shares
+            .map(|(line, share)| line * share * self.length)
+            .collect()
+    }
+
     fn forces(&self, moves: Option<&[[f64; 3]]>, found: &mut Vec<(usize, f64)>) {
         let lines = self.lines(moves);
-        let share = self.length / self.lid.len() as f64;
-        let up: f64 = lines.iter().sum::<f64>() * share;
-        let lid = self.lid.iter().zip(&lines);
-        found.extend(lid.map(|(node, line)| (*node, line * share)));
-        let raw: Vec<f64> = self.above.iter().map(|place| lines[*place]).collect();
-        let sum: f64 = raw.iter().sum();
-        let scale = if sum > 0.0 { up / sum } else { 0.0 };
-        let floor = self.floor.iter().zip(&raw);
-        found.extend(floor.map(|(node, line)| (*node, -line * scale)));
+        let up = self.lifting(&lines);
+        found.extend(self.lid.iter().copied().zip(up.iter().copied()));
+        let nearest = self.above.iter().zip(&self.floor_shares);
+        let raw: Vec<f64> = nearest
+            .map(|(place, share)| lines[*place] * share * self.length)
+            .collect();
+        let wanted = resultant(&self.lid_arms, &up);
+        let down = adjusted(&self.floor_arms, &raw, wanted);
+        let floor = self.floor.iter().zip(down);
+        found.extend(floor.map(|(node, force)| (*node, -force)));
     }
 
     fn state(&self, moves: &[[f64; 3]]) -> SealState {
-        let share = self.length / self.lid.len() as f64;
-        let force = self.lines(Some(moves)).iter().sum::<f64>() * share;
+        let force = self.lifting(&self.lines(Some(moves))).iter().sum();
         let widest = (0..self.lid.len())
             .map(|place| self.gap(Some(moves), place))
             .fold(f64::MIN, f64::max);

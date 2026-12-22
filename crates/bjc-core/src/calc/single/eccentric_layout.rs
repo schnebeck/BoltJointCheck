@@ -53,6 +53,17 @@ pub struct Layout {
     pub inertia: f64,
 }
 
+impl Layout {
+    /// Whether the clamping alone opens the interface at one of its edges,
+    /// 5.3.2: the pressure F_V / A_D (1 + s_sym x A_D / I_BT) reaches zero
+    /// at the point U or at the edge across from it.
+    pub fn opened_by_clamping(&self) -> bool {
+        let across = self.edge - self.width.copysign(self.edge);
+        let least = (self.offset * self.edge).min(self.offset * across);
+        self.inertia + least * self.area <= 0.0
+    }
+}
+
 /// What the joint gives for the values that are left empty.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Found {

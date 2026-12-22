@@ -32,6 +32,7 @@ pub const ZONE_SHARE: f64 = 0.75;
 
 /// Sizes of the head and of the countersink in mm, the angle in degrees.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Countersunk {
     /// Head diameter d_k theoretical max.: the sharp cone at the top face.
     pub head_theoretical: f64,

@@ -7,14 +7,13 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use bjc_core::calc::bedded_fit::{row_fit, RowFit};
 use bjc_core::calc::CalcKind;
 use bjc_core::coverage::covered;
 use bjc_core::document::Document;
 use bjc_core::model::Joint;
-use bjc_core::project::{Project, ProjectError};
 use bjc_core::validate::{blocks_fem, has_errors, validate};
 
 use crate::acceleration::Acceleration;
@@ -23,7 +22,7 @@ pub use crate::checked::{CalcRun, Checked, Notice, Selection};
 use crate::evidence::Evidence;
 use crate::fem_run::FemRun;
 use crate::history::History;
-use crate::samples::{self, Sample};
+use crate::samples;
 use crate::speed::test::SpeedTest;
 use crate::ui::camera::Camera;
 use crate::ui::navigation::Navigation;
@@ -65,7 +64,8 @@ pub struct Session {
     /// The input as the project file holds it or as it was loaded.
     pub(crate) kept: Joint,
     pub(crate) kept_document: Document,
-    history: History,
+    /// Steps of the joint and of what names it, so that both go back together.
+    history: History<(Joint, Document)>,
     pub(crate) checked: Option<Checked>,
 }
 
@@ -86,7 +86,7 @@ impl Default for Session {
             .collect();
         let joint = start_joint();
         Session {
-            history: History::new(&joint),
+            history: History::new(&(joint.clone(), Document::default())),
             kept: joint.clone(),
             kept_document: Document::default(),
             pending: None,
@@ -114,46 +114,48 @@ impl Session {
     /// Takes the input of this moment as the start: no step leads back
     /// behind it and it counts as kept.
     pub fn begin(&mut self) {
-        self.history = History::new(&self.joint);
+        self.history = History::new(&self.input());
         self.keep();
+    }
+
+    /// What undo and redo put back.
+    fn input(&self) -> (Joint, Document) {
+        (self.joint.clone(), self.document.clone())
+    }
+
+    fn put_back(&mut self, (joint, document): (Joint, Document)) {
+        self.joint = joint;
+        self.document = document;
     }
 
     /// Notes the input for undo. `busy` holds the step back while the user
     /// drags a value or types.
     pub fn settle(&mut self, busy: bool) {
-        self.history.note(&self.joint, busy);
+        self.history.note(&self.input(), busy);
     }
 
     pub fn can_undo(&self) -> bool {
-        self.history.can_undo(&self.joint)
+        self.history.can_undo(&self.input())
     }
 
     pub fn can_redo(&self) -> bool {
-        self.history.can_redo(&self.joint)
+        self.history.can_redo(&self.input())
     }
 
     /// Takes the last change of the input back.
     pub fn undo(&mut self) -> bool {
-        self.history.undo(&mut self.joint)
+        let mut input = self.input();
+        let moved = self.history.undo(&mut input);
+        self.put_back(input);
+        moved
     }
 
     /// Repeats the change that was taken back last.
     pub fn redo(&mut self) -> bool {
-        self.history.redo(&mut self.joint)
-    }
-
-    /// Loads a sample with its selection of calculations. The input no
-    /// longer belongs to a file, so that saving asks for a name.
-    pub fn show_sample(&mut self, sample: &Sample) -> Result<(), ProjectError> {
-        let project = sample.project()?;
-        self.joint = project.joint;
-        self.document = project.document;
-        for selection in &mut self.selections {
-            selection.enabled = project.calculations.contains(&selection.kind);
-        }
-        self.file = None;
-        self.keep();
-        Ok(())
+        let mut input = self.input();
+        let moved = self.history.redo(&mut input);
+        self.put_back(input);
+        moved
     }
 
     /// Whether the calculation runs with the confirmation. The method of
@@ -220,45 +222,6 @@ impl Session {
             self.checked = None;
         }
         !is_current
-    }
-
-    /// The input as a project document.
-    pub fn project(&self) -> Project {
-        let enabled = self.selections.iter().filter(|selection| selection.enabled);
-        let kinds = enabled.map(|selection| selection.kind).collect();
-        let mut project = Project::new(self.joint.clone(), kinds);
-        project.document = self.document.clone();
-        project
-    }
-
-    pub fn save(&mut self, path: &Path) -> Result<(), ProjectError> {
-        self.project().save(path)?;
-        self.file = Some(path.to_path_buf());
-        self.keep();
-        Ok(())
-    }
-
-    /// Replaces the input by the one of the project file. The confirmation
-    /// belongs to the replaced input and is dropped.
-    pub fn open(&mut self, path: &Path) -> Result<(), ProjectError> {
-        let project = Project::load(path)?;
-        self.joint = project.joint;
-        self.document = project.document;
-        for selection in &mut self.selections {
-            selection.enabled = project.calculations.contains(&selection.kind);
-        }
-        self.checked = None;
-        self.file = Some(path.to_path_buf());
-        // The steps start anew: an undo must not put the input of another
-        // file under the name of this one.
-        self.begin();
-        Ok(())
-    }
-
-    /// Name of the project file without its folders.
-    pub fn file_name(&self) -> Option<String> {
-        let name = self.file.as_ref()?.file_name()?;
-        Some(name.to_string_lossy().into_owned())
     }
 
     pub fn checked(&self) -> Option<&Checked> {
