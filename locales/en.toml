@@ -577,6 +577,7 @@ nut_washer_part = "Washer under the nut on part"
 rigid = "nearly rigid (λ < π/4)"
 bending = "bends slightly (π/4 ≤ λ ≤ π)"
 wavy = "bends in waves (λ > π)"
+above_rigid = "The flexible flange pulls at bolt {0} with {1} kN, while rigid-body mechanics gives {2} kN at most. The single-bolt verification works with the smaller value and does not cover this bolt. Use the FE calculation or make the flange stiffer."
 
 [unit]
 micrometre = "μm"

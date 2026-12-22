@@ -100,6 +100,7 @@ fn run(blocks: &mut Vec<Block>, joint: &Joint, run: &CalcRun) {
             blocks.extend(drawings.map(Block::Diagram));
             let note = crate::messages::thread_span_note(tables);
             blocks.extend(note.map(|text| Block::Text(text.to_string())));
+            blocks.extend(crate::bedded_note::note(tables).map(Block::Text));
         }
     }
 }

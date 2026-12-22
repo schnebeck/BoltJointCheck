@@ -11,6 +11,7 @@ pub mod acceleration;
 pub mod app;
 pub mod author;
 pub mod basis;
+pub mod bedded_note;
 pub mod bolt_loads;
 pub mod build_info;
 pub mod checked;

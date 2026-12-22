@@ -595,6 +595,7 @@ nut_washer_part = "Scheibe unter der Mutter auf Bauteil"
 rigid = "weitgehend starr (λ < π/4)"
 bending = "biegt sich geringfügig durch (π/4 ≤ λ ≤ π)"
 wavy = "biegt sich wellenförmig durch (λ > π)"
+above_rigid = "Der biegsame Flansch zieht an Schraube {0} mit {1} kN, die Starrkörpermechanik nennt höchstens {2} kN. Der Einschraubennachweis rechnet mit dem kleineren Wert und deckt diese Schraube nicht ab. Die FE-Rechnung verwenden oder den Flansch steifer machen."
 
 [unit]
 micrometre = "μm"
