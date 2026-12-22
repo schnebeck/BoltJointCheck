@@ -13,7 +13,7 @@ exist. Its numbers only carry weight when four things hold:
 
 This guide works through these points with three examples. All of them ship
 with the program: load them through **File → Samples**, or open the project files in the
-folder `samples/`. The numbers quoted here are what version 2.9.0 calculates
+folder `samples/`. The numbers quoted here are what version 2.10.0 calculates
 for those files. The labels are those of the English interface; under
 **Settings** the program switches to German as well.
 
@@ -236,19 +236,24 @@ forces would apply.
 
 ## Comparing variants overnight
 
-A thicker flange, a wider bolt circle, a stronger bolt: let the computer try
-them while you sleep.
+A thicker flange or a wider bolt circle: let the computer try them while you
+sleep.
 
 1. Enter the joint, check it and save it.
-2. Change one thing and choose **File → Add to the batch as a variant …**.
-   Name the file after what is different, such as `Flange 20 mm`. Repeat for each
-   idea.
-3. Open **File → Run a batch …**. If a line says "input error", rest the
-   pointer on it to read why. The column "Calculation" shows which projects use
-   FE.
-4. Press **Start** and leave the program open.
-5. Next morning, read the table from the top. The variants that fall short come
-   first, each with the check that holds it back.
+2. Open **Series of variants**, choose what changes and set the range. The curve
+   from the model calculation is there at once and shows where a closer look pays
+   off.
+3. Narrow the range to that part, tick **FEM batch calculation** and press
+   **Add to batch**.
+4. Press **Start** in the batch window and leave the program open.
+5. Next morning, click any line of the series and then **Series of variants** for
+   the same curve with FE results.
+
+Ideas that differ in more than one value go into the batch one by one: change the
+input, choose **File → Add to batch** and name the file after what is different.
+If a line says "input error", rest the pointer on it to read why. When the batch
+is done, the variants that fall short are at the top, each with the check that
+holds it back.
 
 The coarse mesh is enough to sort the ideas. Save the fine one for the few that
 are left.

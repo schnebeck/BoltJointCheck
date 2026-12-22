@@ -520,7 +520,7 @@ boltjointcheck --batch Varianten --limit 1800
 ```
 
 Jedes Projekt des Ordners, das noch kein gültiges Ergebnis hat, wird
-gerechnet, dieselbe Rechnung wie im Fenster **Stapel rechnen** (siehe
+gerechnet, dieselbe Rechnung wie im Fenster **Stapelberechnung** (siehe
 [Stapel](#stapel)). Protokolle, Tabellen und die Übersicht
 `Übersicht.csv` stehen danach im Unterordner `Ergebnisse`; das Fenster zeigt
 sie ebenfalls, sobald die Projekte in seinem Stapel liegen. `--limit` gilt hier
@@ -755,24 +755,53 @@ setzt den Index tief, `10^-6` den Exponenten hoch.
 
 Einheiten: mm, N, Nm. Eine positive Schraubenkraft F_A ist Zug.
 
+### Variantenreihe
+
+Ab welcher Dicke hält die Verbindung, wie viel Last verträgt sie noch? Der
+Knopf **Variantenreihe** neben „Verbindung prüfen und berechnen“ ändert einen
+Wert in Schritten und zeichnet die Sicherheitsreserve der Prüfungen darüber.
+Die Modellrechnung braucht dafür nur einen Augenblick.
+
+- **Werte**: Dicke und Außenmaße eines Körpers, Lochkreis, Abstand und Zahl der
+  Schrauben, alle Lasten oder eine einzelne in Prozent, die Reibungszahlen, der
+  Anziehfaktor und die Ausnutzung beim Anziehen. Schraubengröße und
+  Festigkeitsklasse vergleicht **Schraube auslegen**.
+- **Was mitgeht**: Ändert sich eine Dicke, nimmt die Schraube die passende
+  Normlänge, und Lasten auf der Außenseite des Körpers wandern mit. Reihen und
+  Raster wachsen um ihre Mitte. Beides lässt sich abschalten.
+- **Lesen**: Unter dem Diagramm steht, für welche Werte alle Prüfungen erfüllt
+  sind. Gerechnet sind die Punkte, zwischen ihnen schätzt das Programm nichts.
+  Ein Klick stellt eine Variante der vorhandenen Verbindung gegenüber,
+  **Übernehmen** setzt ihren Wert ein.
+- **Mit FE-Rechnung**: Das Kästchen **FEM-Stapelberechnung** gibt die Varianten
+  an den Stapel. Sie bekommen einen eigenen Ordner; vorhandene Dateien
+  überschreibt das Programm dabei nicht. Sind sie gerechnet, zeigt
+  **Variantenreihe** im Stapelfenster dieselbe Kurve mit den FE-Ergebnissen.
+
+Wo die Modellrechnung nicht gilt, etwa beim Abheben, steht statt eines Punkts
+ein Kreuz. Eine Reihe hat höchstens 50 Varianten. Die Temperatur fehlt unter den
+Werten, weil eingegebene Warmfestigkeiten nur für eine Temperatur gelten.
+
 ### Stapel
 
 Viele Varianten oder lange FE-Rechnungen laufen am besten, wenn niemand
-wartet. **Datei → Stapel rechnen …** rechnet eine Liste von Projekten
+wartet. **Datei → Stapelberechnung** rechnet eine Liste von Projekten
 nacheinander und zeigt alle Ergebnisse in einer Tabelle.
 
-- **Füllen**: Projektdateien oder einen Ordner hinzufügen. **Datei → Als
-  Variante in den Stapel …** speichert eine Kopie der aktuellen Eingabe und
+- **Füllen**: Projektdateien oder einen Ordner hinzufügen. **Datei → Zum
+  Stapel hinzufügen** speichert eine Kopie der aktuellen Eingabe und
   legt sie dazu; das offene Projekt bleibt, wie es ist. Das Programm prüft jede
   Eingabe sofort, ein Fehler zeigt sich also vor dem Start. Die Spalte
   „Rechnung“ nennt, ob ein Projekt mit FE rechnet und auf welcher Netzstufe.
+  „FE grob und fein“ steht bei Verbindungen ohne Modellrechnung: Zur Absicherung
+  laufen dort beide Netze, was viele Minuten dauern kann.
 - **Rechnen**: Zuerst laufen die Projekte ohne FE-Rechnung, zuletzt die mit
   den längsten Rechnungen, jedes in einem eigenen Prozess. Bricht eines ab oder
   erreicht es die Zeitgrenze, laufen die übrigen weiter. Das Programm muss
   geöffnet bleiben und hält den Rechner auf Wunsch wach. Das Hauptfenster
   bleibt bedienbar, und was währenddessen in den Stapel kommt, rechnet mit.
-- **Ergebnisse**: Was Aufmerksamkeit braucht, steht oben, mit der knappsten
-  Prüfung und ihrer Reserve. Das Urteil in Worten oder die Fehler der Eingabe
+- **Ergebnisse**: Was Aufmerksamkeit braucht, steht oben, mit der geringsten
+  Sicherheitsreserve und ihrer Prüfung. Das Urteil in Worten oder die Fehler der Eingabe
   erscheinen, wenn der Zeiger auf dem Ergebnis steht. Ein Doppelklick auf den Namen öffnet das
   Projekt mit seinem Ergebnis, bei einer FE-Rechnung auch mit Verformung und
   Pressung, ohne neu zu rechnen.
