@@ -341,7 +341,7 @@ process of its own: if one breaks off or hits its time limit, the rest carries
 on. The program has to stay open, and it can keep the computer awake.
 
 Afterwards the projects that need attention are at the top, with their tightest
-check and its reserve. Double-click a line to open the project complete with its
+check and its margin. Double-click a name to open the project complete with its
 FE result; nothing is calculated again. Finished results are saved at once. After
 a stop or a power cut, the next start only calculates what is still open or has
 changed.

@@ -131,6 +131,13 @@ fn a_finished_project_opens_with_its_result() {
     desk.click("flange");
     desk.click(tr("queue.show"));
     assert!(desk.session.is_confirmed());
+    // The window folds up and leaves the view to the project.
+    std::thread::sleep(Duration::from_millis(300));
+    for _ in 0..3 {
+        desk.frame(Desk::input(Vec::new()));
+    }
+    assert!(desk.find(tr("queue.show")).is_empty());
+    assert!(!desk.find(tr("queue.title")).is_empty());
     assert_eq!(desk.session.file, Some(folder.join("flange.bjc")));
     std::fs::remove_dir_all(folder).expect("cleaned");
 }

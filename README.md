@@ -773,7 +773,7 @@ nacheinander und zeigt alle Ergebnisse in einer Tabelle.
   bleibt bedienbar, und was währenddessen in den Stapel kommt, rechnet mit.
 - **Ergebnisse**: Was Aufmerksamkeit braucht, steht oben, mit der knappsten
   Prüfung und ihrer Reserve. Das Urteil in Worten oder die Fehler der Eingabe
-  erscheinen, wenn der Zeiger auf dem Ergebnis steht. Ein Doppelklick öffnet das
+  erscheinen, wenn der Zeiger auf dem Ergebnis steht. Ein Doppelklick auf den Namen öffnet das
   Projekt mit seinem Ergebnis, bei einer FE-Rechnung auch mit Verformung und
   Pressung, ohne neu zu rechnen.
 - **Fortsetzen**: Jedes Ergebnis wird sofort gespeichert. Nach dem Anhalten,

@@ -14,6 +14,7 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use eframe::egui::collapsing_header::CollapsingState;
 use eframe::egui::{self, Button, Context, Id, Modal, Ui};
 
 use super::{dialogs, hint, queue_choices, queue_files, queue_table, unsaved_dialog};
@@ -46,6 +47,8 @@ pub struct QueueView {
     /// The program is asked to close while the queue calculates.
     pub closing: bool,
     looked: Option<Instant>,
+    /// A project was opened; the window makes room for it.
+    folds: bool,
 }
 
 /// Looks for changed files when the window opens and at an interval after.
@@ -68,6 +71,19 @@ fn chosen(session: &Session) -> Option<usize> {
     entries.iter().position(|entry| entry.listed.path == *path)
 }
 
+fn slot() -> Id {
+    Id::unique("queue_window")
+}
+
+/// Folds the window down to its title, so that the opened project is in
+/// sight; a click on the title line brings the table back.
+fn fold(context: &Context) {
+    let id = slot().with("collapsing");
+    let mut state = CollapsingState::load_with_default_open(context, id, true);
+    state.set_open(false);
+    state.store(context);
+}
+
 /// Opens the project of the line with its kept result.
 fn open(context: &Context, session: &mut Session, index: usize) {
     let entry = &session.queue.entries()[index];
@@ -76,6 +92,7 @@ fn open(context: &Context, session: &mut Session, index: usize) {
         kept: entry.kept(&session.queue.folder()),
     };
     unsaved_dialog::request(context, session, pending);
+    session.queue_view.folds = true;
 }
 
 fn additions(ui: &mut Ui, session: &mut Session) {
@@ -219,7 +236,7 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
     let room = context.content_rect().size() - egui::vec2(40.0, 60.0);
     let mut shown = true;
     egui::Window::new(tr("queue.title"))
-        .id(Id::unique("queue_window"))
+        .id(slot())
         .default_size(FIRST_SIZE.min(room))
         .min_size(LEAST_SIZE.min(room))
         .max_size(room)
@@ -230,4 +247,8 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
         .open(&mut shown)
         .show(&context, |ui| contents(ui, session));
     session.queue_view.shown = shown;
+    // The window writes its own state while it is drawn.
+    if std::mem::take(&mut session.queue_view.folds) {
+        fold(&context);
+    }
 }
