@@ -13,7 +13,7 @@
 //! is wide leave the plates a tenth (distributing coupling) to a fifth
 //! (rigid coupling) too stiff against a fine reference of free plates; an
 //! edge as long as the ring is wide brings them within a few per cent of
-//! it (see the README, FE kernel). Every bearing ring on a face of the
+//! it (see docs/fe-kernel.md). Every bearing ring on a face of the
 //! stack therefore gets an edge length of its width divided by `SHARE`;
 //! away from it the edges grow as everywhere in the field. A countersunk
 //! head or a head in a counterbore has its own patch (see `sink`).
