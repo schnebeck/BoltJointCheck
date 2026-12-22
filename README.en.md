@@ -108,7 +108,8 @@ are hidden to show the holes and bearing faces.
 - **Single-bolt verification:** VDI 2230 Part 1, calculation steps R2 to
   R13. Concentric and eccentric clamping and loading are covered, for
   tapped and through-bolt joints. Loads may rest, pulsate or reverse; where
-  they reverse, every bolt is checked in the worse of both states.
+  they reverse, every bolt is checked in the worse of both states. The
+  fatigue check goes by the bolt with the widest swing, pulled or pressed.
 - **Bolt materials with their data:** pick a property class (4.6 to 12.9,
   stainless A2 and A4) or a material: eight steels and the nickel
   alloy NiCr20TiAl of DIN EN 10269, or the titanium alloy TiAl6V4.

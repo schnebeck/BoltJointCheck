@@ -55,13 +55,11 @@ fn highest_loaded(result: &Verification) -> Governing {
     largest(&axial)
 }
 
-/// The bolt with the largest alternating stress. Loads that reverse can
-/// swing another bolt further than the one with the largest load.
+/// The bolt with the largest alternating stress. A bolt that the loads
+/// press can swing further than the one that they pull hardest.
 fn swinging(result: &Verification) -> Governing {
-    match (highest_loaded(result), result.checks.swing_bolt) {
-        (Governing::Every, _) | (_, None) => highest_loaded(result),
-        (_, Some(bolt)) => Governing::One(bolt),
-    }
+    let bolt = result.checks.swing_bolt;
+    bolt.map_or(Governing::Every, Governing::One)
 }
 
 fn preload_bolt(result: &Verification) -> Governing {

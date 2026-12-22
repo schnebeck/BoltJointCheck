@@ -15,13 +15,12 @@
 //! factor n it is Phi_n = n Phi_K.
 
 use super::bearing::{self, Bearing};
-use super::eccentric::Eccentricity;
 use super::engagement::Engagement;
 use super::equations::{comparative_stress, thread_moment};
 use super::fatigue::{self, Fatigue};
 use super::head_capacity::{head_capacity, HeadCapacity};
+use super::loading::Loading;
 use super::preload::{thread_term, Preload};
-use super::reversal::{larger, reverses};
 use super::shear::Shear;
 use super::yielding::Yielding;
 use crate::calc::CalcError;
@@ -49,8 +48,8 @@ pub struct Checks {
     pub yield_safety: f64,
     /// Alternating stress sigma_a, (R9/1).
     pub amplitude: f64,
-    /// Axial load, additional stress and index of the bolt that decides the
-    /// alternating stress, see `Loading`.
+    /// Axial load, additional stress and index of the bolt that swings
+    /// furthest, see `Loading`.
     pub swing_axial: f64,
     pub swing_stress: f64,
     pub swing_bolt: Option<usize>,
@@ -84,101 +83,6 @@ pub struct Checks {
     /// Preloads after the first loading of a bolt tightened beyond the
     /// yield point.
     pub yielding: Option<Yielding>,
-}
-
-/// Additional load of the bolt that the checks start from.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Loading {
-    /// Largest additional bolt load F_SAmax in N.
-    pub additional: f64,
-    /// Alternating stress sigma_a in N/mm^2; zero where none is evaluated.
-    pub amplitude: f64,
-    /// Mean additional bolt load (F_SAo + F_SAu) / 2 in N, Eq. (172).
-    pub mean: f64,
-    /// Nominal bending stress M_Sbmax / W_S of the additional bending
-    /// moment in N/mm^2, Eq. (149); zero where the bolt takes no bending.
-    pub bending: f64,
-    /// Axial load F_A under the upper loads in N of the bolt that decides
-    /// the alternating stress.
-    pub axial: f64,
-    /// Additional stress of that bolt under the upper loads in N/mm^2,
-    /// counted as an amount where the loads reverse.
-    pub stress: f64,
-    /// Index of that bolt where the loads reverse; otherwise it is the
-    /// bolt with the largest axial load.
-    pub swing_bolt: Option<usize>,
-}
-
-impl Loading {
-    /// Loads of the model calculation: F_SAmax = Phi F_Amax, Eq. (84) and
-    /// (94), with Phi*_m / s_sym M_B of an eccentric bolting point, Eq.
-    /// (96). The additional stress is Phi F_A / A_S for the alternating
-    /// stress of (R9/1), sigma_SAb of Eq. (186) for the one of (R9/2); the
-    /// lower loads are `load_ratio` times the upper ones. `axial` holds the
-    /// axial load of every bolt under the upper loads, `section` the stress
-    /// area A_S and the section modulus W_b of the cross-section A_0
-    /// against bending, Eq. (149).
-    pub fn of_axial(
-        factor: f64,
-        axial: &[f64],
-        load_ratio: f64,
-        section: [f64; 2],
-        eccentric: Option<&Eccentricity>,
-    ) -> Loading {
-        if reverses(load_ratio) {
-            return Loading::of_reversed(factor, axial, load_ratio, section, eccentric);
-        }
-        let upper = axial.iter().copied().fold(0.0, f64::max);
-        let additional = factor * upper + eccentric.map_or(0.0, |found| found.moment_load);
-        let stress = match eccentric {
-            Some(found) => found.stress(upper),
-            None => factor * upper / section[0],
-        };
-        Loading {
-            additional,
-            amplitude: stress * (1.0 - load_ratio) / 2.0,
-            mean: additional * (1.0 + load_ratio) / 2.0,
-            bending: eccentric.map_or(0.0, |found| found.bolt_moment(upper) / section[1]),
-            axial: upper,
-            stress,
-            swing_bolt: None,
-        }
-    }
-
-    /// The same for loads that reverse. Every bolt swings between its
-    /// additional stress and that stress times the ratio, so the bolt with
-    /// the largest amount has the largest alternating stress, whether the
-    /// upper loads pull or press it.
-    fn of_reversed(
-        factor: f64,
-        axial: &[f64],
-        load_ratio: f64,
-        section: [f64; 2],
-        eccentric: Option<&Eccentricity>,
-    ) -> Loading {
-        let added = |load: f64| eccentric.map_or(factor * load, |found| found.added_load(load));
-        let amount = |load: f64| match eccentric {
-            Some(found) => found.stress_amount(load),
-            None => added(load).abs() / section[0],
-        };
-        let bending = |load: f64| eccentric.map_or(0.0, |found| found.bolt_moment(load));
-        let most = |value: &dyn Fn(f64) -> f64| {
-            let values = axial.iter().map(|load| value(*load));
-            values.fold(0.0, f64::max)
-        };
-        let amounts = axial.iter().map(|load| amount(*load)).enumerate();
-        let swing = amounts.max_by(|a, b| a.1.total_cmp(&b.1));
-        let (bolt, stress) = swing.unwrap_or((0, 0.0));
-        Loading {
-            additional: most(&|load| larger(added(load), load_ratio)),
-            amplitude: stress * (1.0 - load_ratio) / 2.0,
-            mean: most(&added) * (1.0 + load_ratio) / 2.0,
-            bending: most(&bending) / section[1],
-            axial: axial.get(bolt).copied().unwrap_or(0.0),
-            stress,
-            swing_bolt: Some(bolt),
-        }
-    }
 }
 
 fn smallest_slip_safety(preload: &Preload) -> Option<(usize, f64)> {
