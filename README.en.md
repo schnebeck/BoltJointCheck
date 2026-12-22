@@ -253,7 +253,8 @@ another file or loading a sample never drops work silently: with unsaved
 input BoltJointCheck first asks whether to save or discard it. A status line along the
 bottom shows the project file and marks it while it has unsaved changes, whether the joint is checked or how far the FE run has
 got, the number of model errors and whether a graphics card helps. While the FE
-run works, the button below the view cancels it. The settings switch the card and
+run works, the button below the view cancels it. A project file also keeps
+whether the FE run or rigid body mechanics distributes the loads. The settings switch the card and
 single precision on the processor and start the speed test.
 
 Large FE models, around a million unknowns, spend most of their time in the

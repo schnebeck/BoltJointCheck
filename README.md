@@ -437,7 +437,8 @@ sich mit „Öffnen“ auch von außen laden.
 
 Gestartet mit `--write-examples` schreibt das Programm die Beispiele als
 Projektdateien in den Ordner `BoltJointCheck/Beispiele` in den Dokumenten des Benutzers,
-gibt diesen Ordner aus und endet; gleichnamige Dateien dort werden ersetzt.
+gibt diesen Ordner aus und endet. Gleichnamige Dateien dort bleiben, wie sie
+sind, denn sie können eigene Änderungen enthalten.
 Der Dialog „Öffnen“ beginnt im Ordner der offenen Datei; ist keine Datei offen,
 im Ordner der Beispiele, wenn es ihn gibt.
 
@@ -446,8 +447,9 @@ Fenster zieht und loslässt, oder wenn ihr Pfad beim Start übergeben wird:
 `boltjointcheck Verbindung.bjc`. Damit wirken unter Windows das Ablegen auf
 `boltjointcheck.exe`, „Öffnen mit“ und eine Dateizuordnung für `.bjc`. Von mehreren
 abgelegten Dateien öffnet sich die erste Projektdatei; die übrigen nennt der
-Hinweis in der Befehlsleiste. Wie beim Öffnen über den Dialog ersetzt die
-Datei die Eingabe ohne Rückfrage und beginnt die Schrittfolge von vorn.
+Hinweis in der Befehlsleiste. Wie beim Öffnen über den Dialog fragt das
+Programm nach, wenn Eingaben ungespeichert sind, und die Schrittfolge
+beginnt von vorn.
 
 Achsen wie in VDI 2230 Blatt 2: Das Schraubenfeld liegt in der x-z-Ebene, y
 zeigt in Richtung der Schraubenachsen; x, y, z bilden ein Rechtssystem. Die
@@ -554,7 +556,10 @@ Ein Doppelklick passt das Modell wieder in die Fläche ein.
   Projektdatei mit der Endung `.bjc`. Dateien mit der Endung `.mcalc` aus
   den Versionen 1.x, die MCalc heißen, haben dasselbe Format und lassen sich
   ebenso öffnen und speichern. Eine Projektdatei enthält die Verbindung und die
-  gewählten Berechnungen, keine Ergebnisse. Die Angaben zum Projekt für das
+  gewählten Berechnungen, keine Ergebnisse. `finite_elements = true` heißt, dass
+  die FE-Rechnung die Lasten verteilt; fehlt die Zeile, ist es die
+  Starrkörpermechanik. Beim Speichern ersetzt das Programm die alte Datei erst,
+  wenn die neue vollständig geschrieben ist. Die Angaben zum Projekt für das
   Protokoll stehen unter `[document]` (`project`, `part`, `drawing`,
   `revision`, `checker`). Die Verbindung steht unter
   `joint`: die Körper als `[[joint.bodies]]` mit ihrem Werkstoff, die
@@ -1214,13 +1219,14 @@ den angemeldeten Benutzer:
 - Dateizuordnung `.bjc` und `.mcalc` und Eintrag unter Einstellungen › Apps in
   `HKEY_CURRENT_USER`.
 
-Ein zweiter Lauf ersetzt die Installation und bringt die Beispiele auf den
-Stand der Version. Ein installiertes MCalc, so heißen die Versionen 1.x, wird
+Ein zweiter Lauf ersetzt die Installation und ergänzt fehlende Beispiele;
+vorhandene bleiben unverändert. Ein installiertes MCalc, so heißen die Versionen 1.x, wird
 entfernt, unter Linux ebenso durch `install.sh`. Seine Einstellungen
 übernimmt BoltJointCheck beim ersten Start, seine Dateien in den Dokumenten
 bleiben. Entfernen über Einstellungen › Apps oder
-`boltjointcheck-setup.exe --uninstall` löscht Programmordner, Startmenüeintrag und
-Registrierung; der Ordner `BoltJointCheck` in den Dokumenten bleibt. Ohne eingebettetes
+`boltjointcheck-setup.exe --uninstall` löscht Programm, Einrichtungsprogramm, Startmenüeintrag und
+Registrierung. Der Programmordner verschwindet, wenn nichts Fremdes darin
+liegt; der Ordner `BoltJointCheck` in den Dokumenten bleibt. Ohne eingebettetes
 Programm (Bau ohne `BJC_SETUP_PAYLOAD`) kopiert das Einrichtungsprogramm die
 `boltjointcheck.exe`, die neben ihm liegt.
 
