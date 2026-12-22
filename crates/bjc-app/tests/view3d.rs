@@ -10,17 +10,22 @@
 use bjc_app::samples;
 use bjc_app::ui::camera::{Camera, Preset};
 use bjc_app::ui::scene;
+use bjc_app::ui::scene_bounds::Extent;
 use bjc_app::ui::solid::{tube, Pillar};
 use bjc_core::model::{Bolt, Joint};
 use eframe::egui::{Pos2, Rect, Vec2};
 
 const SURFACE: Rect = Rect::from_min_max(Pos2::new(0.0, 0.0), Pos2::new(400.0, 400.0));
-const CENTER: [f64; 3] = [0.0; 3];
 const RADIUS: f64 = 100.0;
+const EXTENT: Extent = Extent {
+    center: [0.0; 3],
+    across: RADIUS,
+    upright: 30.0,
+};
 const TOLERANCE: f32 = 1e-3;
 
 fn seen(preset: Preset, point: [f64; 3]) -> Vec2 {
-    let projection = Camera::preset(preset).projection(CENTER, RADIUS, SURFACE);
+    let projection = Camera::preset(preset).projection(&EXTENT, SURFACE);
     projection.point(point) - SURFACE.center()
 }
 
@@ -55,15 +60,27 @@ fn front_view_shows_x_to_the_right_and_y_upwards() {
 
 #[test]
 fn upper_points_lie_in_front_in_the_top_view() {
-    let projection = Camera::preset(Preset::Top).projection(CENTER, RADIUS, SURFACE);
+    let projection = Camera::preset(Preset::Top).projection(&EXTENT, SURFACE);
     assert!(projection.depth([0.0, 20.0, 0.0]) > projection.depth([0.0, 0.0, 0.0]));
 }
 
 #[test]
-fn fitted_sphere_stays_inside_the_surface() {
-    for preset in Preset::ALL {
-        let reach = seen(preset, [RADIUS, 0.0, 0.0]).length();
-        assert!(reach <= SURFACE.width() / 2.0);
+fn the_fitted_model_fills_a_wide_and_a_high_surface() {
+    for size in [Vec2::new(900.0, 300.0), Vec2::new(300.0, 900.0)] {
+        let surface = Rect::from_min_size(Pos2::ZERO, size);
+        for preset in Preset::ALL {
+            let projection = Camera::preset(preset).projection(&EXTENT, surface);
+            let mut found = Rect::NOTHING;
+            for step in 0..360 {
+                let (sin, cos) = f64::from(step).to_radians().sin_cos();
+                for y in [-EXTENT.upright, EXTENT.upright] {
+                    found.extend_with(projection.point([RADIUS * cos, y, RADIUS * sin]));
+                }
+            }
+            assert!(surface.contains_rect(found), "{preset:?} {found:?}");
+            let free = (size - found.size()).min_elem();
+            assert!(free < 61.0, "{preset:?} {free}");
+        }
     }
 }
 
@@ -71,9 +88,9 @@ fn fitted_sphere_stays_inside_the_surface() {
 fn zoom_keeps_the_point_under_the_pointer() {
     let mut camera = Camera::default();
     let point = [30.0, 10.0, -20.0];
-    let before = camera.projection(CENTER, RADIUS, SURFACE).point(point);
+    let before = camera.projection(&EXTENT, SURFACE).point(point);
     camera.zoom_about(1.7, before - SURFACE.center());
-    let after = camera.projection(CENTER, RADIUS, SURFACE).point(point);
+    let after = camera.projection(&EXTENT, SURFACE).point(point);
     assert!((after - before).length() < TOLERANCE);
     assert!((camera.zoom - 1.7).abs() < TOLERANCE);
 }

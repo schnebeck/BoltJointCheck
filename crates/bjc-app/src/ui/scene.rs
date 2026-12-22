@@ -19,7 +19,7 @@ use bjc_core::fittings::Washer;
 use bjc_core::geometry::{body_bounds, stack_layers};
 use bjc_core::model::{Body, Bolt, Joint, ShapeKind};
 
-use super::scene_bounds::enclosing;
+use super::scene_bounds::{enclosing, Extent};
 use super::scene_fittings::{fitting, washer};
 use super::solid::{cuboid, pillar, tube, Pillar, Solid, Tint};
 use super::{
@@ -54,6 +54,8 @@ pub struct Scene {
     /// Centre and radius of a sphere that holds everything drawn.
     pub center: [f64; 3],
     pub radius: f64,
+    /// Cylinder about the same points, which the view fits to its surface.
+    pub extent: Extent,
     /// Length in mm that the sizes of the marks refer to: the radius of
     /// the sphere about the solids and the points of the loads.
     pub mark_unit: f64,
@@ -203,8 +205,9 @@ pub fn build(joint: &Joint) -> Option<Scene> {
         [x, y + reach, z]
     });
     let load_marks = load_marks::Scale::of(joint, mark_unit).extent(joint);
-    let reached = load_marks.into_iter().chain(above);
-    let (center, radius) = enclosing(model.iter().copied().chain(reached))?;
+    let drawn: Vec<[f64; 3]> = model.into_iter().chain(load_marks).chain(above).collect();
+    let (center, radius) = enclosing(drawn.iter().copied())?;
+    let extent = Extent::about(center, drawn.into_iter());
     Some(Scene {
         bodies,
         bolts,
@@ -212,6 +215,7 @@ pub fn build(joint: &Joint) -> Option<Scene> {
         marks,
         center,
         radius,
+        extent,
         mark_unit,
     })
 }

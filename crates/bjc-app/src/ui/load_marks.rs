@@ -26,7 +26,7 @@
 use std::f64::consts::PI;
 
 use bjc_core::model::{Body, Joint, Load};
-use eframe::egui::{Align2, Color32, Painter, Pos2, Vec2, Visuals};
+use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Vec2, Visuals};
 
 use super::camera::Projection;
 use super::moment_marks::{self, Room};
@@ -165,18 +165,20 @@ fn middle(joint: &Joint) -> [f64; 3] {
 /// Draws the loads of the joint: plumb line to the interface plane, point
 /// of application, force arrow and moments with their values. `heads` are
 /// the tops of the bolt heads on the surface; the values keep clear of them.
+/// They keep clear of the areas `taken` too; the result adds their own.
 pub fn paint(
     painter: &Painter,
     visuals: &Visuals,
     projection: &Projection,
     (joint, heads): (&Joint, &[Pos2]),
     scale: &Scale,
-) {
+    taken: Vec<Rect>,
+) -> Vec<Rect> {
     let backdrop = visuals.extreme_bg_color;
     let mut room = Room {
         middle: projection.point(middle(joint)),
         heads,
-        taken: Vec::new(),
+        taken,
         lines: Vec::new(),
     };
     for load in &joint.loads {
@@ -216,4 +218,5 @@ pub fn paint(
         }
         marks::tag(painter, backdrop, position, anchor, &text, FORCE_COLOR);
     }
+    room.taken
 }

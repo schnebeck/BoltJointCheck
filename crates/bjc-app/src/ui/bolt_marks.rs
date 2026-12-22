@@ -13,11 +13,11 @@
 //! smallest and the largest load of the joint, and a scale at the edge of
 //! the view names these values.
 
-use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Vec2, Visuals};
+use eframe::egui::{Align2, Color32, Painter, Pos2, Rect, Stroke, Vec2, Visuals};
 
 use super::camera::Projection;
-use super::marks;
 use super::scene::BoltMark;
+use super::{marks, tag_places};
 use crate::bolt_loads::BoltLoads;
 use crate::i18n::{fill, tr};
 
@@ -29,8 +29,6 @@ const NEGLIGIBLE: f64 = 1e-6;
 /// Up to this number of bolts every arrow carries its value; beyond it
 /// only the smallest and the largest load do.
 const TAG_LIMIT: usize = 16;
-/// The values stand below the names of the bolts.
-const TAG_OFFSET: Vec2 = Vec2::new(7.0, 3.0);
 const SCALE_TAG_OFFSET: Vec2 = Vec2::new(7.0, 0.0);
 const DOT_RADIUS: f32 = 3.0;
 /// Colours from the smallest to the largest value.
@@ -41,7 +39,10 @@ const RAMP: [[u8; 3]; 5] = [
     [238, 212, 56],
     [236, 66, 54],
 ];
+/// Size of the scale; a low view shortens it.
 const SCALE_SIZE: Vec2 = Vec2::new(14.0, 120.0);
+/// Height of the title above the scale.
+const SCALE_TITLE: f32 = 28.0;
 const SCALE_CORNER: Vec2 = Vec2::new(-76.0, -34.0);
 const SCALE_STEPS: usize = 24;
 
@@ -86,9 +87,22 @@ pub fn ends(top: [f64; 3], value: f64, largest: f64, unit: f64) -> Option<[[f64;
     Some(if value > 0.0 { [top, far] } else { [far, top] })
 }
 
+/// The colour bar at the lower right of the `surface`.
+fn scale_bar(surface: Rect) -> Rect {
+    let corner = surface.right_bottom() + SCALE_CORNER;
+    let room = (surface.height() + SCALE_CORNER.y - SCALE_TITLE).max(1.0);
+    let size = Vec2::new(SCALE_SIZE.x, SCALE_SIZE.y.min(room));
+    Rect::from_min_size(corner - size, size)
+}
+
+/// Area of the scale with its title and values.
+pub fn scale_area(surface: Rect) -> Rect {
+    let top = scale_bar(surface).left_top() - Vec2::new(0.0, SCALE_TITLE);
+    Rect::from_min_max(top, surface.right_bottom())
+}
+
 fn scale(painter: &Painter, visuals: &Visuals, loads: &BoltLoads, span: [f64; 2]) {
-    let corner = painter.clip_rect().right_bottom() + SCALE_CORNER;
-    let bar = Rect::from_min_size(corner - SCALE_SIZE, SCALE_SIZE);
+    let bar = scale_bar(painter.clip_rect());
     let step = bar.height() / SCALE_STEPS as f32;
     for index in 0..SCALE_STEPS {
         let share = (index as f64 + 0.5) / SCALE_STEPS as f64;
@@ -127,17 +141,21 @@ pub fn tags_all(loads: &BoltLoads) -> bool {
 }
 
 /// Draws the loads at the heads `heads`, which follow the order of the
-/// values, and the scale.
+/// values, and the scale. The tags keep clear of the areas `taken` and of
+/// each other; the largest loads choose their places first.
 pub fn paint(
     painter: &Painter,
     visuals: &Visuals,
     projection: &Projection,
     heads: &[BoltMark],
     (loads, unit): (&BoltLoads, f64),
+    mut taken: Vec<Rect>,
 ) {
     let span = range(&loads.values);
     let largest = span[0].abs().max(span[1].abs());
     let tag_all = tags_all(loads);
+    scale(painter, visuals, loads, span);
+    let mut tags = Vec::new();
     for (head, value) in heads.iter().zip(&loads.values) {
         let color = ramp(place(*value, span));
         let far = match ends(head.top, *value, largest, unit) {
@@ -157,10 +175,20 @@ pub fn paint(
             // The tag covers the name at the head, so it carries the name.
             let load = marks::number(*value);
             let text = fill("view.bolt_load", &[&head.name, &load]);
-            let backdrop = visuals.extreme_bg_color;
-            let anchor = Align2::LEFT_TOP;
-            marks::tag(painter, backdrop, far + TAG_OFFSET, anchor, &text, color);
+            tags.push((far, value.abs(), text, color));
         }
     }
-    scale(painter, visuals, loads, span);
+    tags.sort_by(|one, other| other.1.total_cmp(&one.1));
+    let backdrop = visuals.extreme_bg_color;
+    for (far, _, text, color) in tags {
+        let size = marks::tag_size(painter, &text);
+        let area = tag_places::free(far, size, &taken, painter.clip_rect());
+        if let Some(end) = tag_places::leader(far, area) {
+            painter.line_segment([far, end], Stroke::new(1.0, color));
+        }
+        let anchor = Align2::LEFT_TOP;
+        taken.push(marks::tag(
+            painter, backdrop, area.min, anchor, &text, color,
+        ));
+    }
 }

@@ -77,7 +77,7 @@ fn picture(
         return None;
     };
     let room = Rect::from_min_size(Pos2::ZERO, Vec2::splat(SIDE));
-    let projection = Camera::preset(preset).projection(scene.center, scene.radius, room);
+    let projection = Camera::preset(preset).projection(&scene.extent, room);
     let drawn = triangles(what, colors.as_deref(), &scene, 0.0);
     let image = render(&drawn, &projection, PIXELS)?;
     let places = decimals(span[1]);

@@ -31,6 +31,10 @@ const RESULT_SHARE: f32 = 0.5;
 /// Least width of the input and height left to the view, in points.
 const LEAST_PANEL: f32 = 420.0;
 const LEAST_VIEW: f32 = 200.0;
+/// Height that the view with its switches and the button get at first, and
+/// the least height of the results at first, in points.
+const FIRST_VIEW: f32 = 330.0;
+const FIRST_RESULTS: f32 = 200.0;
 /// Space below the last line of the input and result panels, in points.
 const PANEL_BOTTOM_MARGIN: i8 = 12;
 const UNDO: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Z);
@@ -163,7 +167,9 @@ pub fn draw(ui: &mut Ui, session: &mut Session) {
     if session.computes() || session.speed.poll() {
         ui.ctx().request_repaint_after(POLL_INTERVAL);
     }
-    let highest = RESULT_SHARE * ui.available_height();
+    let height = ui.available_height();
+    let left = (height - FIRST_VIEW).max(FIRST_RESULTS);
+    let highest = left.min(RESULT_SHARE * height);
     egui::Panel::bottom("results")
         .resizable(true)
         .default_size(RESULT_HEIGHT.min(highest))

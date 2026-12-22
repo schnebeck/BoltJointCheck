@@ -11,6 +11,7 @@ use bjc_app::report::pictures::pictures;
 use bjc_app::report::raster::{render, Raster};
 use bjc_app::ui::camera::{Camera, Preset, Projection};
 use bjc_app::ui::mesh_paint::Drawn;
+use bjc_app::ui::scene_bounds::Extent;
 use bjc_core::model::Joint;
 use bjc_fem::surface::{Contact, Part, Surface};
 use eframe::egui::{Color32, Pos2, Rect, Vec2};
@@ -19,7 +20,12 @@ const SIZE: [usize; 2] = [40, 40];
 
 fn top_view() -> Projection {
     let room = Rect::from_min_size(Pos2::ZERO, Vec2::splat(500.0));
-    Camera::preset(Preset::Top).projection([0.0; 3], 10.0, room)
+    let extent = Extent {
+        center: [0.0; 3],
+        across: 10.0,
+        upright: 10.0,
+    };
+    Camera::preset(Preset::Top).projection(&extent, room)
 }
 
 /// Two triangles that make a square of the side `side` at the height `y`.
