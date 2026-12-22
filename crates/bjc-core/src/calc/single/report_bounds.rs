@@ -120,7 +120,9 @@ fn required(result: &Verification, key: &str) -> Cell {
         "sym.shear_interaction" => Cell::AtMost(1.0),
         "sym.clamp_residual_min" => {
             let taken = result.taken.as_ref();
-            taken.map_or(Cell::text(""), |taken| Cell::AtLeast(taken.clamp_required))
+            taken.map_or(Cell::text(""), |taken| {
+                Cell::AtLeast(taken.clamp_required.max(taken.clamp_open))
+            })
         }
         "sym.clamp_yield_min" => report_yielding::least_clamped(result)
             .map_or(Cell::text(""), |(_, demand)| {

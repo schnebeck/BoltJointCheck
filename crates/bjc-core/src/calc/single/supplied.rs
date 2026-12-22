@@ -39,12 +39,18 @@
 //!
 //! Lifting off follows from the model at that preload (Blatt 2, 7.4, R2):
 //! the working loads must not open more of the interface than the preload
-//! alone leaves open. A mesh places the edge of the contact no finer than
+//! alone leaves open, and some clamp load must remain at every bolt, see
+//! `OPEN_CLAMP`. A mesh places the edge of the contact no finer than
 //! its elements, so a small share counts as none, see `OPENED_LIMIT`.
 
 /// Share of the interface area that may open under the working loads. The
 /// value covers the resolution of the mesh; the guideline states none.
 pub const OPENED_LIMIT: f64 = 0.02;
+
+/// Share of the preload below which a residual clamp load counts as none.
+/// Contact holds no tension, so the clamp load of an open interface stays
+/// at zero, and at the edge of its closed area some pressure remains.
+pub const OPEN_CLAMP: f64 = 0.01;
 
 /// Results of the model for the bolts of one fastener type, in the order of
 /// the joint.
@@ -75,6 +81,10 @@ pub struct Supplied {
     /// Share of the interface area that the working loads open beyond the
     /// state under preload alone, the largest one of all interfaces.
     pub opened: Option<f64>,
+    /// Transverse force at every bolt in N, that of the interface and of
+    /// the bolt together. It serves where the rigid body mechanics cannot
+    /// distribute the loads.
+    pub shears: Option<Vec<f64>>,
 }
 
 /// Clamp loads of the model at one bolt in N.
@@ -86,7 +96,8 @@ pub struct ClampAt {
     /// residual clamp load.
     pub relief: f64,
     /// Clamp load F_KQ that would just hold the transverse forces and the
-    /// torques passed on at the bolt by friction.
+    /// torques passed on at the bolt by friction; infinite where the
+    /// interface has no friction left.
     pub friction: f64,
     /// Safety against slipping S_G = F_KR / F_KQ at the bolt, at the
     /// interface where it is smallest; infinite without a transverse load.
@@ -148,6 +159,9 @@ pub struct Taken {
     pub slip_model: Option<(usize, f64)>,
     /// Clamp load F_KP that the joint asks for at every bolting point.
     pub clamp_required: f64,
+    /// Residual clamp load below which the interface counts as open at a
+    /// bolt, `OPEN_CLAMP` times the preload.
+    pub clamp_open: f64,
     /// Share of the interface area that the working loads open.
     pub opened: Option<f64>,
     /// The bolt with the smallest residual clamp load F_KR and that load.

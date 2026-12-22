@@ -114,15 +114,19 @@ fn build(joint: &Joint, settings: &MeshSettings, clock: &Clock) -> Result<Mesh, 
     Ok(mesh)
 }
 
-/// One attempt; a fault inside the libraries or the own code ends as the
-/// internal finding instead of ending the program.
+/// One attempt within `guarded`.
 pub(crate) fn attempt(
     joint: &Joint,
     settings: &MeshSettings,
     clock: &Clock,
 ) -> Result<Mesh, Finding> {
-    let guarded = catch_unwind(AssertUnwindSafe(|| build(joint, settings, clock)));
-    match guarded {
+    guarded(|| build(joint, settings, clock))
+}
+
+/// The mesh of `work`; a fault inside the libraries or the own code ends as
+/// the internal finding instead of ending the program.
+pub(crate) fn guarded(work: impl FnOnce() -> Result<Mesh, Finding>) -> Result<Mesh, Finding> {
+    match catch_unwind(AssertUnwindSafe(work)) {
         Ok(outcome) => outcome,
         Err(fault) => {
             let text = fault.downcast_ref::<String>().cloned();

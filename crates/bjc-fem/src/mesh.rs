@@ -133,6 +133,9 @@ pub struct MeshReport {
     pub welded: f64,
     /// Whether coarser settings were used to stay within the limits.
     pub coarsened: bool,
+    /// The bearing rings of head and nut are meshed with the edges of the
+    /// grade, since the mesh does not close with finer ones.
+    pub plain_rings: bool,
     /// The node ceiling of the level if the mesh stays above it.
     pub above: Option<usize>,
     pub seconds: f64,

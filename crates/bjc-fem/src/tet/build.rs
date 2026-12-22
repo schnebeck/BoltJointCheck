@@ -80,6 +80,7 @@ pub fn tet_mesh(joint: &Joint) -> Result<Mesh, Finding> {
 /// The mesh of the joint with the given grade and sides of a hole polygon.
 pub fn tet_mesh_graded(joint: &Joint, grade: Grade, segments: usize) -> Result<Mesh, Finding> {
     let start = Instant::now();
+    let wanted = grade;
     let mut grade = fitted(joint, grade)?;
     let mut last = usize::MAX;
     loop {
@@ -95,6 +96,8 @@ pub fn tet_mesh_graded(joint: &Joint, grade: Grade, segments: usize) -> Result<M
         let Err(Finding::NodeLimit { nodes, limit }) = result else {
             return result.map(|mut mesh| {
                 mesh.report.seconds = start.elapsed().as_secs_f64();
+                mesh.report.coarsened = grade.depth > wanted.depth;
+                mesh.report.plain_rings = wanted.bearing && !grade.bearing;
                 mesh
             });
         };

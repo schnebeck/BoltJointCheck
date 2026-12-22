@@ -67,7 +67,8 @@ pub(super) fn opened_row(taken: Option<&Taken>) -> Option<Vec<Cell>> {
 /// Rows of R2 and R12 from the model.
 pub(super) fn clamp_rows(taken: &Taken, required: f64) -> Vec<Vec<Cell>> {
     let mut rows = Vec::new();
-    let opens = taken.residual.is_some_and(|(_, residual)| residual < 0.0);
+    let open = |residual: f64| residual <= taken.clamp_open;
+    let opens = taken.residual.is_some_and(|(_, residual)| open(residual));
     if taken.clamp_required > 0.0 || opens {
         rows.push(match taken.residual {
             Some((_, residual)) => vec![
@@ -75,7 +76,7 @@ pub(super) fn clamp_rows(taken: &Taken, required: f64) -> Vec<Vec<Cell>> {
                 Cell::Label("sym.clamp_residual_min"),
                 Cell::Number(residual),
                 Cell::text("N"),
-                report_checks::verdict(residual >= taken.clamp_required),
+                report_checks::verdict(residual >= taken.clamp_required && !open(residual)),
             ],
             None => remark("R2", "sym.clamp_required", "verdict.not_evaluated"),
         });

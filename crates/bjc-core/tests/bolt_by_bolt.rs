@@ -143,6 +143,7 @@ fn supplied(forces: Vec<f64>, moments: Vec<f64>) -> Supplied {
         lower_thread: None,
         clamps: None,
         opened: Some(0.0),
+        shears: None,
     }
 }
 

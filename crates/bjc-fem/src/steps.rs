@@ -25,6 +25,7 @@ use fem_contact::friction::Slide;
 use fem_contact::kernel::{Base, Contact, Settled, State};
 use fem_contact::Dof;
 
+use crate::bolt_clamp::nearest;
 use crate::bolt_entries::preload_entries;
 use crate::contact::JointRounds;
 use crate::fem_bolts::FemBolt;
@@ -143,8 +144,15 @@ fn gauge<'a>(contact: &Contact, stage: &Stage<'a>, friction: Option<f64>) -> Gau
         .map(|pair| pair.group + 1)
         .max()
         .unwrap_or(0);
+    let nodes = &stage.setup.model.nodes;
+    let owner = |pair: &fem_contact::Pair| nearest(stage.bolts, nodes[pair.lower]);
+    let owners = match stage.bolts {
+        [] => Vec::new(),
+        _ => contact.pairs.iter().map(owner).collect(),
+    };
     Gauge {
         bolts: stage.bolts,
+        owners,
         model: &stage.setup.model,
         faces,
         friction: friction.unwrap_or(stage.joint.assembly.friction_interface),

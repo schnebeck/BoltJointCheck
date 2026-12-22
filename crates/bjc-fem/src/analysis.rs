@@ -15,7 +15,7 @@
 use bjc_core::model::Joint;
 use fem_contact::kernel::{places, Base, Contact};
 
-use crate::balance::{balance, Cut};
+use crate::balance::Cut;
 use crate::bolt_clamp::bolt_clamps;
 use crate::bolt_entries::beam_entries;
 use crate::contact::pairs;
@@ -28,7 +28,7 @@ use crate::outcome::{bolt_results, interface_results, type_results};
 use crate::result::{Analysis, Sizes};
 use crate::run_parts::{on_pool, settled_steps};
 use crate::solid_section::solid_results;
-use crate::step_results::{lower_loads, wedges};
+use crate::step_results::{both_balances, lower_loads, wedges};
 use crate::steps::Stage;
 use crate::thread_span::{thread_span, Span};
 use crate::watch::{Step, Watch};
@@ -42,7 +42,7 @@ pub fn analyse(joint: &Joint, options: &Options) -> Result<Analysis, Finding> {
 fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding> {
     let watch = Watch::new(options.stop.clone(), options.limits.seconds);
     watch.step(Step::Mesh);
-    let (mut mesh, refined) = crate::mesh_refine::body(joint, options.mesh.as_ref())?;
+    let (mut mesh, refined) = crate::mesh_refine::body(joint, options.mesh.as_ref(), &watch)?;
     let mesh_seconds = watch.seconds();
     watch.check()?;
     watch.step(Step::Assemble);
@@ -171,11 +171,15 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
         pairs: &pairs,
         steps: &steps,
         seals: &seals,
+        scale: 1.0,
     };
     let balance = match options.ends {
         Some(_) => None,
-        None => balance(&cut, &bodies)?,
+        None => both_balances(&cut, &seal, &bodies)?,
     };
+    let (undecided_lower, early_lower) = steps.lower.as_ref().map_or((0, false), |lower| {
+        (lower.settled.undecided, lower.settled.early)
+    });
     let lower = lower_loads(&cut, &bodies, friction.unwrap_or(given), &types)?;
     Ok(Analysis {
         mode: options.mode,
@@ -192,8 +196,8 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
             entries: base.entries.len(),
             pairs: pairs.len(),
             rounds: [first.rounds, second.rounds],
-            undecided: [first.undecided, second.undecided],
-            steady: [first.early, second.early],
+            undecided: [first.undecided, second.undecided, undecided_lower],
+            steady: [first.early, second.early, early_lower],
             steady_tolerance: crate::settle_gauge::wanted().unwrap_or(0.0),
             mesh_seconds,
             assemble_seconds,
@@ -201,6 +205,7 @@ fn analyse_on_pool(joint: &Joint, options: &Options) -> Result<Analysis, Finding
             total_seconds: watch.seconds(),
             threads: rayon::current_num_threads(),
             coarsened: mesh.report.coarsened,
+            plain_rings: mesh.report.plain_rings,
             above: mesh.report.above,
             welded: mesh.report.welded,
             pairs_per_bolt: crate::pair_count::at_bolts(&mesh.nodes, &bolts, &pairs, bodies.len()),

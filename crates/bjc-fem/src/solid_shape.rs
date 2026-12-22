@@ -10,7 +10,8 @@
 //! The solid bolt of VDI 2230 Blatt 2:2014-12, 7.2.2.5, is a body of
 //! revolution about the axis y. From the top: the head as a cylinder of
 //! the bearing diameter d_W over the head height k, the shank of the
-//! nominal diameter d over the shank length l_1, the free thread of the
+//! nominal diameter d, or d_P of a fitted bolt, over the shank length
+//! l_1, the free thread of the
 //! substitute diameter, and either the engaged thread in the tapped body or
 //! the nut, a cylinder of its bearing diameter over its height m into
 //! which the thread is merged. The bearing planes and the engaged length
@@ -136,7 +137,7 @@ pub fn shape(
             .ok_or(Finding::Settings)?,
     };
     let thread_radius = thread_diameter(thread, settings.thread) / 2.0;
-    let shank_radius = d / 2.0;
+    let shank_radius = fastener.shank_diameter() / 2.0;
     let head_radius = seat
         .cone
         .map_or(fastener.head_diameter / 2.0, |cone| cone.outer());

@@ -221,15 +221,13 @@ pub fn shear(
 }
 
 /// Transverse loads of the bolts of the type `kind` from the rigid body
-/// model; empty when it cannot distribute the loads of the joint.
-pub fn rigid_shears(joint: &Joint, kind: usize) -> Vec<f64> {
-    let Ok((_, loads)) = distribute(joint) else {
-        return Vec::new();
-    };
+/// model; none when it cannot distribute the loads of the joint.
+pub fn rigid_shears(joint: &Joint, kind: usize) -> Option<Vec<f64>> {
+    let (_, loads) = distribute(joint).ok()?;
     let bolts = joint.bolts();
     let of_kind = bolts
         .iter()
         .zip(&loads)
         .filter(|(bolt, _)| bolt.fastener == kind);
-    of_kind.map(|(_, load)| load.shear_magnitude()).collect()
+    Some(of_kind.map(|(_, load)| load.shear_magnitude()).collect())
 }

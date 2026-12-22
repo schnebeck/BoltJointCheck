@@ -104,6 +104,7 @@ fn the_clamp_load_of_a_model_follows_the_first_loading() {
         lower_thread: None,
         clamps: Some(vec![clamp]),
         opened: Some(0.0),
+        shears: None,
     };
     let found = verify_supplied(&joint, 0, &supplied).unwrap();
     let least = found.checks.yielding.unwrap().preload_min;

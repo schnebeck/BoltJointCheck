@@ -143,8 +143,9 @@ file.
 
 When finite elements supply the bolt loads, the report runs the rigid-body
 verification as a control and prints both numbers side by side. Green then
-means that both pass and that the load opens no more than 2 % of the
-interface beyond what preload alone leaves open.
+means that both pass and that, of the area the preload closes, the load opens
+no more than 2 %. An interface with next to no clamp load left at one bolt
+fails, even if you ask for none.
 
 Mixed bolt sizes and a few other joints leave no such control, so
 BoltJointCheck gathers evidence of its own:
@@ -153,7 +154,8 @@ BoltJointCheck gathers evidence of its own:
   to carry the applied loads to within 2 %.
 - **Second mesh.** The joint runs again on the other mesh level. Every check
   has to reach the same verdict, and no utilisation may move by more than
-  5 percentage points.
+  5 percentage points. Two meshes that are almost equally fine at the
+  interface prove nothing.
 - **A case Part 1 can solve.** Same parts, one bolt type, a central pull: the
   axial load of each bolt has to match within 10 %.
 
@@ -161,7 +163,10 @@ You see the result right away while the two extra runs finish in the
 background. If all three hold, the verdict can turn green. It cannot for a
 single bolt, whose load follows from equilibrium anyway, so the third case
 would prove nothing. Countersunk heads and ring grooves need assumptions that
-VDI 2230 does not cover and stay amber too. The report has a chapter on this
+VDI 2230 does not cover and stay amber too.
+So does a run with a weak spot of its own: sliding that never settles, too
+many node pairs still switching between open and closed, a preload entered
+above the smallest one in service, or internal pressure that bends a cover. The report has a chapter on this
 evidence and marks what each check rests on.
 
 Two pictures go into the report as well: the equivalent stress on the joint
@@ -186,9 +191,10 @@ program, so you can tell whether a report belongs to the file in front of you.
   the same mesh, with the same contact state. Displacements and section
   forces agree to about 10⁻⁷.
 - **Independent model:** CalculiX solved its own model of a flange joint
-  with eight solid bolts, built separately and refined until converged. It
-  agrees with BoltJointCheck within 1.5 % on the additional bolt forces and within
-  6 % on the bending moments of the bolts.
+  with eight solid bolts, built separately and refined until converged. At the
+  most loaded bolt, BoltJointCheck with a solid bolt of nominal diameter comes
+  within 5 % of its additional bolt force and within 6 % of its bending
+  moments.
 - **Tests:** more than seven hundred automated tests cover the formulas, the
   mesher, the solver and the user interface.
 
@@ -203,6 +209,12 @@ program, so you can tell whether a report belongs to the file in front of you.
 - **Bolt strength at room temperature:** heat-resistant bolt materials count
   with the strength they have at 20 °C. Above 150 °C the input check warns,
   because loss of strength, creep and relaxation are not included.
+- **Rigid load face:** the face where the loads enter the FE model stays
+  plane and rigid. A softer adjoining part in reality spreads the load less
+  evenly over the bolts.
+- **Preload bending:** the bending moment M_V that tightening alone leaves in
+  a bolt is listed, but the checks count the additional moment M_SA only, as
+  in VDI 2230 Part 2, Eq. (90).
 - **Fatigue:** VDI 2230 gives fatigue limits for the classes 8.8, 10.9 and
   12.9 only. For every other bolt the report says “not checked”. The limits
   hold for coarse threads. A fine thread endures less: class 12.9 counts with

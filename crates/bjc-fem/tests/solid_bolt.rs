@@ -201,3 +201,22 @@ fn solid_bolt_stretches_and_bends_as_its_sections() {
     let [stiff, _] = compliances(&joint, &nominal);
     assert!(stiff < axial);
 }
+
+/// The shank of a fitted bolt fills its hole.
+#[test]
+fn a_fitted_bolt_has_the_shank_of_its_hole() {
+    let mut joint = sleeve_joint();
+    let plain = outline(&joint, &SolidSettings::default());
+    let hole = joint.fasteners[0].hole_diameter / 2.0;
+    joint.fasteners[0].fitted = true;
+    let fitted = outline(&joint, &SolidSettings::default());
+    let widest = |shape: &Shape| {
+        let layer = shape
+            .levels
+            .iter()
+            .position(|level| *level >= shape.levels[shape.high]);
+        shape.radii[shape.reach[layer.expect("layer")] - 1]
+    };
+    assert!(widest(&plain) < hole);
+    assert!((widest(&fitted) - hole).abs() < 1e-9);
+}

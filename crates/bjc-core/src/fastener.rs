@@ -11,7 +11,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::assembly::{Counterbore, HeadKind, JointKind, StrengthClass};
 use crate::countersunk::Countersunk;
-use crate::data::fastener as sizes;
 use crate::data::parts;
 use crate::data::{strength, thread};
 use crate::eccentric::Eccentric;
@@ -235,63 +234,6 @@ impl Fastener {
             self.turned
         } else {
             Turned::Head
-        }
-    }
-
-    /// Bearing diameter d_W and clearance hole d_h of the standards for the
-    /// nominal diameter and the head of this type. A countersunk head has
-    /// the substitutional d_W of its standard countersink.
-    pub fn standard_sizes(&self) -> Option<(f64, f64)> {
-        let hole = sizes::hole_medium(self.diameter)?;
-        let bearing = match self.head_kind {
-            HeadKind::Countersunk => {
-                let head = Countersunk::standard(self.diameter)?;
-                head.cone(hole).bearing_diameter()
-            }
-            kind => sizes::bearing_diameter(kind, self.diameter)?,
-        };
-        Some((bearing, hole))
-    }
-
-    /// Takes d_W and d_h and the sizes of nut and washers from the standards;
-    /// a countersunk head takes head and countersink as well and bears
-    /// without washer and counterbore. Without a table entry for the
-    /// diameter nothing changes and the result is false.
-    pub fn apply_standard_sizes(&mut self) -> bool {
-        let Some((bearing, hole)) = self.standard_sizes() else {
-            return false;
-        };
-        self.head_diameter = bearing;
-        self.hole_diameter = hole;
-        self.standard = true;
-        if self.head_kind == HeadKind::Countersunk {
-            self.countersunk = Countersunk::standard(self.diameter);
-            self.counterbore = None;
-            self.washer_head = None;
-        }
-        self.apply_standard_fittings();
-        true
-    }
-
-    /// The type as `apply_standard_sizes` would leave it; none without a
-    /// table entry for its diameter and head.
-    pub fn with_standard_sizes(&self) -> Option<Fastener> {
-        let mut twin = self.clone();
-        twin.apply_standard_sizes().then_some(twin)
-    }
-
-    /// Takes the sizes of nut and washers for the nominal diameter from the
-    /// standards. Parts without a table entry keep their sizes.
-    pub fn apply_standard_fittings(&mut self) {
-        let d = self.diameter;
-        if let Some([bearing, _]) = parts::nut(d) {
-            self.nut.bearing_diameter = bearing;
-        }
-        if parts::washer(d).is_none() {
-            return;
-        }
-        for washer in self.washer_head.iter_mut().chain(&mut self.washer_nut) {
-            *washer = Washer::for_size(d, washer.limit_pressure);
         }
     }
 }

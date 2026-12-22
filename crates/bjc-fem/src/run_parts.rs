@@ -12,7 +12,7 @@ use fem_contact::kernel::Contact;
 
 use crate::finding::Finding;
 use crate::mesh::Mesh;
-use crate::mesher::mesh_joint;
+use crate::mesher::{guarded, mesh_joint};
 use crate::result::Sliding;
 use crate::settings::MeshSettings;
 use crate::steps::{two_steps, Stage, Steps};
@@ -48,17 +48,22 @@ pub(crate) fn on_pool<T: Send>(work: impl FnOnce() -> T + Send) -> T {
 }
 
 /// The mesh of the bodies from the free tetrahedral mesher; the extruding
-/// mesher takes over a joint it refuses. `BJC_FEM_MESHER=layered` asks
+/// mesher takes over a joint it refuses; the mesh then says that it lacks
+/// the fine bearing rings. `BJC_FEM_MESHER=layered` asks
 /// for the extruding mesher alone, for measurements.
 pub(crate) fn body_mesh(joint: &Joint, settings: &MeshSettings) -> Result<Mesh, Finding> {
     let layered = std::env::var("BJC_FEM_MESHER").is_ok_and(|text| text.trim() == "layered");
     if layered {
         return mesh_joint(joint, settings);
     }
-    crate::tet::build::tet_mesh(joint).or_else(|finding| {
+    guarded(|| crate::tet::build::tet_mesh(joint)).or_else(|finding| {
         crate::trace::line(|| format!("tet mesh refused: {finding:?}; extruding mesher"));
         // A groove only the free mesher meshes: its refusal is the reason.
-        mesh_joint(joint, settings).map_err(|other| match other {
+        let layered = mesh_joint(joint, settings).map(|mut mesh| {
+            mesh.report.plain_rings = true;
+            mesh
+        });
+        layered.map_err(|other| match other {
             Finding::Groove { .. } => finding,
             other => other,
         })

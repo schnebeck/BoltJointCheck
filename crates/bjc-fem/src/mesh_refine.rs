@@ -32,11 +32,13 @@ use bjc_core::model::Joint;
 use crate::contact::pairs;
 use crate::finding::Finding;
 use crate::mesh::Mesh;
+use crate::mesher::guarded;
 use crate::pair_count::fewest_pairs;
 use crate::run_parts::body_mesh;
 use crate::settings::MeshSettings;
 use crate::tet::build::tet_mesh_graded;
 use crate::tet::field::Grade;
+use crate::watch::Watch;
 
 /// Interface pairs around a bolt below which the coarse level refines.
 pub const FEWEST_PAIRS: usize = 50;
@@ -83,8 +85,13 @@ pub fn counted(joint: &Joint, mesh: &Mesh) -> usize {
 }
 
 /// The mesh of the bodies: the given one, or that of the mesh level,
-/// refined on the coarse level as described above; true when refined.
-pub(crate) fn body(joint: &Joint, given: Option<&Mesh>) -> Result<(Mesh, bool), Finding> {
+/// refined on the coarse level as described above; true when refined. The
+/// watch can end the work between two meshes.
+pub(crate) fn body(
+    joint: &Joint,
+    given: Option<&Mesh>,
+    watch: &Watch,
+) -> Result<(Mesh, bool), Finding> {
     if let Some(mesh) = given {
         return Ok((mesh.clone(), false));
     }
@@ -102,11 +109,12 @@ pub(crate) fn body(joint: &Joint, given: Option<&Mesh>) -> Result<(Mesh, bool), 
         if count == 0 || count >= FEWEST_PAIRS || share >= 1.0 {
             break;
         }
+        watch.check()?;
         share = next_share(share, count);
         crate::trace::line(|| {
             format!("coarse mesh: {count} pairs at a bolt, grade share {share:.2}")
         });
-        let Ok(finer) = tet_mesh_graded(joint, between(share), SEGMENTS) else {
+        let Ok(finer) = guarded(|| tet_mesh_graded(joint, between(share), SEGMENTS)) else {
             break;
         };
         mesh = finer;

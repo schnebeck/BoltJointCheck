@@ -14,6 +14,7 @@
 use super::bolt_outer::widest;
 use super::equations::embedding_loss;
 use super::resilience::{resilience, Resilience};
+use super::thermal::preload_change;
 use super::tightening::{permitted_preload, preload_at};
 use super::CalcError;
 use crate::data::{strength, thread};
@@ -29,8 +30,9 @@ pub struct Point {
     /// point at most F_M0,2min with mu_Gmax, Eq. (166).
     pub smallest: f64,
     /// Smallest preload in service F_Vmin in N: the smallest assembly
-    /// preload less the loss F_Z by embedding, (R4/1). A model with contact
-    /// is calculated with it (VDI 2230 Blatt 2, 7.4, R2).
+    /// preload less the loss F_Z by embedding, (R4/1), and the loss
+    /// Delta F_Vth at the operating temperatures, Eq. (117). A model with
+    /// contact is calculated with it (VDI 2230 Blatt 2, 7.4, R2).
     pub service: f64,
 }
 
@@ -55,7 +57,9 @@ pub fn point(joint: &Joint, kind: usize) -> Result<Point, CalcError> {
     let smallest = rough
         .map_or(f64::INFINITY, |rough| rough)
         .min(permitted / factor);
-    let service = smallest - embedding_loss(fastener.embedding, resilience.bolt, resilience.parts);
+    let room = smallest - embedding_loss(fastener.embedding, resilience.bolt, resilience.parts);
+    let thermal = preload_change(joint, fastener, &resilience);
+    let service = room - thermal.at(room).max(0.0);
     if !(service.is_finite() && service > 0.0) {
         return Err(CalcError::AssemblyValue);
     }

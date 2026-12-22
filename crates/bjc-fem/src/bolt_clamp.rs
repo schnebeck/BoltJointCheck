@@ -52,8 +52,10 @@ pub struct BoltClamp {
 /// One interface at one bolt under the working loads.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FaceAt {
-    /// Clamp force in N.
+    /// Clamp force in N and the one under preload alone; without the
+    /// latter the interface has no part at the bolt.
     pub clamp: f64,
+    pub preload: f64,
     /// Transverse force and torque about the bolt axis that the interface
     /// carries, less those under preload, in N and N mm.
     pub shear: f64,
@@ -73,7 +75,7 @@ pub struct FaceAt {
 type Share = [f64; 4];
 
 /// Index of the bolt nearest to the place in plan.
-fn nearest(bolts: &[FemBolt], place: [f64; 3]) -> usize {
+pub(crate) fn nearest(bolts: &[FemBolt], place: [f64; 3]) -> usize {
     let distance = |bolt: &FemBolt| (bolt.foot[0] - place[0]).hypot(bolt.foot[2] - place[2]);
     let mut found = 0;
     for (index, bolt) in bolts.iter().enumerate() {
@@ -156,20 +158,21 @@ pub fn bolt_clamps(
     let owned = (owners.as_slice(), bolts.len());
     let work = rates(nodes, pairs, &steps.closed[1], stresses, &modes, owned);
     let clamp = |bolt: usize| {
-        let mut face = 0;
-        for index in 1..interfaces {
-            if after[bolt][index][0] < after[bolt][face][0] {
-                face = index;
-            }
-        }
+        // An interface that the bolt does not clamp under preload lies
+        // elsewhere in the joint.
+        let clamped = |face: &usize| before[bolt][*face][0] > 0.0;
+        let by_clamp = |a: &usize, b: &usize| after[bolt][*a][0].total_cmp(&after[bolt][*b][0]);
+        let face = (0..interfaces).filter(clamped).min_by(by_clamp);
+        let face = face.unwrap_or(0);
         let faces: Vec<FaceAt> = (0..interfaces)
             .map(|index| {
                 let [clamp, along, across, turn] = after[bolt][index];
-                let [_, along_before, across_before, turn_before] = before[bolt][index];
+                let [preload, along_before, across_before, turn_before] = before[bolt][index];
                 let [demand, capacity] = work[bolt][index];
                 let speed = modes[index].at(bolts[bolt].foot);
                 FaceAt {
                     clamp,
+                    preload,
                     shear: (along - along_before).hypot(across - across_before),
                     torque: (turn - turn_before).abs(),
                     demand,

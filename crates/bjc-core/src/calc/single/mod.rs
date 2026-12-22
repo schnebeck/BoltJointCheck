@@ -56,6 +56,7 @@ pub mod stack;
 pub mod supplied;
 pub mod supplied_preload;
 mod supplied_report;
+mod supplied_shortage;
 mod supplied_table;
 mod supplied_take;
 pub mod thermal;
@@ -152,11 +153,7 @@ fn verify_variant(
         _ => Vec::new(),
     };
     let common = |(index, found): (usize, &Resilience)| {
-        // The model of class II or higher runs without temperatures.
-        let thermal = match supplied {
-            None => thermal::preload_change(joint, fastener, found),
-            Some(_) => thermal::Thermal::default(),
-        };
+        let thermal = thermal::preload_change(joint, fastener, found);
         let own = eccentric.get(index);
         let opening = own.map_or_else(Default::default, |own| own.opening);
         preload::Common::new(fastener, &thread, proof_stress, found, thermal, opening)
@@ -187,14 +184,14 @@ fn verify_variant(
     let additional = loading.largest_forces();
     let beyond = yielding::yielding(fastener, &thread, proof_stress, &preload, &additional);
     yielding::apply(&mut preload, &beyond);
-    if let (Some(supplied), false) = (supplied, beyond.is_empty()) {
-        let shortage: Vec<f64> = beyond
-            .iter()
-            .map(|own| (supplied.preload - own.preload_min).max(0.0))
-            .collect();
-        let lowered = supplied_take::after_yield(supplied, &shortage);
-        let (found, _) = supplied_take::take_all(joint, kind, &thread, &lowered, &mut preload)?;
-        taken = Some(found);
+    if let Some(supplied) = supplied {
+        let factor = fastener.tightening_factor;
+        let shortage = supplied_shortage::shortage(supplied, &preload, factor, &beyond);
+        if !shortage.is_empty() {
+            let lowered = supplied_shortage::lowered(supplied, &shortage);
+            let (found, _) = supplied_take::take_all(joint, kind, &thread, &lowered, &mut preload)?;
+            taken = Some(found);
+        }
     }
     let lifting = match supplied {
         None => lift_off::closest(&preload, &eccentric, assembly.load_ratio),
@@ -202,10 +199,13 @@ fn verify_variant(
     };
     let mut checks = checks::checks(joint, fastener, &thread, proof_stress, &preload, &loading)?;
     // The transverse loads of a model that delivers the axial bolt loads
-    // come from the rigid body model.
+    // come from the rigid body model, and from the model itself where that
+    // one cannot distribute them.
     let shears = match supplied {
         None => preload.demands.iter().map(|demand| demand.shear).collect(),
-        Some(_) => shear::rigid_shears(joint, kind),
+        Some(supplied) => shear::rigid_shears(joint, kind)
+            .or(supplied.shears.clone())
+            .unwrap_or_default(),
     };
     checks.shear = shear::shear(joint, fastener, &thread, &shears, checks.bolt_load);
     checks.yielding = yielding::governing(&beyond);

@@ -55,6 +55,7 @@ fn analysis(joint: &Joint) -> Analysis {
         friction_force: 150.0,
         clamp_preload: 10_000.0,
         open_share_preload: 0.0,
+        opened_share: 0.4,
     };
     let kind = TypeResult {
         fastener: 0,

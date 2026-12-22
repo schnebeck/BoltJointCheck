@@ -7,14 +7,13 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use bjc_core::calc::bedded_fit::{row_fit, RowFit};
 use bjc_core::calc::CalcKind;
 use bjc_core::coverage::covered;
 use bjc_core::document::Document;
 use bjc_core::model::Joint;
-use bjc_core::project::{Project, ProjectError};
 use bjc_core::validate::{blocks_fem, has_errors, validate};
 
 use crate::acceleration::Acceleration;
@@ -23,7 +22,7 @@ pub use crate::checked::{CalcRun, Checked, Notice, Selection};
 use crate::evidence::Evidence;
 use crate::fem_run::FemRun;
 use crate::history::History;
-use crate::samples::{self, Sample};
+use crate::samples;
 use crate::speed::test::SpeedTest;
 use crate::ui::camera::Camera;
 use crate::ui::navigation::Navigation;
@@ -159,20 +158,6 @@ impl Session {
         moved
     }
 
-    /// Loads a sample with its selection of calculations. The input no
-    /// longer belongs to a file, so that saving asks for a name.
-    pub fn show_sample(&mut self, sample: &Sample) -> Result<(), ProjectError> {
-        let project = sample.project()?;
-        self.joint = project.joint;
-        self.document = project.document;
-        for selection in &mut self.selections {
-            selection.enabled = project.calculations.contains(&selection.kind);
-        }
-        self.file = None;
-        self.keep();
-        Ok(())
-    }
-
     /// Whether the calculation runs with the confirmation. The method of
     /// the load distribution is either the model calculation or the finite
     /// element calculation; with the latter the single-bolt verification
@@ -237,47 +222,6 @@ impl Session {
             self.checked = None;
         }
         !is_current
-    }
-
-    /// The input as a project document.
-    pub fn project(&self) -> Project {
-        let enabled = self.selections.iter().filter(|selection| selection.enabled);
-        let kinds = enabled.map(|selection| selection.kind).collect();
-        let mut project = Project::new(self.joint.clone(), kinds);
-        project.document = self.document.clone();
-        project.finite_elements = self.fem.enabled;
-        project
-    }
-
-    pub fn save(&mut self, path: &Path) -> Result<(), ProjectError> {
-        self.project().save(path)?;
-        self.file = Some(path.to_path_buf());
-        self.keep();
-        Ok(())
-    }
-
-    /// Replaces the input by the one of the project file. The confirmation
-    /// belongs to the replaced input and is dropped.
-    pub fn open(&mut self, path: &Path) -> Result<(), ProjectError> {
-        let project = Project::load(path)?;
-        self.joint = project.joint;
-        self.document = project.document;
-        for selection in &mut self.selections {
-            selection.enabled = project.calculations.contains(&selection.kind);
-        }
-        self.fem.enabled = project.finite_elements;
-        self.checked = None;
-        self.file = Some(path.to_path_buf());
-        // The steps start anew: an undo must not put the input of another
-        // file under the name of this one.
-        self.begin();
-        Ok(())
-    }
-
-    /// Name of the project file without its folders.
-    pub fn file_name(&self) -> Option<String> {
-        let name = self.file.as_ref()?.file_name()?;
-        Some(name.to_string_lossy().into_owned())
     }
 
     pub fn checked(&self) -> Option<&Checked> {

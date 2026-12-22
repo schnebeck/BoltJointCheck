@@ -15,9 +15,9 @@ use bjc_core::calc::single::reversal::reverses;
 use bjc_core::calc::single::supplied::{ClampAt, Supplied};
 use bjc_core::calc::single::{supplied_tables, verify_supplied};
 use bjc_core::calc::CalcError;
-use bjc_core::model::Joint;
+use bjc_core::model::{Joint, Load};
 use bjc_core::table::ResultTable;
-use bjc_fem::result::{Analysis, InterfaceResult};
+use bjc_fem::result::{Analysis, BoltResult, InterfaceResult};
 
 /// The loads of the model per fastener type in the result, each with the
 /// index of its type. Bolts of the result stand in the order of the joint.
@@ -40,6 +40,7 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
         }
         None => analysis.bolts.iter().map(clamp_at).collect(),
     };
+    let shears = driven(joint).then(|| largest_shears(analysis));
     let of_type = |kind: usize| {
         let pairs = bolts.iter().zip(&analysis.bolts);
         pairs.filter(move |(bolt, _)| bolt.fastener == kind)
@@ -81,6 +82,7 @@ pub fn supplied(joint: &Joint, analysis: &Analysis) -> Vec<(usize, Supplied)> {
                     .collect(),
             ),
             opened,
+            shears: shears.as_deref().map(pick),
         };
         (kind.fastener, found)
     };
@@ -121,17 +123,36 @@ fn smallest_clamp(faces: &[InterfaceResult]) -> f64 {
     clamps.fold(f64::INFINITY, f64::min)
 }
 
-/// Largest share of an interface that opens beyond the preload; none
-/// without an interface.
+/// Largest share of an interface that is closed under the preload and open
+/// under the loads; none without an interface.
 fn largest_opening(faces: &[InterfaceResult]) -> Option<f64> {
-    let more = faces
-        .iter()
-        .map(|face| (face.open_share - face.open_share_preload).max(0.0));
-    more.reduce(f64::max)
+    faces.iter().map(|face| face.opened_share).reduce(f64::max)
+}
+
+/// Whether a transverse force or a torque about the bolt axes acts.
+fn driven(joint: &Joint) -> bool {
+    let acts = |load: &Load| load.force[0] != 0.0 || load.force[2] != 0.0 || load.moment[1] != 0.0;
+    joint.loads.iter().any(acts)
+}
+
+/// Transverse force at every bolt, of the interface and the bolt together,
+/// the larger one of both load states.
+fn largest_shears(analysis: &Analysis) -> Vec<f64> {
+    let whole = |bolt: &BoltResult| bolt.interface_shear + bolt.shear;
+    let lower = |place: usize| {
+        let state = analysis.lower.as_ref();
+        state
+            .and_then(|lower| lower.bolts.get(place))
+            .map_or(0.0, whole)
+    };
+    let bolts = analysis.bolts.iter().enumerate();
+    bolts
+        .map(|(place, bolt)| whole(bolt).max(lower(place)))
+        .collect()
 }
 
 /// The clamp loads of the model at one bolt.
-fn clamp_at(bolt: &bjc_fem::result::BoltResult) -> ClampAt {
+fn clamp_at(bolt: &BoltResult) -> ClampAt {
     ClampAt {
         residual: bolt.residual_clamp,
         relief: bolt.plate_relief,

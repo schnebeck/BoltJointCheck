@@ -13,12 +13,35 @@
 
 use fem_contact::Pair;
 
-use crate::balance::Cut;
+use crate::balance::{balance, worse, Balance, Cut};
 use crate::bolt_clamp::bolt_clamps;
 use crate::finding::Finding;
 use crate::outcome::{bolt_results, interface_results};
 use crate::result::{LowerLoads, TypeResult, Wedge};
+use crate::seal::Seals;
+use crate::seal_result::seal_results;
 use crate::solid_section::solid_results;
+
+/// The equilibrium at the interfaces under the working loads, or under the
+/// lower ones where it is worse.
+pub fn both_balances(
+    cut: &Cut,
+    seal: &Seals,
+    bodies: &[[usize; 2]],
+) -> Result<Option<Balance>, Finding> {
+    let upper = balance(cut, bodies)?;
+    let (Some(view), Some(lower)) = (cut.steps.lower_view(), &cut.steps.lower) else {
+        return Ok(upper);
+    };
+    let seals = seal_results(cut.joint, seal, &view);
+    let below = Cut {
+        steps: &view,
+        seals: &seals,
+        scale: lower.ratio,
+        ..*cut
+    };
+    Ok(worse(upper, balance(&below, bodies)?))
+}
 
 /// Bolts and interfaces under the lower working loads; none without the
 /// step of these loads.

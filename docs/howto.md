@@ -15,7 +15,7 @@ ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
 Diese Anleitung geht die vier Punkte an drei Beispielen durch. Alle drei
 stecken im Programm und lassen sich über **Datei → Beispiele** laden; die
 Projektdateien liegen auch im Ordner `samples/`. Die Zahlen unten hat
-Version 1.0.0 mit diesen Dateien gerechnet.
+Version 2.6.0 mit diesen Dateien gerechnet.
 
 ## Der Ablauf in Kürze
 
@@ -93,14 +93,14 @@ die erst die Last öffnet; alle 9 sind erfüllt. Die Tabelle
 
 | Schraube | F_A FE | F_A starr | F_Q FE | F_Q starr | S_G FE | S_G starr |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1,49 | 1,48 |
-| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1,31 | 1,67 |
+| S2 | 7 048 N | 6 325 N | 1 729 N | 1 756 N | 1,50 | 1,48 |
+| S3 | 4 264 N | 4 075 N | 1 965 N | 1 756 N | 1,32 | 1,67 |
 
 Die höchstbelastete Schraube trägt im Modell 11 % mehr Axialkraft. Die
 Querkraft verteilt sich anders: S3 trägt 12 % mehr, S2 2 % weniger als
 starr. Damit wandert die
 kleinste Sicherheit gegen Gleiten von S2 nach S3 und sinkt von 1,48 auf
-1,31. Sie bleibt über 1,2.
+1,32. Sie bleibt über 1,2.
 
 An S1 steht in der Zeile ΔX/|X_starr| unter F_A ein Strich. Starr ergeben dort die
 Anteile 2000 N, −3200 N und 1125 N zusammen nur −75 N, aus FE sind es
@@ -121,12 +121,12 @@ begründet ist; bis dahin gilt der vorsichtigere Wert der Starrkörpermechanik.
 
 **Schritt 3: dasselbe mit feinem Netz.** Netzstufe „fein“ und erneut
 rechnen. Mit 28 701 statt 22 152 Knoten ändert sich die Axialkraft von S2
-um 1 %, die von S3 um 3 %, S_G von 1,309 auf 1,305. Die Lastverteilung
+um 1 %, die von S3 um 3 %, S_G von 1,318 auf 1,316. Die Lastverteilung
 hängt also kaum am Netz.
 
 **Was belastbar ist.** Beide Verfahren bestehen, und das feine Netz
 bestätigt das grobe. Für das Protokoll gilt: Die Verbindung hält gegen
-Gleiten mit S_G = 1,30 aus dem Modell, weniger als die 1,48 der
+Gleiten mit S_G = 1,32 aus dem Modell, weniger als die 1,48 der
 Starrkörpermechanik. Ein Nachweis allein nach Starrkörpermechanik hätte
 die Gleitreserve hier um gut 10 % überschätzt. Bei einer Forderung von
 S_G,erf = 1,4 bestünde die Verbindung starr gerechnet, mit dem Modell
@@ -210,7 +210,8 @@ Flanschen. Die Schrauben auf der neutralen Achse tragen dafür mit. Die
 Starrkörpermechanik liegt hier also auf der sicheren Seite. Der
 abgehobene Anteil der Trennfuge ist groß, weil zwischen den Schrauben schon
 unter Vorspannkraft rund ein Drittel offen ist: Die Pressung reicht dort
-nicht hin. Das letzte Fünftel aber öffnet erst die Last. Deshalb steht das
+nicht hin. Weitere 30 % der Fläche aber öffnet erst
+die Last, während sie auf der Druckseite rund 10 % schließt. Deshalb steht das
 Urteil hier auf Gelb, obwohl alle Sicherheiten reichen: „Trennfuge hebt
 unter Last teilweise ab“. Die Restklemmkraft bleibt an jeder Schraube
 positiv, mit dem kleinsten Wert 5,9 kN an S-1; die Schrauben halten die

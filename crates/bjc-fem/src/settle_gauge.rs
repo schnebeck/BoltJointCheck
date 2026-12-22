@@ -10,8 +10,9 @@
 //! The rounds of a load step end when no pair changes its state. They also
 //! end when the results the report shows have become steady while pairs at
 //! the edge of the closed area still change: between two rounds the section
-//! forces and moments of every bolt and the clamp force, open share and
-//! sliding share of every interface change by less than the tolerance, and
+//! forces and moments of every bolt, the clamp force of every interface at
+//! every bolt and the clamp force, open share and sliding share of every
+//! interface change by less than the tolerance, and
 //! the number of changing pairs does not grow. The result is then the
 //! equilibrium of the last round with the states that round used.
 //!
@@ -48,7 +49,8 @@ const FORCE: usize = 0;
 const MOMENT: usize = 1;
 const CLAMP: usize = 2;
 const SHARE: usize = 3;
-const KINDS: usize = 4;
+const BOLT_CLAMP: usize = 4;
+const KINDS: usize = 5;
 
 /// The tolerance of steady results: `BJC_FEM_SETTLE` gives another value,
 /// `off` ends the rounds only when no pair changes.
@@ -66,6 +68,8 @@ pub struct Gauge<'a> {
     pub bolts: &'a [FemBolt],
     pub model: &'a Model,
     pub faces: usize,
+    /// The bolt that every pair belongs to, see `bolt_clamp`.
+    pub owners: Vec<usize>,
     pub friction: f64,
     /// Motions of the bolt ends at the end of the preload step, in the load step.
     pub before: Option<Vec<[f64; 12]>>,
@@ -161,6 +165,14 @@ impl Gauge<'_> {
             values.push((SHARE, state[1]));
             values.push((SHARE, state[2]));
         }
+        let mut clamps = vec![0.0; self.bolts.len() * self.faces];
+        for (index, pair) in pairs.iter().enumerate() {
+            if closed[index] && pair.group < self.faces && !self.bolts.is_empty() {
+                let place = self.owners[index] * self.faces + pair.group;
+                clamps[place] += stresses[index][0] * pair.area;
+            }
+        }
+        values.extend(clamps.into_iter().map(|clamp| (BOLT_CLAMP, clamp)));
         Ok(values)
     }
 

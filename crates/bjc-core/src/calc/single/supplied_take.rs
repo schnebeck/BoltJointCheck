@@ -13,7 +13,7 @@
 use super::loading::{furthest, Loading};
 use super::preload::Preload;
 use super::reversal::{self, reverses, Added};
-use super::supplied::{Slip, Supplied, Taken};
+use super::supplied::{Slip, Supplied, Taken, OPEN_CLAMP};
 use super::supplied_preload::require;
 use crate::calc::rigid::resultant;
 use crate::calc::CalcError;
@@ -133,6 +133,7 @@ fn take(joint: &Joint, section: [f64; 2], supplied: &Supplied) -> Result<Taken, 
             smallest(&safeties)
         }),
         clamp_required: joint.assembly.clamp_load,
+        clamp_open: OPEN_CLAMP * supplied.preload,
         required: None,
         residual: supplied.clamps.as_deref().and_then(|clamps| {
             let residuals: Vec<f64> = clamps.iter().map(|clamp| clamp.residual).collect();
@@ -170,24 +171,6 @@ fn loading(taken: &Taken, supplied: &Supplied, ratio: f64) -> Loading {
         stress_lower: 0.0,
         swing_bolt: taken.swing.map(|(bolt, _)| bolt),
     }
-}
-
-/// Results of the model for bolts whose preload in service lies below that
-/// of the model by `shortage` in N: a bolt tightened beyond the yield point
-/// loses preload under the first loading, Blatt 1, Eq. (166), which the
-/// model with its elastic bolts does not follow. The clamp loads drop by it.
-pub(super) fn after_yield(supplied: &Supplied, shortage: &[f64]) -> Supplied {
-    let mut found = supplied.clone();
-    found.clamp -= shortage.iter().sum::<f64>();
-    let clamps = found.clamps.iter_mut().flatten();
-    for (clamp, shortage) in clamps.zip(shortage) {
-        let left = clamp.residual - shortage;
-        if clamp.residual > 0.0 {
-            clamp.slip *= left / clamp.residual;
-        }
-        clamp.residual = left;
-    }
-    found
 }
 
 /// Takes the results of the model for the type `kind`: the governing bolts
