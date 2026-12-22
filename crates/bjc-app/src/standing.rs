@@ -90,7 +90,7 @@ pub fn of_check(key: &str, kind: &Fastener, limits: &[Limit]) -> Standing {
 }
 
 /// Why the model calculation cannot confirm the loads, or the assumption.
-fn reason(limit: &Limit) -> String {
+pub fn limit_text(limit: &Limit) -> String {
     let name = |name: &str| crate::markup::literal(name);
     match limit {
         Limit::MixedDiameters => tr("standing.mixed").to_string(),
@@ -173,7 +173,7 @@ fn backed(found: Verdict, limits: &[Limit], proofs: &[Proof]) -> Verdict {
         amber(found, "standing.unconfirmed", open)
     };
     judged.details.push(tr("standing.from_model").to_string());
-    judged.details.extend(limits.iter().map(reason));
+    judged.details.extend(limits.iter().map(limit_text));
     judged.details.push(tr("standing.confirm").to_string());
     judged
 }

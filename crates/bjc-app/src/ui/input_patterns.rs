@@ -13,7 +13,7 @@ use bjc_core::validate::Issue;
 use eframe::egui::{self, Ui};
 
 use super::pattern_columns::{cell, layout_values, BOLT_COLUMN};
-use super::{bolt_choice, cells, input_fasteners, list_choice, pattern_wizard};
+use super::{bolt_choice, cells, input_fasteners, list_choice, pattern_wizard, sizing_window};
 use crate::i18n::tr;
 use crate::texts::layout_name;
 
@@ -176,10 +176,9 @@ pub fn show(ui: &mut Ui, joint: &mut Joint, issues: &[Issue]) {
         .horizontal(|ui| {
             let added = cells::add_button(ui);
             let wizard = ui.button(tr("wizard.open"));
-            [
-                added,
-                wizard.on_hover_text(tr("wizard.open_hint")).clicked(),
-            ]
+            let wizard = wizard.on_hover_text(tr("wizard.open_hint")).clicked();
+            sizing_window::button(ui, joint);
+            [added, wizard]
         })
         .inner;
     if added {

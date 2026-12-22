@@ -44,6 +44,7 @@ pub mod replace_file;
 pub mod seat;
 pub mod shank;
 pub mod shearing;
+pub mod sizing;
 mod standard_sizes;
 pub mod strength_class;
 pub mod table;

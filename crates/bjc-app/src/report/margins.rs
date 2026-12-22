@@ -26,7 +26,7 @@ pub(crate) struct Margin {
 }
 
 /// How far the value stands from the required one, as a share of it.
-fn reserve(row: &[Cell]) -> Option<f64> {
+pub(crate) fn reserve(row: &[Cell]) -> Option<f64> {
     // The limit of the open share stands for the mesh, not for a margin.
     if row[QUANTITY] == Cell::Label("sym.opened_share") {
         return None;
@@ -50,7 +50,7 @@ pub(super) fn deciding(row: &[Cell], control: Option<&[Cell]>) -> Option<f64> {
 }
 
 /// The reserve in percent with its sign; a dash where the check has none.
-pub(super) fn text(share: Option<f64>) -> String {
+pub(crate) fn text(share: Option<f64>) -> String {
     let Some(share) = share else {
         return tr("report.no_control").to_string();
     };

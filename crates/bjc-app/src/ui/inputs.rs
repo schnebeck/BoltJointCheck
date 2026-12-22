@@ -19,7 +19,7 @@ use bjc_core::validate::{validate, Section};
 use super::{
     bedded_choice, bolt_places, hint, input_assembly, input_bodies, input_fem, input_hot_bodies,
     input_issues, input_loading, input_loads, input_materials, input_patterns, input_steps,
-    method_choice, pattern_wizard, report_fields,
+    method_choice, pattern_wizard, report_fields, sizing_window,
 };
 use crate::i18n::tr;
 use crate::session::{Selection, Session};
@@ -126,6 +126,7 @@ pub fn show(ui: &mut Ui, session: &mut Session) {
             explained(ui, "input.bolts", "input.bolt_hint", |ui| {
                 input_patterns::show(ui, joint, &issues);
                 pattern_wizard::show(ui, joint);
+                sizing_window::show(ui, joint, session.fem.enabled);
                 bolt_places::show(ui, &joint.bolts(), &joint.fasteners);
                 input_issues::show(ui, &issues, Section::Bolts);
             });

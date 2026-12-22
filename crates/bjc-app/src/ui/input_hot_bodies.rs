@@ -22,6 +22,9 @@ use super::{canvas, cells, hint};
 use crate::i18n::tr;
 
 const UNIT_STRESS: &str = "MPa";
+/// The guide value is rounded down to this step in MPa; it is no more
+/// accurate than that.
+const GUIDE_STEP: f64 = 10.0;
 /// Width of the field for the source of the values.
 const SOURCE_WIDTH: f32 = 300.0;
 
@@ -88,7 +91,8 @@ fn strengths(ui: &mut Ui, body: &mut Body, needed: bjc_core::hot_body::Needed) {
         if let Some(value) = estimate {
             let keys = ["material.estimate", "material.estimate_hint"];
             hinted_row(ui, keys[0], keys[1], UNIT_STRESS, |ui| {
-                ui.weak(derived_text(value));
+                let rounded = (value / GUIDE_STEP).floor() * GUIDE_STEP;
+                ui.weak(derived_text(rounded));
             });
         }
     }

@@ -104,7 +104,7 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
             class_text,
         );
         if let Some(class) = class {
-            input_fastener::set_strength(fastener, class);
+            fastener.set_strength(class);
         }
         label(ui, "bolt.length", "bolt.length_hint");
         cells::number(ui, &mut fastener.bolt_length);
