@@ -164,6 +164,15 @@ pub fn runs(text: &str) -> Vec<Run> {
     runs
 }
 
+/// The text with its marks as they are written and without escapes, for a
+/// place that knows no raised letters.
+pub fn written(text: &str) -> String {
+    let marks = [SUB_MARK, SUPER_MARK];
+    marks.iter().fold(text.to_string(), |text, mark| {
+        text.replace(&format!("{ESCAPE}{mark}"), &mark.to_string())
+    })
+}
+
 /// The text with every mark escaped, for names that are no formulas.
 pub fn literal(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());

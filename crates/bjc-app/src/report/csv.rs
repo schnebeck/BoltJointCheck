@@ -39,11 +39,12 @@ fn separator() -> char {
     }
 }
 
-/// The text of a cell without its marks for subscripts. A minus sign before
-/// a digit becomes the character that a spreadsheet reads as a sign.
+/// The text of a cell, with symbols such as F_Mzul as they are written. A
+/// minus sign before a digit becomes the character that a spreadsheet reads
+/// as a sign.
 fn plain(text: &str) -> String {
-    let flat = markup::flat(text);
-    let mut characters = flat.chars().peekable();
+    let written = markup::written(text);
+    let mut characters = written.chars().peekable();
     let mut found = String::new();
     while let Some(character) = characters.next() {
         let signs = character == MINUS_SIGN;
