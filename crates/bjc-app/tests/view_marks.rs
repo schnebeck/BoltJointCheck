@@ -180,3 +180,17 @@ fn the_window_names_the_loads_and_hides_them_on_demand() {
     assert!(!texts.iter().any(is_force));
     assert_eq!(scales(&texts), hidden);
 }
+
+#[test]
+fn tags_are_readable_on_a_light_ground() {
+    let light = |color: egui::Color32| {
+        let share = |value: u8| (f64::from(value) / 255.0).powf(2.2);
+        0.2126 * share(color.r()) + 0.7152 * share(color.g()) + 0.0722 * share(color.b())
+    };
+    for step in 0..=20 {
+        let color = bolt_marks::ramp(f64::from(step) / 20.0);
+        assert_eq!(bolt_marks::text_color(color, true), color);
+        let contrast = 1.05 / (light(bolt_marks::text_color(color, false)) + 0.05);
+        assert!(contrast >= 4.5, "{step}: {contrast}");
+    }
+}

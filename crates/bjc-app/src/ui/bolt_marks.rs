@@ -45,6 +45,9 @@ const SCALE_SIZE: Vec2 = Vec2::new(14.0, 120.0);
 const SCALE_TITLE: f32 = 28.0;
 const SCALE_CORNER: Vec2 = Vec2::new(-76.0, -34.0);
 const SCALE_STEPS: usize = 24;
+/// Brightness of the text of a tag on a light ground, as a share of its
+/// colour.
+const LIGHT_GROUND_SHARE: f32 = 0.55;
 
 /// Colour at the share `place` between 0 and 1 of the ramp.
 pub fn ramp(place: f64) -> Color32 {
@@ -57,6 +60,16 @@ pub fn ramp(place: f64) -> Color32 {
         (from + (to - from) * blend).round() as u8
     };
     Color32::from_rgb(mix(0), mix(1), mix(2))
+}
+
+/// Colour of the text of a tag: on a light ground the colour of the ramp
+/// is darkened, as its yellow and cyan are hard to read there.
+pub fn text_color(color: Color32, dark_ground: bool) -> Color32 {
+    if dark_ground {
+        return color;
+    }
+    let darker = |channel: u8| (f32::from(channel) * LIGHT_GROUND_SHARE) as u8;
+    Color32::from_rgb(darker(color.r()), darker(color.g()), darker(color.b()))
 }
 
 /// Smallest and largest value.
@@ -187,6 +200,7 @@ pub fn paint(
             painter.line_segment([far, end], Stroke::new(1.0, color));
         }
         let anchor = Align2::LEFT_TOP;
+        let color = text_color(color, visuals.dark_mode);
         taken.push(marks::tag(
             painter, backdrop, area.min, anchor, &text, color,
         ));
