@@ -475,7 +475,7 @@ hardening_hint = "Factor by which the yield point rises after the bolt has been 
 
 [endurance]
 rolled_after = "Thread rolled after heat treatment"
-rolled_after_hint = "Switch on when the thread was rolled only after quenching and tempering (SG). The compressive residual stresses from rolling raise the fatigue limit to σ_ASG = (2 − F_Sm/F_0.2min) · σ_ASV, the more, the smaller the mean bolt load F_Sm. Standard bolts to DIN EN ISO 898-1 are mostly rolled before heat treatment (SV); then leave the box empty (VDI 2230 Part 1, Eq. (171))."
+rolled_after_hint = "Switch on when the thread was rolled only after quenching and tempering (SG). The compressive residual stresses from rolling raise the fatigue limit to σ_ASG = (2 − F_Sm/F_0.2min) · σ_ASV, the more, the smaller the mean bolt load F_Sm. Standard bolts to DIN EN ISO 898-1 are mostly rolled before heat treatment (SV); then leave the box empty (VDI 2230 Part 1, Eq. (171)). Hot-dip galvanised bolts endure about 20 % less than calculated here, HV sets about 10 % and galvanised HV sets about 30 %; keep that much in reserve in R9."
 finite = "Finite life fatigue strength (limited number of cycles)"
 finite_hint = "Switch on when the joint sees fewer than 2 · 10⁶ load cycles in service and the alternating stresses may exceed the fatigue limit. The strength then rises with ³√(N_D/N_Z) for bolts rolled before and with ⁶√(N_D/N_Z) for bolts rolled after heat treatment, N_D = 2 · 10⁶ (VDI 2230 Part 1, Eq. (173) and (174))."
 cycles = "Number of load cycles N_Z"

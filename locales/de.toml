@@ -474,7 +474,7 @@ hardening_hint = "Um so viel steigt die Streckgrenze, wenn die Schraube beim Anz
 
 [endurance]
 rolled_after = "Gewinde schlussgewalzt (nach dem Vergüten gerollt)"
-rolled_after_hint = "Einschalten, wenn das Gewinde erst nach dem Vergüten gerollt wurde (SG). Die Druckeigenspannungen aus dem Rollen erhöhen die Dauerhaltbarkeit auf σ_ASG = (2 − F_Sm/F_0,2min) · σ_ASV, umso mehr, je kleiner die mittlere Schraubenkraft F_Sm ist. Genormte Schrauben nach DIN EN ISO 898-1 sind meist schlussvergütet (SV); dann bleibt das Häkchen aus (VDI 2230 Blatt 1, Gl. (171))."
+rolled_after_hint = "Einschalten, wenn das Gewinde erst nach dem Vergüten gerollt wurde (SG). Die Druckeigenspannungen aus dem Rollen erhöhen die Dauerhaltbarkeit auf σ_ASG = (2 − F_Sm/F_0,2min) · σ_ASV, umso mehr, je kleiner die mittlere Schraubenkraft F_Sm ist. Genormte Schrauben nach DIN EN ISO 898-1 sind meist schlussvergütet (SV); dann bleibt das Häkchen aus (VDI 2230 Blatt 1, Gl. (171)). Feuerverzinkte Schrauben halten etwa 20 % weniger aus als hier gerechnet, HV-Garnituren etwa 10 %, feuerverzinkte HV-Garnituren etwa 30 %; diesen Abzug in R9 als Reserve lassen."
 finite = "Zeitfestigkeit (begrenzte Zahl von Schwingspielen)"
 finite_hint = "Einschalten, wenn die Verbindung im Betrieb weniger als 2 · 10⁶ Schwingspiele erträgt und die Ausschläge größer als die Dauerhaltbarkeit sein dürfen. Die Festigkeit steigt dann mit ³√(N_D/N_Z) bei schlussvergüteten und mit ⁶√(N_D/N_Z) bei schlussgewalzten Schrauben, N_D = 2 · 10⁶ (VDI 2230 Blatt 1, Gl. (173) und (174))."
 cycles = "Zahl der Schwingspiele N_Z"
