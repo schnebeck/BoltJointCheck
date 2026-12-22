@@ -204,7 +204,7 @@ program, so you can tell whether a report belongs to the file in front of you.
   most loaded bolt, BoltJointCheck with a solid bolt of nominal diameter comes
   within 5 % of its additional bolt force and within 6 % of its bending
   moments.
-- **Tests:** more than seven hundred automated tests cover the formulas, the
+- **Tests:** more than eight hundred automated tests cover the formulas, the
   mesher, the solver and the user interface.
 
 ## Limits
