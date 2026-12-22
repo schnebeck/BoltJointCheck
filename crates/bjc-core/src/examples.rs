@@ -26,6 +26,7 @@ fn block(name: &str, size: [f64; 2], thickness: f64) -> Body {
         groove: None,
         temperature: crate::model::ROOM_TEMPERATURE,
         modulus_hot: None,
+        hot: Default::default(),
     }
 }
 

@@ -9,10 +9,9 @@
 
 use bjc_core::data::materials;
 use bjc_core::material::Material;
-use bjc_core::model::{Body, ROOM_TEMPERATURE};
+use bjc_core::model::Body;
 use eframe::egui::{self, Ui};
 
-use super::input_eccentric::guideline;
 use super::{canvas, cells, list_choice};
 use crate::i18n::{fill, tr};
 
@@ -75,6 +74,8 @@ fn row(ui: &mut Ui, index: usize, body: &mut Body, others: &[(String, Material)]
     cells::number(ui, &mut body.temperature);
     if let Some(taken) = take_menu(ui, others) {
         *material = taken;
+        // Stated strengths in the heat belong to the material before.
+        body.hot = Default::default();
     }
     ui.end_row();
 }
@@ -129,29 +130,6 @@ pub fn show(ui: &mut Ui, bodies: &mut [Body]) {
             let mut others = all.clone();
             others.remove(index);
             row(ui, index, body, &others);
-        }
-    });
-    hot_moduli(ui, bodies);
-}
-
-/// E_PT of every body away from room temperature or with an own value:
-/// the value that follows, or the own one.
-fn hot_moduli(ui: &mut Ui, bodies: &mut [Body]) {
-    let warm = |body: &Body| body.temperature != ROOM_TEMPERATURE || body.modulus_hot.is_some();
-    if !bodies.iter().any(warm) {
-        return;
-    }
-    ui.label(tr("material.hot_title"));
-    egui::Grid::new("hot_moduli").striped(true).show(ui, |ui| {
-        for (index, body) in bodies.iter_mut().enumerate() {
-            if !warm(body) {
-                continue;
-            }
-            canvas::body_label(ui, index, &body.name);
-            ui.end_row();
-            let derived = body.derived_hot_modulus();
-            let keys = ["material.modulus_hot", "material.modulus_hot_hint"];
-            guideline(ui, keys, &mut body.modulus_hot, Some(derived), UNIT_STRESS);
         }
     });
 }

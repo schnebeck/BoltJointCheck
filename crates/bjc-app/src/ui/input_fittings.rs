@@ -9,10 +9,11 @@
 
 use bjc_core::fastener::Fastener;
 use bjc_core::fittings::{NutClass, Turned, Washer};
+use bjc_core::hot_body::is_hot;
 use eframe::egui::{self, Ui};
 
 use super::input_assembly::{choice, coarse};
-use super::{hint, norm_marks};
+use super::{hint, input_hot_bodies, norm_marks};
 use crate::i18n::tr;
 use crate::texts::turned_text;
 
@@ -77,6 +78,8 @@ fn tapped(ui: &mut Ui, fastener: &mut Fastener) {
 struct Normed<'a> {
     washer: Option<&'a Washer>,
     taken: bool,
+    /// The bolt and its washers run above room temperature.
+    hot: bool,
 }
 
 fn washer(
@@ -95,7 +98,7 @@ fn washer(
     };
     ui.indent(key, |ui| {
         egui::Grid::new(key).striped(true).show(ui, |ui| {
-            let taken = normed.taken;
+            let Normed { taken, hot, .. } = normed;
             let inner = normed.washer.map(|twin| twin.inner);
             let outer = normed.washer.map(|twin| twin.outer);
             let thickness = normed.washer.map(|twin| twin.thickness);
@@ -128,6 +131,14 @@ fn washer(
                 UNIT_STRESS,
                 &mut washer.limit_pressure,
             );
+            if hot || washer.limit_pressure_hot.is_some() {
+                let keys = [
+                    "assembly.washer_limit_hot",
+                    "assembly.washer_limit_hot_hint",
+                ];
+                let value = &mut washer.limit_pressure_hot;
+                input_hot_bodies::strength(ui, keys, value, None);
+            }
             let modulus = &mut washer.modulus;
             coarse(ui, "assembly.washer_modulus", UNIT_STRESS, modulus);
         });
@@ -149,9 +160,11 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, through: bool, limits: [f64; 2
     }
     let diameter = fastener.diameter;
     let taken = fastener.standard;
+    let hot = is_hot(fastener.temperature);
     let normed = Normed {
         washer: twin.and_then(|twin| twin.washer_head.as_ref()),
         taken,
+        hot,
     };
     let head = &mut fastener.washer_head;
     washer(
@@ -165,6 +178,7 @@ pub fn show(ui: &mut Ui, fastener: &mut Fastener, through: bool, limits: [f64; 2
         let normed = Normed {
             washer: twin.and_then(|twin| twin.washer_nut.as_ref()),
             taken,
+            hot,
         };
         let nut = &mut fastener.washer_nut;
         washer(

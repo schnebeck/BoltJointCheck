@@ -39,7 +39,10 @@
 //! (223), see `crate::shearing`. Every clamped body carries the whole
 //! F_Qmax; the body with the internal thread of a tapped thread joint
 //! holds the bolt in its thread and is left out, and so is a body whose
-//! material has no proof stress.
+//! material has no proof stress. The bolt presses on the wall in service, so
+//! the proof stress is that at the operating temperature. A body for which
+//! it is not known is held against the value at room temperature and counts
+//! as unproven, see `crate::hot_body`.
 
 use crate::assembly::JointKind;
 use crate::calc::rigid::distribute;
@@ -96,6 +99,10 @@ pub struct Shear {
     pub interaction: Option<f64>,
     /// Hole wall with the smallest safety; none without a clamped body.
     pub bearing: Option<HoleBearing>,
+    /// Largest of the proof stresses that the hot bodies need whose value
+    /// at the operating temperature is not known; none without such a body
+    /// and for one that fails without it.
+    pub unproven_proof: Option<f64>,
 }
 
 /// Depths of the interfaces below the head bearing surface: between two
@@ -127,13 +134,13 @@ fn section(fastener: &Fastener, thread: &Thread, depth: f64) -> (f64, f64) {
     (diameter, CrossSection { diameter, bore }.area())
 }
 
-/// Hole wall of the clamped body with the smallest safety.
-fn hole_bearing(
+/// Hole walls of the clamped bodies.
+fn hole_bearings(
     joint: &Joint,
     fastener: &Fastener,
     diameter: f64,
     [load, factor]: [f64; 2],
-) -> Option<HoleBearing> {
+) -> Vec<HoleBearing> {
     let bolt_proof = fastener.working_proof_stress();
     let unclamped = match joint.assembly.joint_kind {
         JointKind::Through => 0,
@@ -143,7 +150,8 @@ fn hole_bearing(
     let sunk = fastener.sunk_depth();
     let bearing = |(index, body): (usize, &crate::model::Body)| {
         let thickness = body.thickness - if index == top { sunk } else { 0.0 };
-        let proof_stress = body.material.known_proof_stress()?.min(bolt_proof);
+        let cold = body.material.known_proof_stress()?;
+        let proof_stress = body.working_proof_stress().unwrap_or(cold).min(bolt_proof);
         Some(HoleBearing {
             body: index,
             thickness,
@@ -153,9 +161,19 @@ fn hole_bearing(
         })
     };
     let bodies = joint.bodies.iter().enumerate().skip(unclamped);
-    bodies
-        .filter_map(bearing)
-        .min_by(|a, b| a.safety.total_cmp(&b.safety))
+    bodies.filter_map(bearing).collect()
+}
+
+/// Largest proof stress that a hole wall needs whose body has no known
+/// value at its operating temperature and holds with that of room
+/// temperature.
+fn unproven_proof(joint: &Joint, walls: &[HoleBearing]) -> Option<f64> {
+    let open = walls.iter().filter(|wall| {
+        let known = joint.bodies[wall.body].working_proof_stress().is_some();
+        !known && wall.safety >= 1.0
+    });
+    open.map(|wall| wall.proof_stress / wall.safety)
+        .max_by(f64::total_cmp)
 }
 
 /// Interaction of Eq. (221) with the ratios `ratios` of axial and
@@ -206,6 +224,8 @@ pub fn shear(
     let ratios = [bolt_load / yield_load, SHEAR_SAFETY_REQUIRED / safety];
     let single = joint.bolts().len() == 1 && planes == 1;
     let factor = fastener.shearing.bearing_factor(single);
+    let walls = hole_bearings(joint, fastener, diameter, [load, factor]);
+    let by_safety = |a: &HoleBearing, b: &HoleBearing| a.safety.total_cmp(&b.safety);
     Some(Shear {
         bolt,
         load,
@@ -217,7 +237,8 @@ pub fn shear(
         reduction,
         safety,
         interaction: interaction(ratios),
-        bearing: hole_bearing(joint, fastener, diameter, [load, factor]),
+        unproven_proof: unproven_proof(joint, &walls),
+        bearing: walls.into_iter().min_by(by_safety),
     })
 }
 

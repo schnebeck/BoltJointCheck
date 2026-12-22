@@ -7,8 +7,8 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use bjc_core::assembly::{HeadKind, StrengthClass};
-use bjc_core::data::{strength, thread};
+use bjc_core::assembly::HeadKind;
+use bjc_core::data::thread;
 use bjc_core::fastener::Fastener;
 use bjc_core::model::ROOM_TEMPERATURE;
 use bjc_core::seat::{set_seat, Seat};
@@ -131,24 +131,6 @@ fn thermal(ui: &mut Ui, fastener: &mut Fastener) {
         let keys = ["assembly.bolt_proof_hot", "assembly.bolt_proof_hot_hint"];
         let proof = &mut fastener.proof_stress_hot;
         guideline(ui, keys, proof, derived, UNIT_STRESS);
-    }
-}
-
-/// Sets the property class or the material. Where the elastic data differ
-/// from those of the class before, modulus and expansion coefficient of the
-/// bolt become those of its material.
-pub(super) fn set_strength(fastener: &mut Fastener, class: StrengthClass) {
-    let elastic = |class| {
-        [
-            strength::bolt_modulus(class),
-            strength::bolt_expansion(class),
-        ]
-    };
-    let before = elastic(fastener.strength);
-    fastener.strength = class;
-    if elastic(class) != before {
-        fastener.modulus_bolt = strength::bolt_modulus(class);
-        fastener.expansion = strength::bolt_expansion(class);
     }
 }
 

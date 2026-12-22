@@ -42,6 +42,7 @@ fn new_body(bodies: &[Body]) -> Body {
             groove: None,
             temperature: bjc_core::model::ROOM_TEMPERATURE,
             modulus_hot: None,
+            hot: Default::default(),
         },
     }
 }

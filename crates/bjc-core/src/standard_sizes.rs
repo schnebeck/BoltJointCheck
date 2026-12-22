@@ -68,7 +68,10 @@ impl Fastener {
             return;
         }
         for washer in self.washer_head.iter_mut().chain(&mut self.washer_nut) {
-            *washer = Washer::for_size(d, washer.limit_pressure);
+            *washer = Washer {
+                limit_pressure_hot: washer.limit_pressure_hot,
+                ..Washer::for_size(d, washer.limit_pressure)
+            };
         }
     }
 }

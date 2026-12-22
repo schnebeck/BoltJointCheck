@@ -99,11 +99,15 @@ fn governing(result: &Verification, key: &str) -> Governing {
         "sym.opening_ratio" => known(result.lifting.and_then(|found| found.bolt)),
         "sym.yield_safety" => known(result.checks.loads.tension_bolt),
         "sym.head_safety" => known(result.checks.loads.load_bolt),
-        "sym.pressure_safety" => known(result.checks.loads.pressing_bolt),
+        "sym.pressure_safety" | "sym.pressure_needed" => known(result.checks.loads.pressing_bolt),
         "sym.fatigue_safety" => known(result.checks.swing_bolt),
-        "sym.nut_class" | "sym.engagement_ratio" | "sym.slip_global" => Governing::Every,
+        "sym.nut_class" | "sym.engagement_ratio" | "sym.engagement_needed" | "sym.slip_global" => {
+            Governing::Every
+        }
         "sym.slip_safety" => slip_bolt(result),
-        "sym.shear_safety" | "sym.shear_interaction" | "sym.hole_safety" => shear_bolt(result),
+        "sym.shear_safety" | "sym.shear_interaction" | "sym.hole_safety" | "sym.hole_needed" => {
+            shear_bolt(result)
+        }
         "sym.clamp_residual_min" => {
             let residual = result.taken.as_ref().and_then(|taken| taken.residual);
             residual.map_or(Governing::Unknown, |(bolt, _)| Governing::One(bolt))
@@ -129,7 +133,9 @@ fn required(result: &Verification, key: &str) -> Cell {
                 Cell::AtLeast(demand.clamp_required)
             }),
         "sym.opened_share" => Cell::AtMost(supplied_report::PERCENT * OPENED_LIMIT),
-        "sym.nut_class" => Cell::text(""),
+        "sym.nut_class" | "sym.pressure_needed" | "sym.engagement_needed" | "sym.hole_needed" => {
+            Cell::text("")
+        }
         _ => Cell::AtLeast(1.0),
     }
 }
@@ -140,6 +146,7 @@ fn has_verdict(row: &[Cell]) -> bool {
         "verdict.failed",
         "verdict.below_required",
         "verdict.partly_open",
+        "verdict.unproven",
     ];
     matches!(row.last(), Some(Cell::Label(key)) if verdicts.contains(key))
 }

@@ -13,11 +13,12 @@
 //! verdict counts them over all calculations, the one with the loads of
 //! the finite element method included. It is passed when every row holds,
 //! warned with those rows named when some stay under the required value,
-//! failed with the failing rows named when one does not hold, and failed
-//! as well when a calculation broke off. Rows without a verdict, such as
-//! those without a load, do not count. The table of the checks holds every
-//! check once; the rows of the other tables name the places that fail and
-//! are not counted again.
+//! warned as well while a check in service lacks a strength at the
+//! operating temperature, failed with the failing rows named when one does
+//! not hold, and failed as well when a calculation broke off. Rows without
+//! a verdict, such as those without a load, do not count. The table of the
+//! checks holds every check once; the rows of the other tables name the
+//! places that fail and are not counted again.
 
 use bjc_core::coverage::limits;
 use bjc_core::table::{Cell, ResultTable};
@@ -36,6 +37,8 @@ pub const FAILED: &str = "verdict.failed";
 pub const WARNED: &str = "verdict.below_required";
 /// The working loads open a part of the interface.
 pub const PARTLY_OPEN: &str = "verdict.partly_open";
+/// A check in service lacks a strength at the operating temperature.
+pub const UNPROVEN: &str = "verdict.unproven";
 /// Start of the keys of this section, which also state why a step has no value.
 pub const SECTION: &str = "verdict.";
 /// Title of the table that holds every check once.
@@ -69,7 +72,7 @@ pub struct Verdict {
 
 /// Whether a cell asks for a judgement although the row does not fail.
 pub fn is_warning(cell: &Cell) -> bool {
-    matches!(cell, Cell::Label(key) if [WARNED, PARTLY_OPEN].contains(key))
+    matches!(cell, Cell::Label(key) if [WARNED, PARTLY_OPEN, UNPROVEN].contains(key))
 }
 
 /// Whether a cell tells the outcome of its row.
@@ -108,6 +111,8 @@ struct Tally {
     warned: Vec<String>,
     /// A row reports that the working loads open the interface.
     opened: bool,
+    /// Number of the checks that lack a strength.
+    unproven: usize,
     broken: bool,
     pending: bool,
 }
@@ -126,6 +131,9 @@ impl Tally {
                     self.failed.push(line());
                 }
                 self.opened |= row.contains(&Cell::Label(PARTLY_OPEN));
+                if row.contains(&Cell::Label(UNPROVEN)) {
+                    self.unproven += count;
+                }
                 if row.iter().any(is_warning) {
                     self.warned_count += count;
                     self.warned.push(line());
@@ -224,7 +232,11 @@ fn counted(session: &Session, checked: &Checked) -> Option<Verdict> {
     if !tally.warned.is_empty() {
         let counts = [tally.warned_count.to_string(), total.to_string()];
         let mut lines = tally.warned;
-        let headline = if tally.opened {
+        let headline = if tally.unproven > 0 {
+            lines.push(tr("verdict.unproven_next").to_string());
+            let open = tally.unproven.to_string();
+            fill("verdict.some_unproven", &[&open, &counts[1]])
+        } else if tally.opened {
             lines.push(tr("verdict.opened_limit").to_string());
             tr("verdict.some_opened").to_string()
         } else {

@@ -130,11 +130,20 @@ fn plain(name: &str) -> String {
     kept.flat_map(char::to_lowercase).collect()
 }
 
-/// The material whose symbol or material number is `name`, ignoring
-/// spaces and case.
-pub fn by_name(name: &str) -> Option<Material> {
+/// The entry whose symbol or material number is `name`, ignoring spaces
+/// and case.
+fn index_of(name: &str) -> Option<usize> {
     let wanted = plain(name);
     let known = |names: &[&str; 2]| names.iter().any(|n| !n.is_empty() && plain(n) == wanted);
-    let index = NAMES.iter().position(known)?;
-    material(index)
+    NAMES.iter().position(known)
+}
+
+/// The material whose symbol or material number is `name`.
+pub fn by_name(name: &str) -> Option<Material> {
+    material(index_of(name)?)
+}
+
+/// Material number of the material `name`.
+pub fn number_of(name: &str) -> Option<&'static str> {
+    index_of(name).map(|index| NAMES[index][1])
 }

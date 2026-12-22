@@ -51,6 +51,7 @@ pub mod samples;
 pub mod session;
 mod session_fem;
 mod session_files;
+pub mod sizing;
 pub mod speed;
 pub mod standing;
 pub mod texts;

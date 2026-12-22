@@ -217,6 +217,7 @@ fn verify_variant(
         let values = [resilience.clamp_length, preload.permitted];
         let found = engagement::engagement(joint, kind, &thread, values)?;
         checks.engagement = Some(found);
+        checks.engagement_unproven = engagement::unproven_shear(joint, kind, &thread, values);
     }
     let outer = match supplied {
         None => bolt_outer::summary(&diameters, &points),

@@ -145,6 +145,30 @@ fn bolt_expansion() -> f64 {
 }
 
 impl Fastener {
+    /// Sets the property class or the material. Where the elastic data differ
+    /// from those of the class before, modulus and expansion coefficient of
+    /// the bolt become those of its material. Values that the user stated
+    /// for the operating temperature belong to the class before and go.
+    pub fn set_strength(&mut self, class: StrengthClass) {
+        if class == self.strength {
+            return;
+        }
+        let elastic = |class| {
+            [
+                strength::bolt_modulus(class),
+                strength::bolt_expansion(class),
+            ]
+        };
+        let before = elastic(self.strength);
+        self.strength = class;
+        self.modulus_hot = None;
+        self.proof_stress_hot = None;
+        if elastic(class) != before {
+            self.modulus_bolt = strength::bolt_modulus(class);
+            self.expansion = strength::bolt_expansion(class);
+        }
+    }
+
     /// E_ST: the own value, or E_S with a decrease after Table A10.
     pub fn hot_modulus(&self) -> f64 {
         self.modulus_hot

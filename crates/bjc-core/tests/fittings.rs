@@ -99,6 +99,7 @@ fn thin_wide_washer_spreads_no_further_than_its_rim() {
         thickness: 3.0,
         limit_pressure: WASHER_LIMIT,
         modulus: 205_000.0,
+        limit_pressure_hot: None,
     };
     joint.fasteners[0].washer_head = Some(washer);
     let checks = verify(&joint).unwrap().checks;

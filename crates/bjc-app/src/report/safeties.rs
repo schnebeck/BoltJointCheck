@@ -33,11 +33,13 @@ const BOLT: usize = 6;
 /// Decimal places of the values; bounds have their own format.
 const DECIMALS: usize = 3;
 
-/// The value with the unit behind it, where it has one.
+/// The value with the unit behind it, where it has one; an empty cell stays
+/// empty.
 fn with_unit(value: &Cell, unit: &Cell) -> String {
     let text = cell_text(value, DECIMALS);
     match cell_text(unit, 0).as_str() {
         "" => text,
+        _ if text.is_empty() => text,
         unit => format!("{text}{NARROW_SPACE}{unit}"),
     }
 }

@@ -7,32 +7,38 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Bodies count with their strengths at room temperature. Bolts of DIN EN
-//! ISO 898-1:2013-05 serve from -50 degC to +150 degC (section 1, note 1);
-//! up to 150 degC no harmful change of their mechanical properties is known
-//! (Annex B). Outside this range the input check warns for every body, and
-//! for a bolt below it or where no strength at its temperature is known.
-//! Steel relaxes noticeably from about 240 degC on (VDI 2230 Blatt
-//! 1:2015-11, 5.4.2.2); no check takes the loss of preload off.
+//! Bolts of DIN EN ISO 898-1:2013-05 serve from -50 degC to +150 degC
+//! (section 1, note 1); up to 150 degC no harmful change of their mechanical
+//! properties is known (Annex B). The input check warns for every part below
+//! this range and for a bolt whose strength at its temperature is not
+//! known; `hot_body` looks at the strengths of the bodies. Structural and
+//! tempering steels relax noticeably from about 240 degC on, aluminium
+//! alloys from about 160 degC (VDI 2230 Blatt 1:2015-11, 5.4.2.2); no check
+//! takes the loss of preload off.
 
 use super::{Issue, IssueKind};
 use crate::data::hot_strength;
 use crate::data::strength::proof_stress;
 use crate::fastener::Fastener;
-use crate::model::{Joint, ROOM_TEMPERATURE};
+use crate::model::{Body, Joint, ROOM_TEMPERATURE};
 
-/// Range of operating temperatures in degC without a warning.
-pub const TEMPERATURE_RANGE: [f64; 2] = [-50.0, 150.0];
-/// Temperature in degC from which the preload of steel bolts drops with time.
+/// Lowest operating temperature in degC without a warning.
+pub const LOWEST_TEMPERATURE: f64 = -50.0;
+/// Temperatures in degC from which the preload drops with time by creep of
+/// steel and of light alloys.
 const RELAXATION: f64 = 240.0;
+const RELAXATION_LIGHT: f64 = 160.0;
+/// Young's modulus in N/mm^2 below which a metal counts as a light alloy:
+/// aluminium has 70 000 to 75 000, magnesium 45 000, cast iron and titanium
+/// from 110 000 (Table A9).
+const LIGHT_MODULUS: f64 = 90_000.0;
 
-/// The limit of the range that `temperature` passes; none inside it.
-fn passed_limit(temperature: f64) -> Option<f64> {
-    let [low, high] = TEMPERATURE_RANGE;
-    if temperature < low {
-        return Some(low);
-    }
-    (temperature > high).then_some(high)
+/// The preload of a body that creeps.
+fn body_relaxation(body: &Body) -> Option<Issue> {
+    let light = body.material.modulus < LIGHT_MODULUS;
+    let from = if light { RELAXATION_LIGHT } else { RELAXATION };
+    let issue = Issue::new(IssueKind::BodyRelaxation, &body.name, "");
+    (body.temperature >= from).then(|| issue.with([body.temperature, from]))
 }
 
 /// The strength of the bolt at its operating temperature.
@@ -48,10 +54,10 @@ fn bolt(fastener: &Fastener, issues: &mut Vec<Issue>) {
     let known = fastener
         .proof_stress_hot
         .or(fastener.derived_hot_proof_stress());
-    if temperature < TEMPERATURE_RANGE[0] {
+    if temperature < LOWEST_TEMPERATURE {
         report(
             IssueKind::BoltTemperature,
-            [temperature, TEMPERATURE_RANGE[0]],
+            [temperature, LOWEST_TEMPERATURE],
         );
     } else if known.is_none() {
         let limit = hot_strength::limit(fastener.strength, fastener.diameter);
@@ -80,10 +86,11 @@ pub fn check(joint: &Joint, issues: &mut Vec<Issue>) {
             let issue = Issue::new(IssueKind::HotModulus, &body.name, "");
             issues.push(issue.with([modulus, 0.0]));
         }
-        if let Some(limit) = passed_limit(body.temperature) {
+        if body.temperature < LOWEST_TEMPERATURE {
             let issue = Issue::new(IssueKind::BodyTemperature, &body.name, "");
-            issues.push(issue.with([body.temperature, limit]));
+            issues.push(issue.with([body.temperature, LOWEST_TEMPERATURE]));
         }
+        issues.extend(body_relaxation(body));
     }
     for kind in joint.used_fasteners() {
         let fastener = &joint.fasteners[kind];

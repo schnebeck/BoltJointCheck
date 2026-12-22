@@ -47,6 +47,7 @@ fn body(shape: ShapeKind, sizes: [f64; 2], thickness: f64) -> Body {
         groove: None,
         temperature: bjc_core::model::ROOM_TEMPERATURE,
         modulus_hot: None,
+        hot: Default::default(),
     }
 }
 
