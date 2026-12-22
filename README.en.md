@@ -126,6 +126,15 @@ are hidden to show the holes and bearing faces.
 - **Bolts in the heat:** away from 20 °C the checks on yielding and shearing
   use the proof stress at service temperature, from DIN EN 10269 for the named
   materials and from DIN EN ISO 3506-1 for stainless classes.
+- **Parts in the heat:** VDI 2230 gives material limits for room temperature
+  only. Above 35 °C you enter what the parts and washers withstand at service
+  temperature, along with the source, and the report prints both. Leave a
+  value out and the check stays open instead of passing; it then tells you
+  how strong the material has to be.
+- **Sizing the bolt:** one click verifies the joint with every standard size
+  and class, names the smallest bolt of each class that passes and lays your
+  choice next to the present bolt, check by check. Hole, head, nut and
+  washers come from the standards, and the length follows the parts.
 - **Bolt row on an elastic foundation:** VDI 2230 Part 2, section 6.4.5.
   The flange over a row of bolts is a beam carried by the bolts as springs.
 - **Finite elements:** an elastic model of the clamped bodies with contact
@@ -217,9 +226,10 @@ program, so you can tell whether a report belongs to the file in front of you.
   model.
 - **Heat:** steel bolts of the property classes have standard strengths up to
   150 °C, titanium only at 20 °C. Beyond that the input check asks for a value
-  of your own. The bodies always count with their strength at room
-  temperature, and the slow loss of preload by creep and relaxation, which
-  matters for steel from about 240 °C, is not included. For shearing in the
+  of your own. For the bodies no standard gives a limiting surface pressure in
+  the heat, so that figure has to come from a test or the maker. The slow loss
+  of preload by creep and relaxation is not included; it matters for aluminium
+  from about 160 °C and for steel from about 240 °C. For shearing in the
   heat the shear strength is assumed to fall as the proof stress does.
 - **Rigid load face:** the face where the loads enter the FE model stays
   plane and rigid. A softer adjoining part in reality spreads the load less

@@ -13,7 +13,7 @@ exist. Its numbers only carry weight when four things hold:
 
 This guide works through these points with three examples. All of them ship
 with the program: load them through **File → Samples**, or open the project files in the
-folder `samples/`. The numbers quoted here are what version 2.7.0 calculates
+folder `samples/`. The numbers quoted here are what version 2.8.0 calculates
 for those files. The labels are those of the English interface; under
 **Settings** the program switches to German as well.
 
@@ -57,6 +57,7 @@ VDI 2230 Part 1.
 | Load introduction factor n | load introduction and clamp load | Where the load enters the plates. Without your input the check takes n = 1 for the additional bolt force and n = 0 for the clamp load, both on the safe side and often far from it. Table 2 of Part 1 is closer, but needs the joint type. |
 | Point of load application | loads | Its height y above the interface turns a transverse force into a bending moment. A misplaced point shifts the forces of every bolt. |
 | Limiting surface pressure p_G | materials | Under head and nut; with soft materials often the tightest check (R10). |
+| Strength in service p_G,T, R_m,T, τ_B,T, R_p0.2/T | materials, appears above 35 °C | VDI 2230 has no hot values. Without a backed figure the check stays open, and the result says how much the material must withstand: exactly the question to put to its maker. |
 
 ## Example 1: a bolt pattern under an oblique force
 
@@ -123,6 +124,14 @@ model, less than the 1.48 of rigid-body mechanics. Rigid-body mechanics
 alone would have overstated the margin by more than 10 %. Had you asked
 for S_G,erf = 1.4, the joint would pass the rigid-body check and fail the
 model.
+
+**Would a smaller bolt do?** Click “Size the bolt …” below the bolt patterns
+and the program works through all sizes and classes for this joint. M12 is the
+smallest that passes in 8.8. In 10.9 an M10 is enough, with 16.1 % left on its
+tightest check. Bigger is not always better: M12 in 10.9 fails, because its
+higher preload presses the plates under the head beyond p_G (R10). The table
+uses rigid-body loads, so repeat the finite element run of step 2 once you
+have switched bolts.
 
 ## Example 2: a torque carried by friction alone
 

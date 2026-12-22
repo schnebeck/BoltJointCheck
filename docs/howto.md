@@ -15,7 +15,7 @@ ist ein Ergebnis erst, wenn vier Dinge zusammenkommen:
 Diese Anleitung geht die vier Punkte an drei Beispielen durch. Alle drei
 stecken im Programm und lassen sich über **Datei → Beispiele** laden; die
 Projektdateien liegen auch im Ordner `samples/`. Die Zahlen unten hat
-Version 2.7.0 mit diesen Dateien gerechnet.
+Version 2.8.0 mit diesen Dateien gerechnet.
 
 ## Der Ablauf in Kürze
 
@@ -58,6 +58,7 @@ die Tabellen von VDI 2230 Blatt 1.
 | Krafteinleitungsfaktor n | Krafteinleitung und Klemmkraft | Wo die Last in die Platten eintritt. Ohne Vorgabe rechnet der Nachweis die Schraubenzusatzkraft mit n = 1 und die Klemmkraft mit n = 0: beides liegt auf der sicheren Seite, oft weit. Tabelle 2 von Blatt 1 ist genauer, braucht aber den Verbindungstyp. |
 | Angriffspunkt der Lasten | Lasten | Die Höhe y über der Trennfuge macht aus einer Querkraft ein Biegemoment. Ein falsch gesetzter Punkt verschiebt die Kräfte aller Schrauben. |
 | Grenzflächenpressung p_G | Werkstoffe der Körper | Unter Kopf und Mutter; bei weichen Werkstoffen oft der knappste Nachweis (R10). |
+| Festigkeit im Betrieb p_G,T, R_m,T, τ_B,T, R_p0,2/T | Werkstoffe der Körper, erscheint über 35 °C | VDI 2230 nennt keine Warmwerte. Ohne belegten Wert bleibt der Nachweis offen; das Ergebnis sagt, was der Werkstoff mindestens leisten muss. Damit lässt sich gezielt beim Hersteller fragen. |
 
 ## Beispiel 1: Ein Schraubenfeld unter schräger Kraft
 
@@ -131,6 +132,15 @@ Starrkörpermechanik. Ein Nachweis allein nach Starrkörpermechanik hätte
 die Gleitreserve hier um gut 10 % überschätzt. Bei einer Forderung von
 S_G,erf = 1,4 bestünde die Verbindung starr gerechnet, mit dem Modell
 nicht.
+
+**Geht es auch kleiner?** „Schraube auslegen …“ unter den Lochbildern
+rechnet dieselbe Verbindung mit allen Größen und Klassen. In 8.8 ist M12 die
+kleinste Schraube, die besteht; in 10.9 genügt M10, mit einer kleinsten
+Reserve von 16,1 %. Eine größere Schraube ist nicht immer besser: M12 in 10.9
+fällt durch, weil ihre höhere Vorspannkraft die Platten unter dem Kopf mit
+mehr als p_G drückt (R10). Der Vergleich rechnet mit der
+Starrkörpermechanik; nach dem Übernehmen gehört die FE-Rechnung aus Schritt 2
+wiederholt.
 
 ## Beispiel 2: Ein Drehmoment, das nur die Reibung trägt
 

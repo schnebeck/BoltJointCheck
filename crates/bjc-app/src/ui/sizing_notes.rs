@@ -20,18 +20,16 @@ use super::sizing_window::Sheet;
 use crate::i18n::{fill, tr};
 use crate::sizing::{self, State};
 use crate::standing;
-use crate::texts::size_name;
 
 /// The smallest size of every class that passes, in one line.
 pub(super) fn suggestion(sheet: &Sheet) -> String {
     let mut found = Vec::new();
     let mut unproven = false;
-    for (column, class) in sheet.classes.iter().enumerate() {
+    for column in 0..sheet.classes.len() {
         if let Some((row, _)) = sizing::smallest(&sheet.grid, column) {
             let variant = &sheet.grid[row][column];
             unproven |= variant.state == State::Unproven;
-            let size = size_name(variant.diameter);
-            found.push(fill("sizing.smallest", &[class.designation(), &size]));
+            found.push(variant.name());
         }
     }
     if found.is_empty() {
