@@ -72,14 +72,20 @@ pub fn is_warning(cell: &Cell) -> bool {
     matches!(cell, Cell::Label(key) if [WARNED, PARTLY_OPEN].contains(key))
 }
 
-/// The texts that name a row: its cells up to the first number, such as
-/// the step and the quantity or the face of a bearing.
+/// Whether a cell tells the outcome of its row.
+fn is_outcome(cell: &Cell) -> bool {
+    matches!(cell, Cell::Label(key) if [FULFILLED, FAILED].contains(key)) || is_warning(cell)
+}
+
+/// The texts that name a row: its cells up to the first number or up to
+/// the outcome, such as the step and the quantity or the face of a bearing.
 fn naming(row: &[Cell]) -> String {
     let leading = row
         .iter()
-        .take_while(|cell| !matches!(cell, Cell::Number(_)));
-    let texts: Vec<String> = leading.map(|cell| cell_text(cell, 0)).collect();
-    texts.join(" ")
+        .take_while(|cell| !matches!(cell, Cell::Number(_)) && !is_outcome(cell));
+    let texts = leading.map(|cell| cell_text(cell, 0));
+    let named: Vec<String> = texts.filter(|text| !text.is_empty()).collect();
+    named.join(" ")
 }
 
 /// The check of a row with the table it stands in. The checks of a joint

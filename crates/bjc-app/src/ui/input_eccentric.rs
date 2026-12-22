@@ -26,6 +26,8 @@ use super::{cells, eccentric_sketch, hint};
 use crate::i18n::tr;
 use crate::texts::plain_number;
 
+/// Derived values from here on show no decimals.
+const WHOLE_FROM: f64 = 1000.0;
 const UNIT_LENGTH: &str = "mm";
 const NMM_PER_NM: f64 = 1000.0;
 
@@ -142,7 +144,7 @@ pub(super) fn guideline(
         match value {
             Some(value) => cells::number(ui, value),
             None => {
-                ui.label(follows.map_or("-".to_string(), plain_number));
+                ui.label(follows.map_or("-".to_string(), derived_text));
             }
         }
         let check = ui.checkbox(&mut own, tr("eccentric.own"));
@@ -154,10 +156,19 @@ pub(super) fn guideline(
     ui.end_row();
 }
 
+/// A derived value; a large one as a whole number.
+fn derived_text(value: f64) -> String {
+    if value.abs() >= WHOLE_FROM {
+        plain_number(value.round())
+    } else {
+        plain_number(value)
+    }
+}
+
 /// A value of the guideline that follows and cannot be replaced.
 fn follows(ui: &mut Ui, keys: [&'static str; 2], value: Option<f64>) {
     label(ui, keys[0], keys[1]);
-    ui.label(value.map_or("-".to_string(), plain_number));
+    ui.label(value.map_or("-".to_string(), derived_text));
     cells::formula(ui, UNIT_LENGTH);
     ui.end_row();
 }

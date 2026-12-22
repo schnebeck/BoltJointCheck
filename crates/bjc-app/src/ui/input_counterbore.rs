@@ -8,7 +8,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use bjc_core::fastener::Fastener;
-use bjc_core::seat::counterbore_for;
 use eframe::egui::{self, Ui};
 
 use super::input_assembly::coarse;
@@ -16,15 +15,12 @@ use crate::i18n::tr;
 
 const UNIT_LENGTH: &str = "mm";
 
+/// Depth and diameter; the choice of the seat gives the head its counterbore.
 pub fn show(ui: &mut Ui, fastener: &mut Fastener) {
-    let mut sunk = fastener.counterbore.is_some();
-    if ui.checkbox(&mut sunk, tr("assembly.counterbore")).changed() {
-        let head = fastener.head_diameter;
-        fastener.counterbore = sunk.then(|| counterbore_for(head));
-    }
     let Some(bore) = &mut fastener.counterbore else {
         return;
     };
+    ui.label(tr("assembly.counterbore"));
     ui.indent("counterbore", |ui| {
         egui::Grid::new("counterbore").striped(true).show(ui, |ui| {
             let depth = &mut bore.depth;

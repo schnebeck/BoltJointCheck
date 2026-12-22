@@ -7,10 +7,12 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use bjc_app::i18n::tr;
 use bjc_app::report::{self, Block, Meta};
 use bjc_app::samples::{self, Sample};
 use bjc_app::session::Session;
 use bjc_app::verdict::{Outcome, Verdict};
+use bjc_core::strength_class::StrengthClass;
 
 fn meta() -> Meta {
     Meta {
@@ -65,4 +67,15 @@ fn b4_stays_under_the_usual_slip_safety() {
     assert!(found.lines[0].starts_with("R12"), "{:?}", found.lines);
     // One fastener type: the line names the check, not its table.
     assert!(!found.lines[0].contains('\u{2013}'), "{:?}", found.lines);
+}
+
+/// The line of a nut that is too weak names the check and its class only.
+#[test]
+fn a_failing_nut_is_named_without_its_outcome() {
+    let found = verdict_with(&samples::PATTERN, |session| {
+        session.joint.fasteners[0].strength = StrengthClass::Class129;
+    });
+    let line = found.lines.iter().find(|line| line.starts_with("R11"));
+    let expected = format!("R11 {} 8", tr("sym.nut_class"));
+    assert_eq!(line, Some(&expected), "{:?}", found.lines);
 }
