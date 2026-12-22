@@ -19,9 +19,11 @@ use crate::check_topology::corners;
 use crate::check_topology::orientation;
 use crate::finding::Finding;
 use crate::imported::from_msh;
+use crate::imported_sets::body_faces;
 use crate::mesh::Mesh;
 use crate::tet::export::to_msh;
 use crate::tet::field::Grade;
+use crate::tet::ring_share::cut_rings;
 use crate::tet::sink::fit_points;
 use crate::tet::surface::surface;
 use crate::tet::thin::{fitted, DEEPEST, STEP};
@@ -68,10 +70,13 @@ const MARGIN: f64 = 1.1;
 /// with that bound grown by the root of the surplus, since the points of a
 /// plate grow with the inverse square of the edge length, up to `DEEPEST`.
 /// A retry that does not lower the count ends it: the points then lie in
-/// bodies too thick for the bound to reach. A mesh that does not close with
-/// the fine bearing rings is tried once more without them: rings of heads
-/// that overlap, or that come within a fraction of a millimetre of an
-/// outline, can leave faces the mesher cannot close.
+/// bodies too thick for the bound to reach. A mesh that does not close is
+/// tried again with outlines joined that run farther apart, since the
+/// strip between two outlines can leave wedges no tetrahedron fits. A mesh
+/// that still does not close with the fine bearing rings is tried once more
+/// without them: rings of heads that overlap, or that come within a
+/// fraction of a millimetre of an outline, can leave faces the mesher
+/// cannot close.
 pub fn tet_mesh(joint: &Joint) -> Result<Mesh, Finding> {
     let (grade, segments) = grade(joint.fem.mesh);
     tet_mesh_graded(joint, grade, segments)
@@ -86,6 +91,11 @@ pub fn tet_mesh_graded(joint: &Joint, grade: Grade, segments: usize) -> Result<M
     loop {
         let result = attempt(joint, grade, segments);
         let open = matches!(&result, Err(finding) if !matches!(finding, Finding::NodeLimit { .. }));
+        if open && grade.reach < Grade::WIDE {
+            crate::trace::line(|| format!("tet mesh: {result:?}, again with outlines joined"));
+            grade.reach = Grade::WIDE;
+            continue;
+        }
         if open && grade.bearing {
             crate::trace::line(|| {
                 format!("tet mesh: {result:?} with bearing rings, again without")
@@ -133,6 +143,9 @@ fn attempt(joint: &Joint, grade: Grade, segments: usize) -> Result<Mesh, Finding
     lap("fit");
     let mut mesh = from_msh(&to_msh(&solid), joint)?;
     mesh.frame = shells.frame.clone();
+    mesh.faces = body_faces(&mesh, joint);
+    mesh.report.welded = mesh.frame.welded;
+    mesh.report.cut = cut_rings(&mesh, joint);
     lap("import");
     checks(&mut mesh, joint, shells.field.smallest())?;
     lap("checks");

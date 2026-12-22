@@ -19,24 +19,23 @@
 //! slides beyond friction and lifts where the plate bends away. The pairs
 //! count as one interface after the interfaces of the plates.
 
+use std::f64::consts::PI;
 use std::ops::Range;
 
-use bjc_core::fittings::Washer;
 use bjc_core::model::Joint;
 use fem_contact::{Elastic, Model, Pair};
 
 use crate::chamfers::chamfer_radius;
+use crate::contact::STIFFNESS;
 use crate::finding::Finding;
 use crate::imported_sets::{boundary, faces_on};
 use crate::joint_model::POISSON;
 use crate::mesh::Mesh;
 use crate::solid_couple::bearing_pairs;
 use crate::solid_mesh::solid_mesh;
-use crate::solid_shape::{divisions, Shape};
 use crate::solid_tie::{faces_in, ties};
+use crate::washer_outline::outline;
 
-/// Layers of a washer through its thickness.
-const LAYERS: usize = 2;
 /// Distance over h_S within which a washer node finds the plate face.
 const REACH: f64 = 0.5;
 
@@ -51,46 +50,10 @@ pub struct WasherPart {
     /// Whether the washer lies on top of the plate, under the head.
     pub under_head: bool,
     pub reach: f64,
+    /// Area of the washer on the plate.
+    pub area: f64,
     /// Coefficient of friction under the head of the bolt.
     pub friction: f64,
-}
-
-/// The outline of a washer between the heights `low` and `high`; `bearing`
-/// is the radius of the ring that head or nut bear on.
-fn outline(
-    joint: &Joint,
-    washer: &Washer,
-    axis: [f64; 2],
-    [low, high]: [f64; 2],
-    bearing: f64,
-) -> Shape {
-    let mut radii = vec![washer.inner / 2.0, washer.outer / 2.0];
-    if bearing > radii[0] && bearing < radii[1] {
-        radii.insert(1, bearing);
-    }
-    let levels: Vec<f64> = (0..=LAYERS)
-        .map(|index| low + (high - low) * index as f64 / LAYERS as f64)
-        .collect();
-    let count = divisions(&joint.fem.solid, joint.fem.mesh).max(16);
-    Shape {
-        axis,
-        turn: 0.0,
-        reach: vec![radii.len(); LAYERS],
-        start: 1,
-        divisions: count + count % 2,
-        cut: 0,
-        low: 0,
-        high: 0,
-        base: 0,
-        head: LAYERS,
-        hole: washer.inner / 2.0,
-        thread: washer.inner / 2.0,
-        engaged: None,
-        nut: None,
-        cone: None,
-        radii,
-        levels,
-    }
 }
 
 /// Appends the washers of every bolt to the mesh and moves the bearing
@@ -127,7 +90,9 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<WasherPart>, Finding
             } else {
                 [plane - washer.thickness, plane]
             };
-            let local = solid_mesh(&outline(joint, washer, axis, span, bearing));
+            let chamfer = chamfer_radius(joint, bolt);
+            let rings = [bearing, chamfer];
+            let local = solid_mesh(&outline(joint, washer, axis, span, rings));
             let offset = mesh.nodes.len();
             let start = mesh.elements.len();
             mesh.nodes.extend(&local.nodes);
@@ -147,17 +112,31 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<WasherPart>, Finding
             let [lying_at, bearing_at] = if under_head { span } else { [span[1], span[0]] };
             let bearing_nodes = on(bearing_at, bearing);
             // A chamfer at the hole keeps the washer off the plate within it.
-            let inside = chamfer_radius(joint, bolt) * (1.0 - 1e-6);
+            let inside = chamfer * (1.0 - 1e-6);
             let mut lying = on(lying_at, washer.outer / 2.0);
             lying.retain(|node| radius(&mesh.nodes[*node]) >= inside);
             let plate_body = if under_head { mesh.bodies.len() - 1 } else { 0 };
             let faces = boundary(mesh, plate_body);
             let level = |node: [f64; 3]| (node[1] - lying_at).abs() <= tolerance;
-            let near = |node: [f64; 3]| {
-                let apart = (node[0] - place.x).hypot(node[2] - place.z);
-                apart >= inside && apart <= washer.outer / 2.0
-            };
-            let plate = faces_on(&faces, mesh, level, near);
+            // The plate has no edges along the washer: every face under it
+            // counts, so each node of the washer lies on one. Where the
+            // washer bears follows from its own nodes.
+            let outer = washer.outer / 2.0;
+            let reached: Vec<[usize; 6]> = faces
+                .into_iter()
+                .filter(|face| {
+                    let corners = [face[0], face[1], face[2]].map(|node| mesh.nodes[node]);
+                    let middle: [f64; 3] = std::array::from_fn(|axis| {
+                        corners.iter().map(|node| node[axis]).sum::<f64>() / 3.0
+                    });
+                    let wide = corners
+                        .iter()
+                        .map(|node| (node[0] - middle[0]).hypot(node[2] - middle[2]))
+                        .fold(0.0, f64::max);
+                    radius(&middle) - wide <= outer
+                })
+                .collect();
+            let plate = faces_on(&reached, mesh, level, |_| true);
             if bearing_nodes.is_empty() || lying.is_empty() || plate.is_empty() {
                 return Err(Finding::BoltSets { bolt });
             }
@@ -174,6 +153,7 @@ pub fn append(joint: &Joint, mesh: &mut Mesh) -> Result<Vec<WasherPart>, Finding
                 plate,
                 under_head,
                 reach: REACH * washer.thickness,
+                area: PI * (outer.powi(2) - inside.max(washer.inner / 2.0).powi(2)),
                 friction: fastener.friction_head,
             });
         }
@@ -205,7 +185,11 @@ pub fn pairs(mesh: &Mesh, parts: &[WasherPart]) -> Vec<Pair> {
     let mut found = Vec::new();
     for part in parts {
         let faces = faces_in(&mesh.elements[..plates], &part.plate, mesh.nodes.len());
-        let lying = ties(&mesh.nodes, &faces, &part.lying, part.reach);
+        let mut lying = ties(&mesh.nodes, &faces, &part.lying, part.reach);
+        let share = part.area / lying.len().max(1) as f64;
+        for tie in &mut lying {
+            tie.stiffness = STIFFNESS * share;
+        }
         found.extend(bearing_pairs(
             &lying,
             part.under_head,

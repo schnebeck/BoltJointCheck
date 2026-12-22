@@ -33,6 +33,7 @@ pub mod loops;
 pub mod marks;
 pub mod parts;
 pub mod quality;
+pub mod ring_share;
 pub mod seat;
 pub mod sheets;
 pub mod shell;

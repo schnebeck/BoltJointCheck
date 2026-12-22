@@ -124,15 +124,18 @@ fn region(joint: &Joint, index: usize, size: f64) -> Result<Region, Finding> {
 /// a hole end with a finding.
 pub fn frame(joint: &Joint, settings: &MeshSettings) -> Result<Frame, Finding> {
     let reach = OUTLINE_REACH * settings.size;
-    frame_within(joint, settings, [reach, reach])
+    frame_within(joint, settings, [reach, reach], false)
 }
 
 /// The frame whose outlines and bearing rings join nearby loops where they
-/// come closer than the two distances of `reach`.
+/// come closer than the two distances of `reach`. With `free` every face
+/// of a body has a triangulation of its own, and the nut keeps its circle
+/// however close it comes to that of the head or of the counterbore.
 pub fn frame_within(
     joint: &Joint,
     settings: &MeshSettings,
     reach: [f64; 2],
+    free: bool,
 ) -> Result<Frame, Finding> {
     if joint.bodies.is_empty() {
         return Err(Finding::NoBodies);
@@ -176,7 +179,8 @@ pub fn frame_within(
         // strip between them would need triangles far smaller than the rings.
         let narrow = if with_nut { head.min(nut) } else { head } - hole;
         let gap = (edge / 4.0).max(RING_GAP * narrow);
-        let apart = with_nut && (nut - head).abs() > gap;
+        let strip = if free { 0.0 } else { gap };
+        let apart = with_nut && (nut - head).abs() > strip;
         // A counterbore close to the head is widened to leave a strip for
         // triangles, as far as the room around it allows.
         let widened = |bore: Counterbore| {
@@ -208,7 +212,7 @@ pub fn frame_within(
             region.bolts.push(index);
         }
         // A nut ring of nearly the size of the counterbore uses its circle.
-        let like_sink = |sink: &(Ring, f64)| (sink.0.radius - nut).abs() <= gap;
+        let like_sink = |sink: &(Ring, f64)| (sink.0.radius - nut).abs() <= strip;
         let nut_ring = match counterbore.as_ref().filter(|sink| like_sink(sink)) {
             Some(sink) if apart => Some(sink.0.clone()),
             _ => apart.then(|| ring(nut)),

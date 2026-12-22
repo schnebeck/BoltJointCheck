@@ -82,13 +82,6 @@ fn levels(
     Ok(result)
 }
 
-/// Distance, as share of the largest edge length, below which outlines join:
-/// a strip between two outlines thinner than that would need elements far
-/// below the edge length there, and the tetrahedra cannot close the wedges
-/// where such outlines meet. Bearing rings keep the reach of the extruding
-/// mesher, since they bound the contact faces.
-const REACH: f64 = 0.3;
-
 /// The frame of the joint at the grade and the largest edge length.
 pub fn frame_of(
     joint: &Joint,
@@ -102,8 +95,10 @@ pub fn frame_of(
         ..MeshSettings::for_joint(joint, 16.0, hole_segments)
     };
     settings.checked()?;
-    let reach = [REACH * largest, OUTLINE_REACH * largest];
-    Ok((frame_within(joint, &settings, reach)?, largest))
+    // Bearing rings keep the reach of the extruding mesher, since they
+    // bound the contact faces.
+    let reach = [grade.reach * largest, OUTLINE_REACH * largest];
+    Ok((frame_within(joint, &settings, reach, true)?, largest))
 }
 
 /// The surface mesh of the joint at the grade.

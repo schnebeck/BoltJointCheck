@@ -10,13 +10,14 @@
 
 use std::collections::HashMap;
 
-use bjc_core::adjoining::{side, span, Outline, Side};
+use bjc_core::adjoining::{side, span, Side};
 use bjc_core::geometry::stack_layers;
-use bjc_core::model::{Joint, ShapeKind};
+use bjc_core::model::Joint;
 
 use crate::bolt_sets::engagement;
 use crate::cone::{bearing_nodes, Fitted};
 use crate::mesh::{BodyFaces, BoltSets, Mesh};
+use crate::wall_loops::{Wall, Walls};
 
 /// Distance in mm within which a node lies on a plane or a flat wall.
 const TOLERANCE: f64 = 1e-4;
@@ -25,9 +26,6 @@ const TOLERANCE: f64 = 1e-4;
 /// corners outside it, by some per cent for eight sides, and the inner
 /// points of the wall a little farther out.
 const HOLE_BAND: f64 = 0.15;
-/// Share of the radius within which a node lies on a round outline; large
-/// circles have many sides close to the circle.
-const OUTLINE_BAND: f64 = 0.03;
 /// Largest share of the normal along the bolt axis of a wall face.
 const STEEP: f64 = 0.2;
 
@@ -160,15 +158,32 @@ pub(crate) fn bolt_sets(mesh: &Mesh, joint: &Joint) -> Vec<BoltSets> {
     sets
 }
 
-/// Whether the plan point lies on the outline.
-fn on(outline: &Outline, point: [f64; 2]) -> bool {
-    let band = match outline {
-        Outline::Circle { radius, .. } => OUTLINE_BAND * radius,
-        _ => TOLERANCE,
-    };
-    outline.distance(point) + outline.depth(point) < band
+/// Nodes of the upright faces of the body between the heights that stand on
+/// `wall`.
+fn lateral(
+    mesh: &Mesh,
+    faces: &[[usize; 6]],
+    walls: &Walls,
+    wall: Wall,
+    [low, high]: [f64; 2],
+) -> Vec<usize> {
+    let structure = matches!(wall, Wall::StructureOuter | Wall::StructureInner);
+    let mut found = Vec::new();
+    for face in faces {
+        let corners = [face[0], face[1], face[2]].map(|node| mesh.nodes[node]);
+        let between = |node: &[f64; 3]| node[1] > low - TOLERANCE && node[1] < high + TOLERANCE;
+        let plan = corners.map(|node| [node[0], node[2]]);
+        if corners.iter().all(between) && walls.of(plan, structure) == wall {
+            found.extend(face);
+        }
+    }
+    found.sort_unstable();
+    found.dedup();
+    found
 }
 
+/// The faces of all bodies that can be held or loaded. With the frame of
+/// the mesher they follow the outlines as they were meshed.
 pub(crate) fn body_faces(mesh: &Mesh, joint: &Joint) -> Vec<BodyFaces> {
     let layers = stack_layers(joint);
     let count = joint.bodies.len();
@@ -176,55 +191,43 @@ pub(crate) fn body_faces(mesh: &Mesh, joint: &Joint) -> Vec<BodyFaces> {
     for (index, body) in joint.bodies.iter().enumerate() {
         let faces = boundary(mesh, index);
         let [bottom, top] = layers[index];
-        let within = |y: f64, low: f64, high: f64| y > low - TOLERANCE && y < high + TOLERANCE;
         let plan = |node: [f64; 3]| [node[0], node[2]];
-        let center = [body.x, body.z];
-        let outer = match body.shape {
-            ShapeKind::Rectangle => Outline::Rectangle {
-                center,
-                half: [body.size_a / 2.0, body.size_b / 2.0],
-            },
-            ShapeKind::Disc | ShapeKind::Ring => Outline::Circle {
-                center,
-                radius: body.size_a / 2.0,
-            },
-        };
         let structure = body.adjoining.zip(span(joint, index));
-        let under = |middle: [f64; 3]| {
-            structure.is_some_and(|(adjoining, _)| {
-                adjoining.outer(body.shape).depth(plan(middle)) > TOLERANCE
-                    && adjoining
-                        .inner(body.shape)
-                        .is_none_or(|inner| inner.distance(plan(middle)) > TOLERANCE)
-            })
+        let place = side(index, count);
+        // The structure covers a part of the face that carries it.
+        let under = |middle: [f64; 3], face: Side| {
+            place == Some(face)
+                && structure.is_some_and(|(adjoining, _)| {
+                    adjoining.outer(body.shape).depth(plan(middle)) > TOLERANCE
+                        && adjoining
+                            .inner(body.shape)
+                            .is_none_or(|inner| inner.distance(plan(middle)) > TOLERANCE)
+                })
         };
         let plane = |y: f64| move |node: [f64; 3]| (node[1] - y).abs() < TOLERANCE;
         let upright_faces = walls(mesh, &faces);
-        let lateral = |outline: Outline, low: f64, high: f64| {
-            let test = move |node: [f64; 3]| within(node[1], low, high) && on(&outline, plan(node));
-            faces_on(&upright_faces, mesh, test, |_| true)
-        };
+        let loops = Walls::new(mesh, joint, index);
+        let on = |wall: Wall, span: [f64; 2]| lateral(mesh, &upright_faces, &loops, wall, span);
         let mut set = BodyFaces {
-            bottom: faces_on(&faces, mesh, plane(bottom), |middle| !under(middle)),
-            top: faces_on(&faces, mesh, plane(top), |middle| !under(middle)),
-            outer: lateral(outer, bottom, top),
+            bottom: faces_on(&faces, mesh, plane(bottom), |middle| {
+                !under(middle, Side::Below)
+            }),
+            top: faces_on(&faces, mesh, plane(top), |middle| {
+                !under(middle, Side::Above)
+            }),
+            outer: on(Wall::Outer, [bottom, top]),
+            bore: on(Wall::Bore, [bottom, top]),
             ..BodyFaces::default()
         };
-        if body.shape == ShapeKind::Ring {
-            let radius = body.size_b / 2.0;
-            set.bore = lateral(Outline::Circle { center, radius }, bottom, top);
-        }
-        if let Some((adjoining, [low, high])) = structure {
-            let end = if side(index, count) == Some(Side::Below) {
+        if let Some((_, [low, high])) = structure {
+            let end = if place == Some(Side::Below) {
                 low
             } else {
                 high
             };
             set.end = faces_on(&faces, mesh, plane(end), |_| true);
-            set.adjoining_outer = lateral(adjoining.outer(body.shape), low, high);
-            if let Some(inner) = adjoining.inner(body.shape) {
-                set.adjoining_inner = lateral(inner, low, high);
-            }
+            set.adjoining_outer = on(Wall::StructureOuter, [low, high]);
+            set.adjoining_inner = on(Wall::StructureInner, [low, high]);
         }
         found.push(set);
     }

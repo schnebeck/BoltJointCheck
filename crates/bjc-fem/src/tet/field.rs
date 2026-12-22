@@ -48,9 +48,19 @@ pub struct Grade {
     /// Whether the bearing rings of head and nut get edges of their width
     /// (see `bearing`).
     pub bearing: bool,
+    /// Distance, as share of the largest edge length, below which two
+    /// outlines join into one.
+    pub reach: f64,
 }
 
 impl Grade {
+    /// Reach of the outlines that the mesher starts with.
+    pub const NARROW: f64 = 0.1;
+    /// Reach for a joint whose mesh does not close otherwise: a strip
+    /// between two outlines much thinner than the edges can leave wedges
+    /// that no tetrahedron fits.
+    pub const WIDE: f64 = 0.3;
+
     pub const COARSE: Grade = Grade {
         low: 0.7,
         high: 2.5,
@@ -58,6 +68,7 @@ impl Grade {
         share: 0.25,
         depth: 1.0,
         bearing: true,
+        reach: Grade::NARROW,
     };
     pub const FINE: Grade = Grade {
         low: 0.38,
@@ -66,6 +77,7 @@ impl Grade {
         share: 0.25,
         depth: 1.0,
         bearing: true,
+        reach: Grade::NARROW,
     };
 }
 

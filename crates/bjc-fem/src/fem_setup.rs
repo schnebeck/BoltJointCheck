@@ -118,6 +118,8 @@ pub fn build(mesh: &Mesh, joint: &Joint, bolts: &[FemBolt], hold: Hold) -> Resul
                 let count = pairs.len();
                 crate::trace::line(|| format!("bolt {bolt}: {count} pairs on the cone"));
                 cone_pairs.extend(pairs.into_iter().map(|pair| (bolt, pair)));
+            } else if cone.is_some() {
+                return Err(Finding::Countersink { bolt });
             } else if spread && !held {
                 model.couple_spread(point, &free);
             } else {

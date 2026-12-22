@@ -13,11 +13,13 @@
 //! pull its displacement to the displacement of that point, which the
 //! six nodes of the plate face give through their shape functions. The
 //! node lies off that point in the tapped hole, whose wall stands outside
-//! the core of the thread, and on faces with curved edges. The displacement then goes on from the point
-//! to the node with the gradient that the four corners of the element
-//! behind the face give. A rigid turn of bolt and plate strains no spring,
-//! and force and moment pass from one to the other in full. The
-//! springs carry ten times the contact stiffness of the interface times
+//! the core of the thread, and on faces with curved edges. The
+//! displacement then goes on from the point to the node with the gradient
+//! that the four corners of the element behind the face give. A rigid turn
+//! of bolt and plate strains no spring, and force and moment pass from one
+//! to the other in full.
+//!
+//! The springs carry ten times the contact stiffness of the interface times
 //! the face area each bolt node stands for. Stiffer springs hardly change
 //! the bolt resilience delta_S: on an M12 between two plates ten times and
 //! a hundred times stiffer ones lower it by 0.1 %.
