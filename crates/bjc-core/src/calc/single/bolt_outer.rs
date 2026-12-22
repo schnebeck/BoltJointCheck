@@ -16,7 +16,6 @@
 //! change, and so its own required preload and residual clamp load.
 
 use super::resilience::{resilience_with, Resilience};
-use super::reversal::reverses;
 use crate::calc::CalcError;
 use crate::data::thread::Thread;
 use crate::fastener::Fastener;
@@ -53,7 +52,8 @@ pub fn outer_diameters(joint: &Joint, kind: usize) -> Vec<f64> {
     of_kind.map(own).collect()
 }
 
-/// Resiliences of the bolts with the outside diameters `diameters`.
+/// Resiliences of the bolts with the outside diameters `diameters`; one
+/// that holds for every bolt where there are none.
 pub fn resiliences(
     joint: &Joint,
     fastener: &Fastener,
@@ -66,7 +66,19 @@ pub fn resiliences(
         own.outer_diameter = *diameter;
         resilience_with(joint, &own, thread, stress_thread)
     };
+    if diameters.is_empty() {
+        return Ok(vec![with(&fastener.outer_diameter)?]);
+    }
     diameters.iter().map(with).collect()
+}
+
+/// The outside diameter that stands for all bolts of the type `kind` where
+/// no axial loads tell them apart: the given one, or the largest one from
+/// the geometry, whose stiff parts lose the most preload by embedding.
+pub fn widest(joint: &Joint, kind: usize) -> f64 {
+    let own = outer_diameters(joint, kind).into_iter();
+    own.reduce(f64::max)
+        .unwrap_or(joint.fasteners[kind].outer_diameter)
 }
 
 /// The values of every bolt for the report.
@@ -79,18 +91,4 @@ pub fn summary(diameters: &[f64], resiliences: &[Resilience]) -> Vec<BoltOuter> 
         load_factor: resilience.load_factor,
     };
     pairs.map(entry).collect()
-}
-
-/// Index of the bolt with the largest axial load, which decides the
-/// additional bolt load; none without loads. Loads that reverse pull a
-/// bolt that they press in the other state, so there the amount counts.
-pub fn deciding(axial: &[f64], load_ratio: f64) -> Option<usize> {
-    let size = |load: f64| match reverses(load_ratio) {
-        true => load.abs(),
-        false => load,
-    };
-    let sizes = axial.iter().map(|load| size(*load)).enumerate();
-    sizes
-        .max_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(index, _)| index)
 }

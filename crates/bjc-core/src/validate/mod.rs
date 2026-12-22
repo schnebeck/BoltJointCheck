@@ -10,6 +10,7 @@
 mod adjoining;
 mod bodies;
 mod bolts;
+mod countersunk;
 mod eccentric;
 mod fasteners;
 mod fem;
@@ -113,8 +114,19 @@ pub enum IssueKind {
     HotModulus,
     /// Values: bolt length, clamp length.
     BoltTooShort,
+    /// The thread does not fill the nut. Values: bolt length, the length
+    /// that clamp length and nut height ask for.
+    NutPartly,
     /// Values: length below the interface, thickness of the tapped body.
     BoltTooLong,
+    /// The strengths of the class are not stated for a bolt this large.
+    /// Values: nominal diameter, largest diameter of the class.
+    StrengthRange,
+    /// A bolt of high strength with fine thread under alternating load.
+    /// Values: pitch, pitch of the coarse thread.
+    FineThreadFatigue,
+    /// Values: number of bolts in the row, their pitch.
+    ShearRow,
     /// Values: outside diameter D_A, hole diameter.
     OuterTooSmall,
     /// Values: depth, thickness of the uppermost body.
@@ -249,6 +261,9 @@ pub enum IssueKind {
     FrictionInterface,
     /// Values: number q_F of force-transmitting interfaces, one.
     InterfaceCount,
+    /// q_F is no whole number or larger than the number of interfaces.
+    /// Values: q_F, number of interfaces between the bodies.
+    InterfacesMissing,
     /// Values: ratio of the lower to the upper axial load, one.
     LoadRatio,
     /// Values: required clamp load F_KP, zero.
@@ -257,6 +272,9 @@ pub enum IssueKind {
     IntroductionFactor,
     /// Values: distance a_k and length l_A of the load introduction.
     IntroductionLengths,
+    /// A tapped thread joint has a joint type of Table 2 that belongs to
+    /// through-bolt joints.
+    IntroductionTapped,
     /// Subject: the fastener type. Values: smallest coefficients of
     /// friction in the thread and under the head.
     BoltFriction,

@@ -129,7 +129,7 @@ fn undo_after_a_sample_brings_the_project_data_back() {
     session.document.project = "Crane".to_string();
     session.begin();
     let joint = session.joint.clone();
-    session.show_sample(&samples::ALL[1]).expect("sample");
+    session.show_sample(samples::ALL[1]).expect("sample");
     session.settle(false);
     assert_eq!(session.document.project, "");
     assert!(session.undo());

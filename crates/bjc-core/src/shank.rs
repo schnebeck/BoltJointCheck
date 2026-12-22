@@ -35,6 +35,7 @@ pub const MAX_SECTIONS: usize = 4;
 
 /// One cylindrical section of the shank. Lengths in mm.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ShankSection {
     pub length: f64,
     pub diameter: f64,
@@ -130,6 +131,14 @@ impl Fastener {
             }
         }
         None
+    }
+
+    /// The stress cross-section A_S of the thread less the bore.
+    pub fn thread_section(&self, thread: &Thread) -> CrossSection {
+        CrossSection {
+            diameter: thread.stress_diameter(),
+            bore: self.bore_diameter(),
+        }
     }
 
     /// Smallest cross-section A_0 of shank and thread with its diameter

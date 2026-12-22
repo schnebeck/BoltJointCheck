@@ -29,8 +29,6 @@ fn joint() -> Joint {
     Project::from_text(SAMPLE).expect("sample").joint
 }
 
-/// Delta F_Vth of Eq. (R4/2) for a lengthening difference of 100 K over
-/// the clamp length at alpha = 11.5e-6 / K.
 /// Delta F'_Vth of Eq. (118) for 100 K difference over l_K = 42 mm with
 /// the resiliences at the operating temperature.
 fn hundred_kelvin(found: &Verification) -> f64 {
@@ -67,7 +65,8 @@ fn equal_heating_of_equal_materials_changes_nothing() {
 }
 
 /// Eq. (117): lower moduli at the same lengthening lose a share of the
-/// preload, (R12/1) at F_Mzul / alpha_A - F_Z, (R5/1) not at all.
+/// preload. F_KRmin drops by it, (R12/1) at F_Mzul / alpha_A - F_Z, and
+/// F_Mmin rises by it, (R5/1) at the preload that leaves the clamp load.
 #[test]
 fn lower_moduli_lose_a_share_of_the_preload() {
     let room = verify(&heated_with_room_moduli(120.0)).unwrap();
@@ -86,7 +85,14 @@ fn lower_moduli_lose_a_share_of_the_preload() {
     let loss = preload.thermal.at(at_room);
     let lowered = room.preload.demands[0].clamp_residual - preload.demands[0].clamp_residual;
     assert_within(lowered, loss, 1e-9);
-    assert_within(preload.required_min, room.preload.required_min, 1e-9);
+    let demand = &preload.demands[0];
+    let kept = demand.clamp_required + demand.relieved;
+    let raised = preload.required_min - room.preload.required_min;
+    assert_within(raised, kept * share / (1.0 - share), 1e-9);
+    // R7 and the residual clamp load of R12 meet at the same point.
+    let room_left = preload.permitted / fastener.tightening_factor - preload.required_min;
+    let clamp_left = demand.clamp_residual - demand.clamp_required;
+    assert_within(clamp_left, room_left * (1.0 - share), 1e-9);
 }
 
 #[test]
@@ -97,10 +103,11 @@ fn a_hotter_bolt_loses_preload_and_needs_more() {
     let hot = verify(&joint).unwrap();
     let loss = hundred_kelvin(&hot);
     assert_within(hot.preload.thermal.change, loss, 1e-9);
-    // (R5/1): Delta F'_Vth adds to F_Mmin; (R12/1): Delta F_Vth of Eq.
-    // (117) lowers F_KRmin.
+    // (R5/1): F_Mmin rises by Delta F_Vth of Eq. (117) at the raised
+    // preload; (R12/1): it lowers F_KRmin.
     let raised = hot.preload.required_min - room.preload.required_min;
-    assert_within(raised, loss, 1e-9);
+    let needed = hot.preload.required_min - hot.preload.embedding_loss;
+    assert_within(raised, hot.preload.thermal.at(needed), 1e-9);
     let preload = &hot.preload;
     let at_room = preload.permitted / joint.fasteners[0].tightening_factor - preload.embedding_loss;
     let lowered = room.preload.demands[0].clamp_residual - preload.demands[0].clamp_residual;

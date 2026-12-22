@@ -27,6 +27,7 @@ pub const KEPT_DISTANCES_FACTOR: f64 = 2.5;
 
 /// A row of bolts in the direction of the transverse load.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BoltRow {
     /// Number n_S of bolts in the row.
     pub count: f64,
@@ -43,6 +44,7 @@ impl BoltRow {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Shearing {
     /// Holes of the medium series of ISO 273 with large position
     /// tolerances along a row of bolts; none for close holes.

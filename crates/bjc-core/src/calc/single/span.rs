@@ -87,7 +87,7 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
     match (&result.taken, &variant.taken, &variant.eccentric) {
         (Some(taken), Some(other), _) => {
             if taken.bending_stress > 0.0 {
-                let value = Some(other.bending_stress);
+                let value = Some(variant.checks.bending);
                 rows.push(row("R8", "sym.bending_thread", value, UNIT_STRESS));
             }
             rows.push(row(

@@ -42,6 +42,7 @@ fn project_error(path: &Path, error: &ProjectError) -> String {
         ProjectError::File(kind) => fill("file.error_file", &[&name, reason(*kind)]),
         ProjectError::TooLarge => fill("file.error_large", &[&name]),
         ProjectError::Syntax(detail) => fill("file.error_syntax", &[&name, detail]),
+        ProjectError::Unknown(detail) => fill("file.error_unknown", &[&name, detail]),
         ProjectError::Number(key) => fill("file.error_number", &[&name, key]),
         ProjectError::Format(found) => {
             let numbers = [found.to_string(), FORMAT.to_string()];

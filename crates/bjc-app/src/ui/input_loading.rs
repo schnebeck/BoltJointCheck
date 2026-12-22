@@ -7,7 +7,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Thorsten Schnebeck <thorsten.schnebeck@gmx.net>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use bjc_core::assembly::Assembly;
+use bjc_core::assembly::{Assembly, JointKind};
 use bjc_core::introduction::{Introduction, LoadCase};
 use eframe::egui::{self, Ui};
 
@@ -38,7 +38,7 @@ fn switched(current: Introduction, mode: IntroductionMode, height: f64) -> Intro
 
 /// Fields of the chosen kind of load introduction. `height` is the height h
 /// of the basic solid, the clamp length.
-fn details(ui: &mut Ui, introduction: &mut Introduction, height: f64) {
+fn details(ui: &mut Ui, introduction: &mut Introduction, kind: JointKind, height: f64) {
     let factor = introduction.factor(height);
     match introduction {
         Introduction::RigidModel => {}
@@ -54,7 +54,7 @@ fn details(ui: &mut Ui, introduction: &mut Introduction, height: f64) {
                 ui,
                 "assembly.load_case",
                 case,
-                &LoadCase::ALL,
+                LoadCase::of(kind),
                 LoadCase::designation,
             );
             coarse(ui, "assembly.introduction_offset", UNIT_LENGTH, offset);
@@ -88,6 +88,6 @@ pub fn show(ui: &mut Ui, assembly: &mut Assembly, height: f64) {
         if mode != before {
             assembly.introduction = switched(assembly.introduction, mode, height);
         }
-        details(ui, &mut assembly.introduction, height);
+        details(ui, &mut assembly.introduction, assembly.joint_kind, height);
     });
 }

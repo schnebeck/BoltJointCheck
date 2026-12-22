@@ -18,6 +18,7 @@ pub const COUNT_LIMIT: usize = 200;
 /// Angles in degrees, counted from the x axis towards the z axis.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[serde(deny_unknown_fields)]
 pub enum Layout {
     /// One bolt in the reference point.
     Single,
@@ -119,6 +120,7 @@ impl Layout {
 
 /// Bolts of one fastener type in one layout.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Pattern {
     pub name: String,
     /// Reference point of the layout.

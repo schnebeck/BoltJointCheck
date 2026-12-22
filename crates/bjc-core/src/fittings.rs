@@ -22,6 +22,7 @@ pub const WASHER_MODULUS: f64 = 205_000.0;
 
 /// Plain washer under the head or under the nut.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Washer {
     /// Hole diameter d_1.
     pub inner: f64,
@@ -106,6 +107,7 @@ impl NutClass {
 
 /// Standard hexagon nut of a through-bolt joint.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Nut {
     pub class: NutClass,
     /// Outside diameter d_W of the bearing surface of the nut.

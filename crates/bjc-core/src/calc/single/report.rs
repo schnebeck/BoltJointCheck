@@ -54,7 +54,7 @@ fn type_tables(result: &Verification, joint: &Joint) -> Vec<ResultTable> {
     tables.extend(super::report_yielding::table(result));
     tables.push(resilience_table(result));
     tables.extend(super::report_outer::table(result, &bolts));
-    tables.extend(report_eccentric::table(result, joint.assembly.load_ratio));
+    tables.extend(report_eccentric::table(result));
     tables.push(demands_table(result, &bolts));
     tables.extend(report_countersunk::table(result, fastener, joint));
     tables

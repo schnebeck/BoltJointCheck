@@ -15,13 +15,16 @@
 //! factor n it is Phi_n = n Phi_K.
 
 use super::bearing::{self, Bearing};
+use super::bolt_loads::{bolt_loads, BoltLoads};
 use super::engagement::Engagement;
 use super::equations::{comparative_stress, thread_moment};
 use super::fatigue::{self, Fatigue};
 use super::head_capacity::{head_capacity, HeadCapacity};
 use super::loading::Loading;
-use super::preload::{thread_term, Preload};
+use super::preload::Preload;
+use super::resilience::clamp_length;
 use super::shear::Shear;
+use super::tightening::thread_term;
 use super::yielding::Yielding;
 use crate::calc::CalcError;
 use crate::data::thread::Thread;
@@ -35,6 +38,8 @@ const YIELD_SPREAD: f64 = 1.4;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Checks {
+    /// The bolts that decide R8, R10 and the checks on F_Smax.
+    pub loads: BoltLoads,
     /// Largest additional bolt load F_SAmax, Eq. (84).
     pub additional_load: f64,
     /// Total bolt load F_Smax with a thermal gain of preload, (R8/1).
@@ -48,10 +53,11 @@ pub struct Checks {
     pub yield_safety: f64,
     /// Alternating stress sigma_a, (R9/1).
     pub amplitude: f64,
-    /// Axial load, additional stress and index of the bolt that swings
-    /// furthest, see `Loading`.
+    /// Axial load, additional stresses under the upper and the lower loads
+    /// and index of the bolt that swings furthest, see `Loading`.
     pub swing_axial: f64,
     pub swing_stress: f64,
+    pub swing_lower: f64,
     pub swing_bolt: Option<usize>,
     /// Fatigue strength sigma_AS of the thread, (R9/5) or of finite life,
     /// (R9/6); none for stainless steel bolts, for which VDI 2230 Blatt 1,
@@ -67,7 +73,8 @@ pub struct Checks {
     pub pressure_assembly: f64,
     pub pressure_working: f64,
     pub pressure_safety: f64,
-    /// R11 with a standard nut: its class carries the bolt. None without nut.
+    /// R11 with a standard nut: its class carries the bolt, and the bolt
+    /// reaches through it. None without nut.
     pub nut_carries: Option<bool>,
     /// R11 of a tapped thread joint: length of engagement. None with a nut.
     pub engagement: Option<Engagement>,
@@ -100,22 +107,16 @@ pub fn checks(
     thread: &Thread,
     proof_stress: f64,
     preload: &Preload,
-    loading: Loading,
+    loading: &Loading,
 ) -> Result<Checks, CalcError> {
     let assembly = &joint.assembly;
-    let additional_load = loading.additional;
-    // A thermal gain of preload, Delta F_Vth < 0 of Eq. (117) at F_Mzul,
-    // raises the bolt load; a loss counts as none, (R8/1) and (R10/2).
-    let gain = |at: f64| preload.thermal.at(at).min(0.0);
-    let bolt_load = preload.permitted + additional_load - gain(preload.permitted);
-
     // (R8/2) and (R8/3) on the smallest cross-section A_0 with d_0; Eq.
-    // (149) adds the bending of the largest additional moment.
+    // (149) adds the bending of the additional moment.
     let smallest = fastener.smallest_section(thread);
-    let tension = bolt_load / smallest.area() + loading.bending;
+    let loads = bolt_loads(preload, loading, smallest);
     let moment = thread_moment(preload.permitted, thread.d2, thread_term(fastener, thread));
     let torsion = moment / smallest.polar_modulus();
-    let working_stress = comparative_stress(tension, torsion, TORSION_SHARE);
+    let working_stress = comparative_stress(loads.tension, torsion, TORSION_SHARE);
 
     let amplitude = loading.amplitude;
     let fatigue = fastener.strength.high_strength().then(|| {
@@ -127,31 +128,31 @@ pub fn checks(
         .filter(|_| amplitude > 0.0)
         .map(|limit| limit / amplitude);
 
-    // (R10/2): the largest preload in service F_Vmax = F_Mzul - F_Z, as
-    // F_Mmin = F_Vmin + F_Z of Eq. (135), plus F_SAmax; a thermal loss
-    // counts as none. Beyond the yield point (R10/3) takes 1.4 F_MTab for
-    // the spread of the yield point in assembly and service alike.
-    let largest = preload.permitted - preload.embedding_loss;
-    let pressing = largest + additional_load - gain(largest);
+    // Beyond the yield point (R10/3) takes 1.4 F_MTab for the spread of the
+    // yield point in assembly and service alike.
     let [assembled, pressing] = match fastener.beyond_yield {
         Some(_) => [YIELD_SPREAD * preload.tabulated; 2],
-        None => [preload.permitted, pressing],
+        None => [preload.permitted, loads.pressing],
     };
     let bearings = bearing::bearings(joint, fastener, assembled, pressing)?;
     let worst = *bearing::governing(&bearings);
+    let reaches =
+        fastener.length_below_bearing() >= clamp_length(joint, fastener) + fastener.nut_height();
     let nut_carries = assembly
         .has_nut()
-        .then(|| fastener.nut.carries(fastener.strength));
+        .then(|| fastener.nut.carries(fastener.strength) && reaches);
 
     Ok(Checks {
-        additional_load,
-        bolt_load,
-        bending: loading.bending,
+        loads,
+        additional_load: loads.additional,
+        bolt_load: loads.load,
+        bending: loads.bending,
         working_stress,
         yield_safety: proof_stress / working_stress,
         amplitude,
         swing_axial: loading.axial,
         swing_stress: loading.stress,
+        swing_lower: loading.stress_lower,
         swing_bolt: loading.swing_bolt,
         fatigue_limit,
         fatigue_safety,
@@ -164,7 +165,7 @@ pub fn checks(
         engagement: None,
         slip: smallest_slip_safety(preload),
         slip_required: joint.assembly.slip_required,
-        head_capacity: head_capacity(fastener, thread, bolt_load),
+        head_capacity: head_capacity(fastener, thread, loads.load),
         shear: None,
         yielding: None,
     })

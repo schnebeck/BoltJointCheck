@@ -12,6 +12,7 @@ pub mod bedded_fit;
 mod bedded_report;
 pub mod bedded_row;
 pub mod rigid;
+mod rigid_axial;
 mod rigid_report;
 pub mod row_shear;
 pub mod single;

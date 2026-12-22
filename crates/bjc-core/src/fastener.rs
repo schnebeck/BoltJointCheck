@@ -13,7 +13,7 @@ use crate::assembly::{Counterbore, HeadKind, JointKind, StrengthClass};
 use crate::countersunk::Countersunk;
 use crate::data::fastener as sizes;
 use crate::data::parts;
-use crate::data::strength;
+use crate::data::{strength, thread};
 use crate::eccentric::Eccentric;
 use crate::endurance::Endurance;
 use crate::fittings::{Nut, NutClass, Turned, Washer};
@@ -24,6 +24,7 @@ use crate::yielding::BeyondYield;
 
 /// One type of bolting point. Lengths in mm, stresses in N/mm^2.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Fastener {
     pub name: String,
     /// Nominal thread diameter d.
@@ -215,6 +216,17 @@ impl Fastener {
     /// The washers that the bolt clamps.
     pub fn washers(&self, kind: JointKind) -> impl Iterator<Item = &Washer> {
         self.washer_head.iter().chain(self.nut_washer(kind))
+    }
+
+    /// Height m of the standard nut of the thread; zero for a diameter
+    /// without one.
+    pub fn nut_height(&self) -> f64 {
+        parts::nut(self.diameter).map_or(0.0, |[_, height]| height)
+    }
+
+    /// Whether the pitch is finer than that of the coarse thread.
+    pub fn fine_thread(&self) -> bool {
+        thread::coarse(self.diameter).is_some_and(|coarse| self.pitch < coarse.pitch)
     }
 
     /// The part that is turned; without a nut it is the head.

@@ -27,19 +27,18 @@ pub fn reverses(ratio: f64) -> bool {
     ratio < 0.0
 }
 
-/// The larger one of the values under the upper and the lower loads;
-/// `value` grows in proportion to the loads. The upper value where the
-/// loads keep their direction.
-pub fn larger(value: f64, ratio: f64) -> f64 {
+/// The larger one of the values under the upper and the lower loads where
+/// the loads reverse; the upper value where they keep their direction.
+pub fn larger([upper, lower]: [f64; 2], ratio: f64) -> f64 {
     if reverses(ratio) {
-        value.max(ratio * value)
+        upper.max(lower)
     } else {
-        value
+        upper
     }
 }
 
-/// Additional load of one bolt from a model: the force in N and the
-/// amount of the bending moment in N mm.
+/// Additional load of one bolt: the force F_SA in N and the amount of the
+/// bending moment M_SA in N mm.
 pub type Added = [f64; 2];
 
 /// The states of the governing bolt of a model under loads that reverse.
@@ -61,14 +60,16 @@ pub fn nominal([force, moment]: Added, [area, modulus]: [f64; 2]) -> f64 {
 /// Half the range of the stress between two load states, in the fibre
 /// where it is largest: the change of the bending counts there with the
 /// sign of the change of the force. The amounts of both moments add up
-/// where the loads reverse and with them the moments.
+/// where the loads reverse and with them the moments. Loads that reverse
+/// pass through zero, where the bolt carries the preload alone; a bolt that
+/// both states pull swings from there.
 pub fn half_range([first, second]: [Added; 2], [area, modulus]: [f64; 2], ratio: f64) -> f64 {
-    let force = (first[0] - second[0]).abs();
+    let apart = (first[0] - second[0]).abs();
     let [one, other] = [first[1].abs(), second[1].abs()];
-    let moment = if reverses(ratio) {
-        one + other
+    let [force, moment] = if reverses(ratio) {
+        [apart.max(first[0].abs()).max(second[0].abs()), one + other]
     } else {
-        (one - other).abs()
+        [apart, (one - other).abs()]
     };
     (force / area + moment / modulus) / 2.0
 }

@@ -20,10 +20,13 @@
 //! and F_M0,2min - F_Z, both with the largest friction in the thread
 //! mu_Gmax and F_M0,2min of (R7/2) with nu = 1, less a thermal loss. Each
 //! bolting point keeps F_KR1min = F_V1min - F_PA of Eq. (164) as its
-//! smallest residual clamp load.
+//! smallest residual clamp load. F_SAmax, F_Z and the thermal change are
+//! those of the bolting point itself; the report shows the bolt whose F_V1
+//! lies lowest against its F_Mmin.
 
 use super::equations::{preload_after_yield, thread_moment, thread_term};
-use super::preload::{preload_at, Preload};
+use super::preload::Preload;
+use super::tightening::preload_at;
 use crate::data::thread::Thread;
 use crate::fastener::Fastener;
 use crate::yielding::BeyondYield;
@@ -47,6 +50,8 @@ pub struct AfterYield {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Yielding {
+    /// Index of the bolt that these values belong to.
+    pub bolt: usize,
     pub hardening: f64,
     /// Plastic polar section modulus W_Ppl, Eq. (162).
     pub plastic_modulus: f64,
@@ -91,75 +96,80 @@ fn after_yield(
     }
 }
 
-/// The preloads after the first loading of a bolt of the type `fastener`
-/// with the largest additional bolt load `additional`; none for a bolt
-/// tightened within the elastic range.
-pub fn yielding(
+/// The preloads of the bolt `bolt` after the first loading with its largest
+/// additional load `additional`.
+fn at_bolt(
     fastener: &Fastener,
     thread: &Thread,
     proof_stress: f64,
     preload: &Preload,
-    additional: f64,
+    (bolt, additional): (usize, f64),
 ) -> Option<Yielding> {
     let BeyondYield {
         friction_thread_max,
         hardening,
     } = fastener.beyond_yield?;
-    let embedding = preload.embedding_loss;
+    let (embedding, thermal) = preload.of_bolt(bolt);
     let forces = [
         hardening,
         additional,
         embedding,
-        preload.thermal.at(preload.permitted),
+        thermal.at(preload.permitted),
     ];
     let at = |friction| after_yield(fastener, thread, proof_stress, friction, forces);
     let smooth = at(fastener.friction_thread);
     let rough = at(friction_thread_max);
-    let less_loss = |at: f64| at - preload.thermal.at(at).max(0.0);
+    let less_loss = |at: f64| at - thermal.at(at).max(0.0);
     let preload_min = less_loss(rough.preload).min(less_loss(rough.assembly - embedding));
-    let section = fastener.smallest_section(thread);
+    let own = preload.demands.get(bolt);
     Some(Yielding {
+        bolt,
         hardening,
-        plastic_modulus: section.plastic_polar_modulus(),
+        plastic_modulus: fastener.smallest_section(thread).plastic_polar_modulus(),
         additional,
         smooth,
         rough,
         preload_min,
-        required: preload.required_min,
+        required: own.map_or(preload.required_min, |demand| demand.preload_min),
     })
 }
 
-/// Smallest preload in service: F_Mzul / alpha_A - F_Z less a thermal
-/// loss, or F_V1min beyond the yield point, which then also sets the
-/// residual clamp loads of `preload`.
-pub(super) fn smallest_preload(
+/// The preloads after the first loading of every bolt of the type
+/// `fastener` with the largest additional loads `additional`; empty for
+/// bolts tightened within the elastic range.
+pub fn yielding(
     fastener: &Fastener,
-    preload: &mut Preload,
-    beyond: Option<&Yielding>,
-) -> f64 {
-    match beyond {
-        Some(found) => {
-            apply(preload, found);
-            found.preload_min
+    thread: &Thread,
+    proof_stress: f64,
+    preload: &Preload,
+    additional: &[f64],
+) -> Vec<Yielding> {
+    let bolts = additional.iter().copied().enumerate();
+    bolts
+        .filter_map(|own| at_bolt(fastener, thread, proof_stress, preload, own))
+        .collect()
+}
+
+/// The bolt whose F_V1 lies lowest against the F_Mmin it must reach.
+pub(super) fn governing(found: &[Yielding]) -> Option<Yielding> {
+    let room = |own: &Yielding| own.smooth.preload - own.required;
+    let bolts = found.iter().copied();
+    bolts.reduce(|worst, next| {
+        if room(&next) < room(&worst) {
+            next
+        } else {
+            worst
         }
-        None => smallest_in_service(fastener, preload),
-    }
+    })
 }
 
 /// Sets the smallest residual clamp load F_KR1min = F_V1min - F_PA of
 /// every bolting point, Eq. (164), and its safety against slipping.
-fn apply(preload: &mut Preload, found: &Yielding) {
-    for demand in preload.demands.iter_mut() {
-        demand.clamp_residual = found.preload_min - demand.relieved;
+pub(super) fn apply(preload: &mut Preload, found: &[Yielding]) {
+    for (demand, own) in preload.demands.iter_mut().zip(found) {
+        demand.clamp_residual = own.preload_min - demand.relieved;
         let friction = demand.clamp_friction;
         let residual = demand.clamp_residual;
         demand.slip_safety = (friction > 0.0).then(|| residual / friction);
     }
-}
-
-/// F_Mzul / alpha_A - F_Z less the thermal loss of Eq. (117) at this
-/// preload, (R12/1).
-pub fn smallest_in_service(fastener: &Fastener, preload: &Preload) -> f64 {
-    let room = preload.permitted / fastener.tightening_factor - preload.embedding_loss;
-    room - preload.thermal.at(room).max(0.0)
 }

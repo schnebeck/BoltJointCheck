@@ -12,6 +12,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::assembly::JointKind;
+
 /// Joint type by the places of the load introduction, Figure 22.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -33,6 +35,21 @@ impl LoadCase {
         LoadCase::Sv5,
         LoadCase::Sv6,
     ];
+
+    /// The joint types of a tapped thread joint, 5.2.2.2.
+    pub const TAPPED: [LoadCase; 3] = [LoadCase::Sv1, LoadCase::Sv2, LoadCase::Sv4];
+
+    /// The joint types that Table 2 offers for the kind of the joint.
+    pub fn of(kind: JointKind) -> &'static [LoadCase] {
+        match kind {
+            JointKind::Through => &LoadCase::ALL,
+            JointKind::Tapped => &LoadCase::TAPPED,
+        }
+    }
+
+    pub fn fits(self, kind: JointKind) -> bool {
+        LoadCase::of(kind).contains(&self)
+    }
 
     /// Name of the joint type as written in the guideline.
     pub fn designation(self) -> &'static str {
@@ -124,6 +141,7 @@ pub fn table_factor(case: LoadCase, lever: f64, offset: f64) -> f64 {
 /// How the working load enters the bolting point.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[serde(deny_unknown_fields)]
 pub enum Introduction {
     /// Bolt loads of a rigid body model: the additional bolt load counts
     /// with n = 1 and the relief of the interface with n = 0.

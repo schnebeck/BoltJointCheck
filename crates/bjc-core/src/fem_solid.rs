@@ -55,6 +55,7 @@ impl Bearing {
 /// fastener type and the mesh level.
 #[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[serde(deny_unknown_fields)]
 pub struct SolidSettings {
     #[serde(skip_serializing_if = "is_default")]
     pub thread: ThreadDiameter,

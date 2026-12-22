@@ -11,9 +11,10 @@
 //! subject of its findings.
 
 use super::{Issue, IssueKind};
-use crate::assembly::{HeadKind, JointKind};
+use crate::assembly::JointKind;
+use crate::calc::rigid::resultant;
 use crate::calc::single::resilience::clamp_length;
-use crate::data::thread;
+use crate::data::{strength, thread};
 use crate::endurance::FEWEST_CYCLES;
 use crate::fastener::Fastener;
 use crate::model::Joint;
@@ -43,41 +44,6 @@ fn check_sizes(joint: &Joint, fastener: &Fastener, issues: &mut Vec<Issue>) {
         }
         if bore.diameter <= head {
             report(IssueKind::CounterboreDiameter, [bore.diameter, head]);
-        }
-    }
-}
-
-/// A countersunk head needs its sizes, a cone that ends in the uppermost
-/// body and a seat without washer and counterbore.
-fn check_countersunk(joint: &Joint, fastener: &Fastener, issues: &mut Vec<Issue>) {
-    if fastener.head_kind != HeadKind::Countersunk {
-        return;
-    }
-    let mut report = |kind: IssueKind, values: [f64; 2]| {
-        issues.push(Issue::new(kind, &fastener.name, "").with(values));
-    };
-    if fastener.counterbore.is_some() || fastener.washer_head.is_some() {
-        report(IssueKind::CountersinkFitting, [0.0, 0.0]);
-    }
-    let (Some(head), Some(cone)) = (fastener.countersunk, fastener.cone()) else {
-        report(IssueKind::CountersinkMissing, [0.0, 0.0]);
-        return;
-    };
-    let angle = head.angle > 0.0 && head.angle < 180.0;
-    let ordered = head.head_min <= head.head_max && head.head_max <= head.head_theoretical;
-    if !angle || !ordered || head.head_min <= cone.inner {
-        report(IssueKind::CountersinkSize, [head.head_min, cone.inner]);
-    }
-    if head.sink_diameter < head.head_min {
-        report(
-            IssueKind::CountersinkDiameter,
-            [head.sink_diameter, head.head_min],
-        );
-    }
-    if let Some(top) = joint.bodies.last() {
-        let depth = cone.depth();
-        if angle && (depth <= 0.0 || depth >= top.thickness) {
-            report(IssueKind::CountersinkDepth, [depth, top.thickness]);
         }
     }
 }
@@ -182,10 +148,42 @@ fn check_lengths(joint: &Joint, fastener: &Fastener, issues: &mut Vec<Issue>) {
         report(IssueKind::BoltTooShort, [length, clamped]);
         return;
     }
+    if joint.assembly.has_nut() {
+        let needed = clamped + fastener.nut_height();
+        if length < needed {
+            report(IssueKind::NutPartly, [length, needed]);
+        }
+    }
     let below = length - clamped;
     let tapped = joint.bodies[0].thickness;
     if joint.assembly.joint_kind == JointKind::Tapped && below > tapped {
         report(IssueKind::BoltTooLong, [below, tapped]);
+    }
+}
+
+/// Whether the loads strain the bolts along their axes. A torque and a
+/// transverse force in the interface pass through friction alone.
+fn pulls(joint: &Joint) -> bool {
+    resultant(joint).is_ok_and(|total| {
+        let [mx, _, mz] = total.moment;
+        [total.force[1], mx, mz].iter().any(|part| part.abs() > 0.0)
+    })
+}
+
+/// The range of the strengths, and the fatigue limit of a fine thread,
+/// which VDI 2230 Blatt 1, 5.5.3, states for the coarse thread only.
+fn check_strength(joint: &Joint, fastener: &Fastener, issues: &mut Vec<Issue>) {
+    let mut report = |kind: IssueKind, values: [f64; 2]| {
+        issues.push(Issue::new(kind, &fastener.name, "").with(values));
+    };
+    let limit = strength::largest_diameter(fastener.strength);
+    if let Some(limit) = limit.filter(|limit| fastener.diameter > *limit) {
+        report(IssueKind::StrengthRange, [fastener.diameter, limit]);
+    }
+    let swings = joint.assembly.load_ratio != 1.0 && pulls(joint);
+    if swings && fastener.strength.high_strength() && fastener.fine_thread() {
+        let coarse = thread::coarse(fastener.diameter).map_or(0.0, |found| found.pitch);
+        report(IssueKind::FineThreadFatigue, [fastener.pitch, coarse]);
     }
 }
 
@@ -200,9 +198,10 @@ pub fn check(joint: &Joint, issues: &mut Vec<Issue>) {
     for index in &used {
         let fastener = &joint.fasteners[*index];
         check_sizes(joint, fastener, issues);
-        check_countersunk(joint, fastener, issues);
+        super::countersunk::check(joint, fastener, issues);
         check_sections(fastener, issues);
         check_yielding(fastener, issues);
+        check_strength(joint, fastener, issues);
         check_bore(fastener, issues);
         super::eccentric::check(joint, *index, issues);
         if joint.bodies.len() >= 2 {

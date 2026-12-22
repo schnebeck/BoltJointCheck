@@ -24,12 +24,6 @@ fn quantity(key: &'static str, value: f64, unit: &str) -> Vec<Cell> {
     vec![Cell::Label(key), Cell::Number(value), Cell::text(unit)]
 }
 
-/// Largest axial load F_Amax of the bolts of the type.
-pub(super) fn largest_axial(result: &Verification) -> f64 {
-    let loads = result.preload.demands.iter().map(|demand| demand.axial);
-    loads.fold(0.0, f64::max)
-}
-
 /// Name of the alternating stress: sigma_ab of (R9/2) at an eccentric
 /// bolting point, sigma_a of (R9/1) otherwise.
 pub(super) fn amplitude_key(result: &Verification) -> &'static str {
@@ -47,11 +41,12 @@ pub(super) fn load_factor_key(result: &Verification) -> &'static str {
     }
 }
 
-/// Check of the opening limit, (R2/3) and Eq. (104): F_Amax must not
-/// exceed F_Aab. None for a concentric bolting point.
+/// Check of the opening limit, (R2/3) and Eq. (104): F_A must not exceed
+/// F_Aab at any bolt. None for a concentric bolting point.
 pub(super) fn opening_row(result: &Verification) -> Option<Vec<Cell>> {
-    let found = result.eccentric?;
-    let axial = largest_axial(result);
+    result.eccentric?;
+    let found = result.lifting?;
+    let axial = found.axial;
     let row = |value: Cell, fulfilled: bool| {
         vec![
             Cell::text("R2"),
@@ -61,7 +56,7 @@ pub(super) fn opening_row(result: &Verification) -> Option<Vec<Cell>> {
             verdict(fulfilled),
         ]
     };
-    Some(match found.opening_limit {
+    Some(match found.limit {
         Some(limit) if axial > 0.0 => row(Cell::Number(limit / axial), limit >= axial),
         Some(limit) if limit < axial => row(Cell::Label("verdict.opens"), false),
         _ => row(Cell::Label("verdict.no_opening"), true),
@@ -83,10 +78,10 @@ fn layout_rows(found: &Eccentricity) -> Vec<Vec<Cell>> {
 }
 
 /// The table of the eccentric values; none for a concentric bolting point.
-/// `load_ratio` is F_Amin / F_Amax.
-pub(super) fn table(result: &Verification, load_ratio: f64) -> Option<ResultTable> {
+pub(super) fn table(result: &Verification) -> Option<ResultTable> {
     let found = result.eccentric?;
-    let [axial, stress] = [result.checks.swing_axial, result.checks.swing_stress];
+    let checks = &result.checks;
+    let [axial, upper, lower] = [checks.swing_axial, checks.swing_stress, checks.swing_lower];
     let mut rows = layout_rows(&found);
     let governing = result.preload.demands.get(result.preload.governing);
     let opening = governing.map_or(0.0, |demand| demand.clamp_opening);
@@ -113,17 +108,17 @@ pub(super) fn table(result: &Verification, load_ratio: f64) -> Option<ResultTabl
             quantity("sym.moment_load", found.moment_load / N_PER_KN, "kN"),
         ]);
     }
-    if let Some(limit) = found.opening_limit {
+    if let Some(limit) = result.lifting.and_then(|found| found.limit) {
         rows.push(quantity("sym.opening_limit", limit / N_PER_KN, "kN"));
     }
     rows.extend([
         quantity(
             "sym.bolt_moment",
-            found.bolt_moment(axial) / NMM_PER_NM,
+            found.bolt_moment(axial, 1.0) / NMM_PER_NM,
             "Nm",
         ),
-        quantity("sym.bending_upper", stress, UNIT_STRESS),
-        quantity("sym.bending_lower", stress * load_ratio, UNIT_STRESS),
+        quantity("sym.bending_upper", upper, UNIT_STRESS),
+        quantity("sym.bending_lower", lower, UNIT_STRESS),
     ]);
     Some(ResultTable {
         title: "table.eccentric",

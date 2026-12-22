@@ -32,6 +32,7 @@ pub const READ_EXTENSIONS: [&str; 2] = [EXTENSION, "mcalc"];
 const SIZE_LIMIT: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Project {
     pub format: u32,
     /// Calculations that run on confirmation.
@@ -58,6 +59,10 @@ pub enum ProjectError {
     Format(u32),
     /// The number under the key given here is `nan` or `inf`.
     Number(String),
+    /// The document holds entries that this program does not know, as the
+    /// file of a later version can; the detail names them and the place.
+    /// Reading on without them would calculate another joint.
+    Unknown(String),
 }
 
 fn is_off(switch: &bool) -> bool {
@@ -80,6 +85,17 @@ fn not_finite_under(key: &str, value: &toml::Value) -> Option<String> {
             Some(format!("{key}.{inner}"))
         }
         _ => None,
+    }
+}
+
+/// The error of a document whose text is sound but does not fit.
+fn unread(error: toml::de::Error) -> ProjectError {
+    let detail = error.to_string();
+    let unknown = ["unknown field", "unexpected keys", "unknown variant"];
+    if unknown.iter().any(|mark| detail.contains(mark)) {
+        ProjectError::Unknown(detail)
+    } else {
+        ProjectError::Syntax(detail)
     }
 }
 
@@ -119,7 +135,7 @@ impl Project {
         if let Some(key) = not_finite(&document) {
             return Err(ProjectError::Number(key));
         }
-        let mut project: Project = toml::from_str(text).map_err(syntax)?;
+        let mut project: Project = toml::from_str(text).map_err(unread)?;
         let bodies = project.joint.bodies.iter_mut();
         for groove in bodies.filter_map(|body| body.groove.as_mut()) {
             groove.fit();

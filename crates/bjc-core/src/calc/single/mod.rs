@@ -14,14 +14,13 @@
 //! eccentric values of a fastener type hold for all of its bolts.
 //!
 //! The bolts of one fastener type are tightened alike and verified together:
-//! among them the bolting point with the largest minimum assembly preload
-//! governs the preload, the largest axial load governs the working stress
-//! of the bolt, the one with the largest range of its load the alternating
-//! stress, and slipping is checked at every bolting point. A joint with
+//! every bolting point has its own loads, load factor, loss F_Z and thermal
+//! change, and each check takes the bolting point that is worst for it. A joint with
 //! several fastener types has one verification for each type in use.
 
 pub mod bearing;
 pub mod bending_body;
+pub mod bolt_loads;
 pub mod bolt_outer;
 pub mod bolt_pieces;
 pub mod checks;
@@ -46,6 +45,7 @@ mod report_countersunk;
 mod report_eccentric;
 mod report_engagement;
 mod report_outer;
+mod report_parts;
 mod report_shear;
 mod report_yielding;
 pub mod resilience;
@@ -56,13 +56,17 @@ pub mod stack;
 pub mod supplied;
 pub mod supplied_preload;
 mod supplied_report;
+mod supplied_table;
+mod supplied_take;
 pub mod thermal;
+pub mod tightening;
 mod usable;
 pub mod yielding;
 
 use self::checks::Checks;
 use self::eccentric::Eccentricity;
-use self::loading::{Factors, Loading};
+use self::lift_off::Lifting;
+use self::loading::{Bearer, Loading};
 use self::preload::Preload;
 use self::resilience::Resilience;
 use self::supplied::{Supplied, Taken};
@@ -83,8 +87,9 @@ pub struct Verification {
     /// Index of the fastener type in the list of the joint.
     pub fastener: usize,
     /// D_A, delta_P and Phi_K of every bolt of a type whose D_A follows
-    /// from the geometry; empty for a given D_A. `resilience` is then the
-    /// one of the bolt with the largest axial load.
+    /// from the geometry; empty for a given D_A. `resilience` and
+    /// `eccentric` are then those of the bolt with the largest additional
+    /// load.
     pub outer: Vec<bolt_outer::BoltOuter>,
     pub resilience: Resilience,
     pub preload: Preload,
@@ -95,6 +100,9 @@ pub struct Verification {
     /// Eccentric clamping and loading; none for a concentric bolting point
     /// and for the bolt loads of a model that delivers them directly.
     pub eccentric: Option<Eccentricity>,
+    /// The bolting point closest to its opening limit; none for the loads
+    /// of a model.
+    pub lifting: Option<Lifting>,
     /// The same verification with the free loaded thread of stress diameter
     /// d_S in place of the core diameter d_3, for information; see `span`.
     pub span: Option<Box<Verification>>,
@@ -133,77 +141,66 @@ fn verify_variant(
     let proof_stress = strength::proof_stress(fastener.strength, diameter);
     let diameters = match supplied {
         None => bolt_outer::outer_diameters(joint, kind),
-        Some(_) => Vec::new(),
+        Some(_) => vec![bolt_outer::widest(joint, kind)],
     };
-    let own = bolt_outer::resiliences(joint, fastener, &thread, stress_thread, &diameters)?;
-    let axial: Vec<f64> = loads.iter().map(|load| load.axial).collect();
-    let mut resilience =
-        match bolt_outer::deciding(&axial, assembly.load_ratio).and_then(|index| own.get(index)) {
-            Some(found) => *found,
-            None => resilience::resilience_with(joint, fastener, &thread, stress_thread)?,
-        };
+    let mut points = bolt_outer::resiliences(joint, fastener, &thread, stress_thread, &diameters)?;
     let eccentric = match (&fastener.eccentric, supplied) {
-        (Some(values), None) => Some(eccentric::eccentric(
-            joint,
-            kind,
-            &thread,
-            &mut resilience,
-            values,
-        )?),
-        _ => None,
+        (Some(values), None) => points
+            .iter_mut()
+            .map(|point| eccentric::eccentric(joint, kind, &thread, point, values))
+            .collect::<Result<Vec<_>, _>>()?,
+        _ => Vec::new(),
     };
-    let opening = eccentric.map_or_else(Default::default, |found| found.opening);
-    // The model of class II or higher runs without temperatures.
-    let thermal_of = |found: &Resilience| match supplied {
-        None => thermal::preload_change(joint, fastener, found),
-        Some(_) => thermal::Thermal::default(),
+    let common = |(index, found): (usize, &Resilience)| {
+        // The model of class II or higher runs without temperatures.
+        let thermal = match supplied {
+            None => thermal::preload_change(joint, fastener, found),
+            Some(_) => thermal::Thermal::default(),
+        };
+        let own = eccentric.get(index);
+        let opening = own.map_or_else(Default::default, |own| own.opening);
+        preload::Common::new(fastener, &thread, proof_stress, found, thermal, opening)
     };
-    let common_of = |found: &Resilience| {
-        preload::Common::new(fastener, &thread, proof_stress, found, thermal_of(found))
-    };
-    let common = common_of(&resilience);
-    let commons: Vec<preload::Common> = own.iter().map(common_of).collect();
-    let mut preload = preload::preload(
-        assembly, fastener, &thread, common, &commons, loads, opening,
-    );
-    let mut taken = match supplied {
-        Some(supplied) => Some(supplied::take(joint, &thread, supplied)?),
-        None => None,
-    };
-    let loading = match (&mut taken, supplied) {
-        (Some(taken), Some(supplied)) => {
-            // The model runs at the smallest preload in service; without
-            // clamp loads of the model R5 and R6 stay open (Blatt 2, 7.4,
-            // R5/R6).
-            preload.governing = taken.bolt;
-            preload.required_min = preload.permitted / fastener.tightening_factor;
-            preload.required_max = preload.permitted;
-            let alpha = fastener.tightening_factor;
-            taken.required = supplied.clamps.as_deref().and_then(|clamps| {
-                supplied_preload::require(joint, kind, clamps, &mut preload, alpha)
-            });
-            taken.loading()
+    let commons: Vec<preload::Common> = points.iter().enumerate().map(common).collect();
+    let mut preload = preload::preload(assembly, fastener, &thread, &commons, loads);
+    let mut taken = None;
+    let loading = match supplied {
+        Some(supplied) => {
+            let (found, loading) =
+                supplied_take::take_all(joint, kind, &thread, supplied, &mut preload)?;
+            taken = Some(found);
+            loading
         }
-        _ => {
-            let bending = fastener.smallest_section(&thread).bending_modulus();
-            let section = [thread.stress_area(), bending];
-            let own: Vec<f64> = own.iter().map(|found| found.factor_bolt).collect();
-            let factors = Factors {
-                deciding: resilience.factor_bolt,
-                own: &own,
+        None => {
+            let axial: Vec<[f64; 2]> = loads
+                .iter()
+                .map(|load| [load.axial, load.axial_lower])
+                .collect();
+            let bearer = |bolt: usize| Bearer {
+                factor: points.get(bolt).unwrap_or(&points[0]).factor_bolt,
+                eccentric: eccentric.get(bolt).or(eccentric.first()),
             };
-            let ratio = assembly.load_ratio;
-            Loading::of_axial(factors, &axial, ratio, section, eccentric.as_ref())
+            let area = fastener.thread_section(&thread).area();
+            Loading::of_axial(bearer, &axial, assembly.load_ratio, area)
         }
     };
-    // The smallest preload in service, F_Mzul / alpha_A - F_Z - Delta F_Vth
-    // with a thermal gain counted as none, (R12/1).
-    let additional = loading.additional;
-    let beyond = yielding::yielding(fastener, &thread, proof_stress, &preload, additional);
-    let smallest = yielding::smallest_preload(fastener, &mut preload, beyond.as_ref());
-    let eccentric = eccentric
-        .map(|found| found.with_preload(smallest, resilience.factor_clamp, assembly.load_ratio));
-    let mut checks = checks::checks(joint, fastener, &thread, proof_stress, &preload, loading)?;
+    let additional = loading.largest_forces();
+    let beyond = yielding::yielding(fastener, &thread, proof_stress, &preload, &additional);
+    yielding::apply(&mut preload, &beyond);
+    if let (Some(supplied), false) = (supplied, beyond.is_empty()) {
+        let shortage: Vec<f64> = beyond
+            .iter()
+            .map(|own| (supplied.preload - own.preload_min).max(0.0))
+            .collect();
+        let lowered = supplied_take::after_yield(supplied, &shortage);
+        let (found, _) = supplied_take::take_all(joint, kind, &thread, &lowered, &mut preload)?;
+        taken = Some(found);
+    }
+    let lifting = match supplied {
+        None => lift_off::closest(&preload, &eccentric, assembly.load_ratio),
+        Some(_) => None,
+    };
+    let mut checks = checks::checks(joint, fastener, &thread, proof_stress, &preload, &loading)?;
     // The transverse loads of a model that delivers the axial bolt loads
     // come from the rigid body model.
     let shears = match supplied {
@@ -211,20 +208,29 @@ fn verify_variant(
         Some(_) => shear::rigid_shears(joint, kind),
     };
     checks.shear = shear::shear(joint, fastener, &thread, &shears, checks.bolt_load);
-    checks.yielding = beyond;
+    checks.yielding = yielding::governing(&beyond);
+    // The values that stand for the type belong to the bolt with the
+    // largest additional load.
+    let shown = loading::furthest(&additional, 0).map_or(0, |(bolt, _)| bolt);
+    let resilience = *points.get(shown).unwrap_or(&points[0]);
     if !assembly.has_nut() {
         let values = [resilience.clamp_length, preload.permitted];
         let found = engagement::engagement(joint, kind, &thread, values)?;
         checks.engagement = Some(found);
     }
+    let outer = match supplied {
+        None => bolt_outer::summary(&diameters, &points),
+        Some(_) => Vec::new(),
+    };
     Ok(Verification {
         fastener: kind,
-        outer: bolt_outer::summary(&diameters, &own),
+        outer,
         resilience,
         preload,
         checks,
         taken,
-        eccentric,
+        eccentric: eccentric.get(shown).or(eccentric.first()).copied(),
+        lifting,
         span: None,
     })
 }

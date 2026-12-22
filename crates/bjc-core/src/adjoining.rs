@@ -20,6 +20,7 @@ use crate::geometry::stack_layers;
 use crate::model::{Body, Joint, ShapeKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Adjoining {
     /// Extent in x of a rectangle; outer diameter on a disc or a ring.
     pub size_a: f64,

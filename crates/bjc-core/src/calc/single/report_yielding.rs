@@ -13,6 +13,7 @@
 //! must reach F_Mmin, and the smallest residual clamp load F_KR1min of Eq.
 //! (164), which must reach F_Kerf at every bolting point.
 
+use super::preload::Demand;
 use super::report::{quantity, quantity_columns};
 use super::report_checks::check;
 use super::yielding::{AfterYield, Yielding};
@@ -51,21 +52,26 @@ pub(super) fn rows(result: &Verification) -> Vec<Vec<Cell>> {
         return rows;
     };
     let ratio = found.smooth.preload / found.required;
-    let demands = &result.preload.demands;
-    let clamp = demands
-        .iter()
-        .map(|demand| demand.clamp_residual / demand.clamp_required)
-        .fold(f64::INFINITY, f64::min);
     let mut rows = vec![
         check("R8", "sym.after_yield", found.smooth.preload, "N", None),
         check("R8", "sym.after_yield_ratio", ratio, "", Some(ratio >= 1.0)),
         check("R8", "sym.after_yield_min", found.preload_min, "N", None),
     ];
-    if clamp.is_finite() {
-        let fulfilled = Some(clamp >= 1.0);
-        rows.push(check("R8", "sym.clamp_yield_ratio", clamp, "", fulfilled));
+    if let Some((_, demand)) = least_clamped(result) {
+        let residual = demand.clamp_residual;
+        let fulfilled = Some(residual >= demand.clamp_required);
+        rows.push(check("R8", "sym.clamp_yield_min", residual, "N", fulfilled));
     }
     rows
+}
+
+/// The bolt whose smallest residual clamp load F_KR1min lies lowest against
+/// its F_Kerf, Eq. (164), with its clamp loads. A difference holds also
+/// where the bolt needs no clamp load: the interface must not open there.
+pub(super) fn least_clamped(result: &Verification) -> Option<(usize, &Demand)> {
+    let room = |demand: &Demand| demand.clamp_residual - demand.clamp_required;
+    let demands = result.preload.demands.iter().enumerate();
+    demands.min_by(|a, b| room(a.1).total_cmp(&room(b.1)))
 }
 
 fn friction_rows(found: &AfterYield, keys: [&'static str; 4]) -> Vec<Vec<Cell>> {

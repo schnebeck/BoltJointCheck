@@ -18,8 +18,15 @@
 //! BoltJointCheck counts with 0.3, which gives the smaller strength. Finite life
 //! raises the strength by (N_D / N_Z)^(1/3) for SV, Eq. (173), and by
 //! (N_D / N_Z)^(1/6) for SG, Eq. (174), but SG never below SV.
+//!
+//! Eq. (170) holds for the coarse thread. A fine thread endures less, the
+//! more so the stronger the bolt and the finer the thread; the guideline
+//! gives one number, up to 30 % less in class 12.9, and BoltJointCheck
+//! takes it in full there. For the other classes it names no number, and
+//! the input check points at the gap.
 
 use super::equations::{fatigue_limit_rolled_after, fatigue_limit_rolled_before, finite_life};
+use crate::assembly::StrengthClass;
 use crate::data::thread::Thread;
 use crate::endurance::ENDURANCE_CYCLES;
 use crate::fastener::Fastener;
@@ -29,6 +36,18 @@ const MEAN_RATIO_MIN: f64 = 0.3;
 /// Exponents of finite life, Eq. (173) and (174).
 const EXPONENT_BEFORE: f64 = 1.0 / 3.0;
 const EXPONENT_AFTER: f64 = 1.0 / 6.0;
+
+/// Share of the fatigue limit that a fine thread keeps in class 12.9.
+const FINE_THREAD_SHARE: f64 = 0.7;
+
+/// Share of Eq. (170) that the thread of the bolt keeps.
+fn thread_share(fastener: &Fastener) -> f64 {
+    if fastener.fine_thread() && fastener.strength == StrengthClass::Class129 {
+        FINE_THREAD_SHARE
+    } else {
+        1.0
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Fatigue {
@@ -53,7 +72,7 @@ pub fn fatigue(
     proof_stress: f64,
     [mean, permitted]: [f64; 2],
 ) -> Fatigue {
-    let before = fatigue_limit_rolled_before(thread.d);
+    let before = thread_share(fastener) * fatigue_limit_rolled_before(thread.d);
     let endurance = fastener.endurance;
     let yield_load = proof_stress * fastener.smallest_section(thread).area();
     let mean_ratio = endurance

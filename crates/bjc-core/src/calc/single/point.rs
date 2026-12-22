@@ -11,9 +11,10 @@
 //! values depend on the fastener type and the clamped bodies only, so they
 //! exist before any load distribution.
 
+use super::bolt_outer::widest;
 use super::equations::embedding_loss;
-use super::preload::permitted_preload;
 use super::resilience::{resilience, Resilience};
+use super::tightening::{permitted_preload, preload_at};
 use super::CalcError;
 use crate::data::{strength, thread};
 use crate::model::Joint;
@@ -24,7 +25,8 @@ pub struct Point {
     pub resilience: Resilience,
     /// Permitted assembly preload F_Mzul in N.
     pub permitted: f64,
-    /// Smallest assembly preload F_Mzul / alpha_A in N.
+    /// Smallest assembly preload F_Mzul / alpha_A in N; beyond the yield
+    /// point at most F_M0,2min with mu_Gmax, Eq. (166).
     pub smallest: f64,
     /// Smallest preload in service F_Vmin in N: the smallest assembly
     /// preload less the loss F_Z by embedding, (R4/1). A model with contact
@@ -38,13 +40,21 @@ pub fn point(joint: &Joint, kind: usize) -> Result<Point, CalcError> {
     let found = thread::lookup(fastener.diameter, fastener.pitch);
     let thread = found.ok_or(CalcError::UnknownThread)?;
     let proof_stress = strength::proof_stress(fastener.strength, fastener.diameter);
-    let resilience = resilience(joint, fastener, &thread)?;
+    let mut shown = fastener.clone();
+    shown.outer_diameter = widest(joint, kind);
+    let resilience = resilience(joint, &shown, &thread)?;
     let permitted = permitted_preload(fastener, &thread, proof_stress);
     let factor = fastener.tightening_factor;
     if !(permitted.is_finite() && permitted > 0.0 && factor >= 1.0) {
         return Err(CalcError::AssemblyValue);
     }
-    let smallest = permitted / factor;
+    let rough = fastener.beyond_yield.map(|values| {
+        let friction = values.friction_thread_max;
+        preload_at(fastener, &thread, proof_stress, [1.0, friction])
+    });
+    let smallest = rough
+        .map_or(f64::INFINITY, |rough| rough)
+        .min(permitted / factor);
     let service = smallest - embedding_loss(fastener.embedding, resilience.bolt, resilience.parts);
     if !(service.is_finite() && service > 0.0) {
         return Err(CalcError::AssemblyValue);
